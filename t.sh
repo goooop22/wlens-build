@@ -84,7 +84,7 @@ if grep -q "TRX-99120" shots/ui-search-en.xml; then check "EN_SEARCH_OK"; else c
 
 # --- Arabic search via debug deep link (adb cannot type Arabic) ---
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 1
-adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "wlens://search?q=%D8%AA%D8%AD%D9%88%D9%8A%D9%84" >/dev/null 2>&1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "wlens://search?q=%D8%A3%D8%AD%D9%85%D8%AF" >/dev/null 2>&1
 sleep 7
 dump search-ar; snap s-03-search-ar
 if grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextView"' shots/ui-search-ar.xml; then check "AR_SEARCH_RESULT_TEXT_OK"; else check "AR_SEARCH_NO_TEXT_ROWS"; fi

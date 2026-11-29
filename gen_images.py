@@ -17,12 +17,27 @@ EN_FONT = pick(["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                 "/usr/share/fonts/**/DejaVuSans.ttf"])
 if AR_FONT is None: AR_FONT = EN_FONT
 
-try:
-    import arabic_reshaper
-    from bidi.algorithm import get_display
-    def ar(t): return get_display(arabic_reshaper.reshape(t))
-except Exception:
+def _has_raqm():
+    try:
+        from PIL import features
+        return features.check('raqm')
+    except Exception:
+        return False
+
+if _has_raqm():
+    # proper shaping + bidi from logical text via raqm; tesseract then reads it as real Arabic
     def ar(t): return t
+    def F(path, size): return ImageFont.truetype(path, size, layout_engine=ImageFont.Layout.RAQM)
+    print("gen_images: using raqm layout engine")
+else:
+    try:
+        import arabic_reshaper
+        from bidi.algorithm import get_display
+        def ar(t): return get_display(arabic_reshaper.reshape(t))
+    except Exception:
+        def ar(t): return t
+    def F(path, size): return ImageFont.truetype(path, size)
+    print("gen_images: WARNING raqm missing, falling back to reshaper (reversed OCR expected)")
 
 W, H = 1080, 2400
 
@@ -42,17 +57,17 @@ def chat(name, dark, msgs):
     im = Image.new("RGB", (W, H), bg)
     d = ImageDraw.Draw(im)
     # status bar
-    fs = ImageFont.truetype(EN_FONT, 32)
+    fs = F(EN_FONT, 32)
     d.text((60, 30), "11:01", font=fs, fill=hdr_t)
     # header
     d.rectangle([0, 80, W, 200], fill=hdr_c)
-    fh = ImageFont.truetype(AR_FONT, 52)
+    fh = F(AR_FONT, 52)
     d.text((W-60, 110), ar("أحمد المحمدي"), font=fh, fill=hdr_t, anchor="ra")
-    d.text((W-60, 160), ar("متصل الآن"), font=ImageFont.truetype(AR_FONT, 32), fill=meta_t, anchor="ra")
+    d.text((W-60, 160), ar("متصل الآن"), font=F(AR_FONT, 32), fill=meta_t, anchor="ra")
     y = 260
-    fm = ImageFont.truetype(AR_FONT, 44)
-    fe = ImageFont.truetype(EN_FONT, 40)
-    fsm = ImageFont.truetype(AR_FONT, 28)
+    fm = F(AR_FONT, 44)
+    fe = F(EN_FONT, 40)
+    fsm = F(AR_FONT, 28)
     for text, is_ar, outgoing in msgs:
         t = ar(text) if is_ar else text
         font = fm if is_ar else fe
@@ -93,7 +108,7 @@ def simple(name, lines, bg=(10,10,14), fg=(235,235,240)):
     d = ImageDraw.Draw(im)
     y = 200
     for text, is_ar, size in lines:
-        font = ImageFont.truetype(AR_FONT if is_ar else EN_FONT, size)
+        font = F(AR_FONT if is_ar else EN_FONT, size)
         t = ar(text) if is_ar else text
         d.text((W-80 if is_ar else 80, y), t, font=font, fill=fg,
                anchor="ra" if is_ar else "la")
@@ -130,9 +145,9 @@ simple("Screenshot_note_ar.png", [
 # small text / status-bar style (notification shade)
 im = Image.new("RGB", (W, H), (16, 18, 24))
 d = ImageDraw.Draw(im)
-fbig = ImageFont.truetype(AR_FONT, 44)
-fsmall = ImageFont.truetype(AR_FONT, 26)
-ftiny = ImageFont.truetype(AR_FONT, 20)
+fbig = F(AR_FONT, 44)
+fsmall = F(AR_FONT, 26)
+ftiny = F(AR_FONT, 20)
 d.text((W-60, 120), ar("الإشعارات"), font=fbig, fill=(235,235,240), anchor="ra")
 y = 240
 for title, body in [("واتساب", "وصلتك 3 رسائل جديدة من أحمد"),
@@ -147,8 +162,8 @@ im.save("v/Screenshot_small.png"); print("made Screenshot_small.png")
 # UI labels / buttons (settings-style)
 im = Image.new("RGB", (W, H), (250, 250, 252))
 d = ImageDraw.Draw(im)
-fbig = ImageFont.truetype(AR_FONT, 52)
-fmid = ImageFont.truetype(AR_FONT, 36)
+fbig = F(AR_FONT, 52)
+fmid = F(AR_FONT, 36)
 d.text((W-60, 120), ar("الإعدادات"), font=fbig, fill=(20,20,26), anchor="ra")
 y = 260
 for label in ["الحساب", "الخصوصية", "الإشعارات", "المظهر", "اللغة", "حول التطبيق"]:
@@ -156,7 +171,7 @@ for label in ["الحساب", "الخصوصية", "الإشعارات", "الم�
     d.text((W-80, y+35), ar(label), font=fmid, fill=(25,25,30), anchor="ra")
     y += 140
 d.rounded_rectangle([40, y+20, W-40, y+130], radius=30, fill=(26, 115, 232))
-fbtn = ImageFont.truetype(AR_FONT, 42)
+fbtn = F(AR_FONT, 42)
 d.text((W//2, y+50), ar("حفظ التغييرات"), font=fbtn, fill=(255,255,255), anchor="ma")
 im.save("v/Screenshot_uilabels.png"); print("made Screenshot_uilabels.png")
 
