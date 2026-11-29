@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "com.Wannoous.wlens"
+    namespace = "com.wannoous.wlens"
     compileSdk = 34
 
     defaultConfig {
