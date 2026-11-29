@@ -22,14 +22,16 @@ python3 gen_images.py >> shots/gen.log 2>&1
 adb shell mkdir -p /sdcard/Pictures/Screenshots
 for f in v/Screenshot_*.png; do adb push "$f" /sdcard/Pictures/Screenshots/ >/dev/null; done
 
-# --- REAL Arabic screenshots: Chrome rendering Arabic pages, captured on-device ---
-adb shell am start -a android.intent.action.VIEW -d "https://ar.wikipedia.org/wiki/%D9%85%D8%B5%D8%B1" >/dev/null 2>&1
-sleep 14
-adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1  # dismiss any first-run sheet
-sleep 2
+# --- REAL Arabic screenshots: Chrome rendering local Arabic HTML (real HarfBuzz shaping) ---
+adb shell "echo 'chrome --no-first-run --disable-fre' > /data/local/tmp/chrome-command-line" 2>/dev/null
+adb shell chmod 644 /data/local/tmp/chrome-command-line 2>/dev/null
+adb shell mkdir -p /sdcard/wlens-test
+for f in w/*.html; do adb push "$f" /sdcard/wlens-test/ >/dev/null; done
+adb shell am start -a android.intent.action.VIEW -d "file:///sdcard/wlens-test/arabic_wiki.html" >/dev/null 2>&1
+sleep 12
 adb shell screencap -p /sdcard/Pictures/Screenshots/Screenshot_web_wiki.png
-adb shell am start -a android.intent.action.VIEW -d "https://www.bbc.com/arabic" >/dev/null 2>&1
-sleep 14
+adb shell am start -a android.intent.action.VIEW -d "file:///sdcard/wlens-test/arabic_news.html" >/dev/null 2>&1
+sleep 12
 adb shell screencap -p /sdcard/Pictures/Screenshots/Screenshot_web_bbc.png
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
 

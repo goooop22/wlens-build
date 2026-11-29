@@ -184,3 +184,45 @@ simple("Screenshot_paragraph.png", [
     ("وتجربة استخدام أسرع بنسبة 30 في المئة", True, 40),
 ])
 print("ALL DONE")
+
+# --- Arabic web pages for real-engine (Chrome/HarfBuzz) rendering tests ---
+os.makedirs("w", exist_ok=True)
+
+news_html = """<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<style>
+body{font-family:sans-serif;margin:28px;background:#fff;color:#111;direction:rtl}
+h1{font-size:44px;margin:0 0 8px}
+.meta{color:#777;font-size:24px;margin-bottom:22px}
+p{font-size:30px;line-height:1.9;margin:0 0 18px}
+.small{font-size:19px;color:#555}
+b.price{color:#b00}
+</style></head><body>
+<h1>افتتاح محطة مترو جديدة في الإسكندرية بحلول 2027</h1>
+<div class="meta">نشر في 29 نوفمبر 2026 الساعة 14:35 &middot; قسم الاقتصاد</div>
+<p>أعلنت الشركة إطلاق النسخة الجديدة من تطبيقها بعد شهور من التطوير، وقال المهندسون إن التحديث يحسّن استهلاك البطارية بنسبة 20% ويضيف دعما كاملا للغة العربية.</p>
+<p>توقع محللون أن ترتفع الأسعار بنحو 450 جنيها في الربع الأول، بينما أكد المتحدث الرسمي أن الأرقام النهائية ستعلن يوم الخميس المقبل في مؤتمر صحفي.</p>
+<p>وقالت وزارة النقل إن المشروع يشمل 14 محطة جديدة ويخدم نحو مليوني راكب يوميا، بتكلفة إجمالية تبلغ <b class="price">3.5 مليار جنيه</b>.</p>
+<p class="small">تفاصيل إضافية: خط الهاتف 0800123456 متاح يوميا من 9 صباحا حتى 11 مساء. المرجع TRX-99120 رقم داخلي للمتابعة.</p>
+</body></html>"""
+
+wiki_html = """<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<style>
+body{font-family:sans-serif;margin:28px;background:#fafafa;color:#111;direction:rtl}
+h1{font-size:42px;border-bottom:2px solid #ccc;padding-bottom:10px}
+h2{font-size:32px;margin-top:26px}
+p{font-size:28px;line-height:1.85}
+li{font-size:26px;line-height:1.8}
+.small{font-size:18px;color:#666}
+</style></head><body>
+<h1>مصر</h1>
+<p>مصر أو رسميا جمهورية مصر العربية، دولة عربية تقع في الركن الشمالي الشرقي من أفريقيا، وعاصمتها القاهرة. يبلغ عدد سكانها نحو 105 ملايين نسمة.</p>
+<h2>التاريخ</h2>
+<p>نشأت الحضارة المصرية القديمة على ضفاف نهر النيل قبل أكثر من 5000 عام، وتركت آثارا شهيرة مثل الأهرامات الثلاثة وتمثال أبو الهول.</p>
+<h2>مدن رئيسية</h2>
+<ul><li>القاهرة &mdash; العاصمة وأكبر المدن</li><li>الإسكندرية &mdash; عروس البحر المتوسط</li><li>أسيوط &mdash; أكبر مدن الصعيد</li><li>أسوان &mdash; مدينة الجنوب</li></ul>
+<p class="small">آخر تعديل لهذه الصفحة كان في 25 نوفمبر 2026. عدد الزيارات: 4520.</p>
+</body></html>"""
+
+open("w/arabic_news.html", "w", encoding="utf-8").write(news_html)
+open("w/arabic_wiki.html", "w", encoding="utf-8").write(wiki_html)
+print("made arabic_news.html arabic_wiki.html")
