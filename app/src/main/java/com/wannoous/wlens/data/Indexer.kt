@@ -28,7 +28,7 @@ object Indexer {
             arabic -> "ara"
             else -> "eng"
         }
-        tessApi?.let { if (tessLangs == langs) return it; it.recycle(); tessApi = null }
+        tessApi?.let { if (tessLangs == langs) return it; it.end(); tessApi = null }
         return try {
             val dir = File(context.filesDir, "tess")
             val td = File(dir, "tessdata")
