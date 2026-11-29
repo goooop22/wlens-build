@@ -1,0 +1,3 @@
+# Placeholder. tess-two init() hardcodes a check that ara.cube.params exists
+# before initializing Arabic (tess-two issue 239), a leftover from tesseract 3.x.
+# Tesseract 4+ LSTM models never read cube files; this file is never parsed.

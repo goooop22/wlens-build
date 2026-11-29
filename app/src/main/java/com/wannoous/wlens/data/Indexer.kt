@@ -33,14 +33,21 @@ object Indexer {
             val dir = File(context.filesDir, "tess")
             val td = File(dir, "tessdata")
             td.mkdirs()
-            for (lang in listOf("ara", "eng")) {
-                val model = File(td, "$lang.traineddata")
-                if (!model.exists() || model.length() < 100000) {
-                    Log.i("WLensOCR", "copying asset tessdata/$lang.traineddata")
-                    context.assets.open("tessdata/$lang.traineddata").use { i ->
+            // bump when bundled models change; wipes stale extracted copies on upgrade
+            val ver = File(td, ".modelver")
+            if (!ver.exists() || ver.readText().trim() != "2") {
+                td.listFiles()?.forEach { it.delete() }
+                ver.writeText("2")
+            }
+            for (name in listOf("ara.traineddata", "eng.traineddata", "ara.cube.params")) {
+                val model = File(td, name)
+                val stale = !model.exists() || (name.endsWith(".traineddata") && model.length() < 100000)
+                if (stale) {
+                    Log.i("WLensOCR", "copying asset tessdata/$name")
+                    context.assets.open("tessdata/$name").use { i ->
                         model.outputStream().use { o -> i.copyTo(o) }
                     }
-                    Log.i("WLensOCR", "copied $lang -> ${model.length()} bytes")
+                    Log.i("WLensOCR", "copied $name -> ${model.length()} bytes")
                 }
             }
             val api = TessBaseAPI()
