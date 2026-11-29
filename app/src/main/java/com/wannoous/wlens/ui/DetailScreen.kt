@@ -107,24 +107,25 @@ fun DetailScreen(
             }
         }
 
-        // action buttons
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                onClick = { copyText(context, cm, s.text, textCopiedMsg) },
-                enabled = s.text.isNotBlank(),
-                modifier = Modifier.weight(1f)
-            ) { Text(stringResource(R.string.copy_text), fontSize = 13.sp) }
-            OutlinedButton(onClick = { onShare(s) }, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.share), fontSize = 13.sp)
+        // action buttons: two rows so Arabic labels never wrap mid-word
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { copyText(context, cm, s.text, textCopiedMsg) },
+                    enabled = s.text.isNotBlank(),
+                    modifier = Modifier.weight(1f)
+                ) { Text(stringResource(R.string.copy_text), fontSize = 13.sp, maxLines = 1, softWrap = false) }
+                OutlinedButton(onClick = { onShare(s) }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.share), fontSize = 13.sp, maxLines = 1, softWrap = false)
+                }
             }
-            OutlinedButton(onClick = { pickGroup = true }, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.add_to_group), fontSize = 13.sp)
-            }
-            OutlinedButton(onClick = { onTrash(s) }, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.delete), fontSize = 13.sp)
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { pickGroup = true }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.add_to_group), fontSize = 13.sp, maxLines = 1, softWrap = false)
+                }
+                OutlinedButton(onClick = { onTrash(s) }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.delete), fontSize = 13.sp, maxLines = 1, softWrap = false)
+                }
             }
         }
 

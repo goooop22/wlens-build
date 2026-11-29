@@ -14,6 +14,7 @@ import com.googlecode.tesseract.android.TessBaseAPI
 import java.io.File
 import com.wannoous.wlens.categorize.Categorizer
 import com.wannoous.wlens.settings.Prefs
+import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.Normalizer
@@ -168,22 +169,28 @@ object Indexer {
         if (prefs.ocrArabic) {
             try {
                 val api = tesseract(context)
-                if (api != null) {
+                if (api == null) {
+                    Log.w("WLensOCR", "tesseract init FAILED for ${shot.name}")
+                } else {
                     api.setImage(bmp)
                     val t = (api.utF8Text ?: "").trim()
                     api.clear()
+                    Log.i("WLensOCR", "tess ${shot.name}: ${t.length} chars: ${t.take(120)}")
                     if (t.isNotEmpty()) {
                         parts.add(t)
                         if (arabicRe.containsMatchIn(t)) flags = flags or 1
                         if (latinRe.containsMatchIn(t)) flags = flags or 2
                     }
                 }
-            } catch (e: Exception) { /* model unavailable */ }
+            } catch (e: Exception) {
+                Log.e("WLensOCR", "tess error ${shot.name}: ${e.javaClass.simpleName}: ${e.message}")
+            }
         }
         if (prefs.ocrEnglish) {
             try {
                 val r = Tasks.await(latin.process(image))
                 val t = r.text.trim()
+                Log.i("WLensOCR", "mlkit ${shot.name}: ${t.length} chars")
                 if (t.isNotEmpty()) {
                     parts.add(t)
                     if (latinRe.containsMatchIn(t)) flags = flags or 2

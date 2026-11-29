@@ -52,6 +52,8 @@ tapany "TRX" "receipt" >/dev/null 2>&1
 sleep 4
 dump detail; snap s-03-detail
 grep -o "Account number\|رقم الحساب\|4520\|Reference" shots/ui-detail.xml | sort -u >> shots/checks.txt 2>&1
+grep -oP '[\x{0600}-\x{06FF}]{4,}' shots/ui-detail.xml | sort -u | head -5 >> shots/checks.txt 2>&1
+echo "ARABIC_IN_DETAIL=$(grep -cP '[\x{0600}-\x{06FF}]' shots/ui-detail.xml)" >> shots/checks.txt
 tapany "Copy text" "نسخ النص" >/dev/null 2>&1; sleep 1; snap s-04-copy
 
 # --- groups ---
@@ -71,5 +73,6 @@ grep -o "Wannoous\|عن المطور\|Developer" shots/ui-settings2.xml | sort -
 
 # --- crash check ---
 adb logcat -d | grep -E "FATAL|AndroidRuntime" -A15 | head -80 > shots/crash.txt 2>&1
+adb logcat -d | grep "WLensOCR" > shots/ocrlog.txt 2>&1
 adb shell am force-stop $PKG
 echo DONE > shots/done.txt
