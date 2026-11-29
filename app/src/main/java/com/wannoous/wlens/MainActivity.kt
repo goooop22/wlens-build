@@ -8,6 +8,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -179,6 +180,10 @@ class MainActivity : AppCompatActivity() {
         val context = LocalContext.current
         var tab by remember { mutableStateOf(Tab.HOME) }
         var overlay by remember { mutableStateOf<Overlay>(Overlay.None) }
+
+        // system back: close overlay first, then return to home tab; exit only from home
+        BackHandler(enabled = overlay !is Overlay.None) { overlay = Overlay.None }
+        BackHandler(enabled = overlay is Overlay.None && tab != Tab.HOME) { tab = Tab.HOME }
 
         // permission
         val perm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE

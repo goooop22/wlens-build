@@ -42,8 +42,13 @@ object Indexer {
                 }
             }
             val api = TessBaseAPI()
-            if (api.init(dir.absolutePath, langs)) { tessApi = api; tessLangs = langs; api }
-            else { api.end(); null }
+            // tess-two builds differ on whether datapath is the tessdata parent or tessdata itself
+            val ok = api.init(dir.absolutePath, langs) || api.init(td.absolutePath, langs)
+            if (ok) { tessApi = api; tessLangs = langs; api }
+            else {
+                Log.e("WLensOCR", "init false; dir=${dir.absolutePath} files=${td.list()?.joinToString()}")
+                api.end(); null
+            }
         } catch (e: Exception) { null }
     }
 

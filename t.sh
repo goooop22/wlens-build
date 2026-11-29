@@ -73,6 +73,6 @@ grep -o "Wannoous\|عن المطور\|Developer" shots/ui-settings2.xml | sort -
 
 # --- crash check ---
 adb logcat -d | grep -E "FATAL|AndroidRuntime" -A15 | head -80 > shots/crash.txt 2>&1
-adb logcat -d | grep "WLensOCR" > shots/ocrlog.txt 2>&1
+adb logcat -d | grep -iE "WLensOCR|tesseract|traineddata|leptonica|Error opening" > shots/ocrlog.txt 2>&1
 adb shell am force-stop $PKG
 echo DONE > shots/done.txt
