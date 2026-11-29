@@ -1,4 +1,5 @@
 APK=app/build/outputs/apk/debug/app-debug.apk
+test -f "$APK" || { echo "APK missing" >&2; exit 1; }
 PKG=com.Wannoous.wlens
 mkdir -p shots v
 snap() { sleep 1; adb exec-out screencap -p </dev/null > /tmp/raw.png; echo "snap $1 raw=$(stat -c%s /tmp/raw.png)" >> shots/snaplog.txt; ffmpeg -loglevel error -y -i /tmp/raw.png -vf scale=540:-1 shots/$1.png </dev/null 2>>shots/snaplog.txt || true; }

@@ -15,7 +15,7 @@ android {
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
-        resConfigs += listOf("ar", "en")
+        resConfigs.set(setOf("ar", "en"))
     }
 
     signingConfigs {
