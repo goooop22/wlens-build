@@ -28,7 +28,7 @@ object Indexer {
             arabic -> "ara"
             else -> "eng"
         }
-        tessApi?.let { if (tessLangs == langs) return it; it.end(); tessApi = null }
+        tessApi?.let { if (tessLangs == langs) return it; it.recycle(); tessApi = null }
         return try {
             val dir = File(context.filesDir, "tess")
             val td = File(dir, "tessdata")
@@ -57,7 +57,7 @@ object Indexer {
             if (ok) { tessApi = api; tessLangs = langs; api }
             else {
                 Log.e("WLensOCR", "init false; dir=${dir.absolutePath} files=${td.list()?.joinToString()}")
-                api.end(); null
+                api.recycle(); null
             }
         } catch (t: Throwable) {
             Log.e("WLensOCR", "tesseract() threw: ${t.javaClass.simpleName}: ${t.message}\n${Log.getStackTraceString(t)}")
