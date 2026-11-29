@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.wannoous.wlens.categorize.EntityExtractor
 import com.wannoous.wlens.data.*
+import com.wannoous.wlens.data.Collection
 import com.wannoous.wlens.settings.Prefs
 import com.wannoous.wlens.settings.SettingsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
