@@ -47,7 +47,7 @@ jobs:
           git config user.email ci@example.invalid
           git checkout -q -b out
           mkdir -p o
-          if [ -f app/build/outputs/apk/debug/app-debug.apk ]; then base64 -w0 app/build/outputs/apk/debug/app-debug.apk | split -b 300000 -d -a 3 - o/p- ; fi
+          if [ -f app/build/outputs/apk/debug/app-arm64-v8a-debug.apk ]; then base64 -w0 app/build/outputs/apk/debug/app-arm64-v8a-debug.apk | split -b 300000 -d -a 3 - o/p- ; fi
           tail -n 200 build.log > o/log.txt
           grep -E '^e: |error:|FAILED|What went wrong' -A3 build.log | head -150 > o/errors.txt
           for f in shots/*.png; do [ -f "$f" ] && base64 -w0 "$f" | split -b 300000 -d -a 2 - "o/s-$(basename "$f" .png)-"; done

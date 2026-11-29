@@ -1,4 +1,4 @@
-APK=app/build/outputs/apk/debug/app-debug.apk
+APK=app/build/outputs/apk/debug/app-x86_64-debug.apk
 test -f "$APK" || { echo "APK missing" >&2; exit 1; }
 PKG=com.Wannoous.wlens
 mkdir -p shots v
