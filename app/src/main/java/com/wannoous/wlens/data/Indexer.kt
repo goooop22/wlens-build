@@ -35,9 +35,9 @@ object Indexer {
             td.mkdirs()
             // bump when bundled models change; wipes stale extracted copies on upgrade
             val ver = File(td, ".modelver")
-            if (!ver.exists() || ver.readText().trim() != "2") {
+            if (!ver.exists() || ver.readText().trim() != "3") {
                 td.listFiles()?.forEach { it.delete() }
-                ver.writeText("2")
+                ver.writeText("3")
             }
             for (name in listOf("ara.traineddata", "eng.traineddata", "ara.cube.params")) {
                 val model = File(td, name)
