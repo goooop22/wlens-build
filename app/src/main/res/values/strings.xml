@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">W Lens</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_groups">Collections</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home -->
+    <string name="home_title">My Shots</string>
+    <string name="home_count">%1$s shots</string>
+    <string name="home_search_hint">Search shot text in Arabic or English</string>
+    <string name="filter_all">All</string>
+    <string name="cat_receipts">Receipts</string>
+    <string name="cat_chats">Chats</string>
+    <string name="cat_links">Links</string>
+    <string name="cat_codes">Codes</string>
+    <string name="cat_maps">Maps</string>
+    <string name="cat_study">Study</string>
+    <string name="cat_tickets">Tickets</string>
+    <string name="today">Today</string>
+    <string name="yesterday">Yesterday</string>
+    <string name="indexing">Indexing new shots…</string>
+    <string name="empty_home">No screenshots yet. Take a screenshot and it will appear here.</string>
+
+    <!-- Selection / bulk actions -->
+    <string name="select_all">Select all</string>
+    <string name="delete_selected">Delete (%1$s)</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+    <string name="confirm_delete_title">Move to trash?</string>
+    <string name="confirm_delete_body">%1$s shots will be moved to the trash. You can restore them later.</string>
+    <string name="moved_to_trash">Moved to trash</string>
+
+    <!-- Search -->
+    <string name="search_title">Search</string>
+    <string name="search_field_hint">Search…</string>
+    <string name="filter_results">%1$s results</string>
+    <string name="filter_arabic">Arabic</string>
+    <string name="filter_english">English</string>
+    <string name="filter_this_week">This week</string>
+    <string name="no_results">No matching results</string>
+    <string name="results_count">%1$s matching results</string>
+
+    <!-- Detail -->
+    <string name="detail_title">Shot details</string>
+    <string name="extracted_text">Extracted text (Arabic + English)</string>
+    <string name="no_text_found">No text found in this shot</string>
+    <string name="copy_text">Copy text</string>
+    <string name="share">Share</string>
+    <string name="add_to_group">Add to collection</string>
+    <string name="the_group">Collection</string>
+    <string name="change">Change</string>
+    <string name="tags">Tags</string>
+    <string name="edit">Edit</string>
+    <string name="copied">Copied</string>
+    <string name="text_copied">Text copied</string>
+    <string name="no_group">None</string>
+    <string name="add_tag_hint">Add a tag and press +</string>
+    <string name="done">Done</string>
+    <string name="tap_to_copy">Tap any item to copy it</string>
+
+    <!-- Groups -->
+    <string name="groups_title">Collections</string>
+    <string name="groups_auto">Auto organized</string>
+    <string name="new_group">New collection +</string>
+    <string name="new_group_hint">Collection name</string>
+    <string name="create">Create</string>
+    <string name="smart_suggestions">Smart suggestions</string>
+    <string name="suggest_phones">%1$s shots contain phone numbers</string>
+    <string name="suggest_duplicates">%1$s duplicate shots</string>
+    <string name="show">Show</string>
+    <string name="group_items">%1$s shots</string>
+
+    <!-- Trash -->
+    <string name="trash_title">Trash</string>
+    <string name="restore">Restore</string>
+    <string name="delete_forever">Delete forever</string>
+    <string name="trash_empty">Trash is empty</string>
+    <string name="confirm_delete_forever">Delete permanently? This cannot be undone.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="section_ocr">Text recognition</string>
+    <string name="ocr_arabic">Arabic language</string>
+    <string name="ocr_arabic_sub">Recognize and search Arabic text</string>
+    <string name="ocr_english">English language</string>
+    <string name="ocr_english_sub">Recognize English text</string>
+    <string name="auto_scan">Scan new shots automatically</string>
+    <string name="auto_scan_sub">Runs in the background without internet</string>
+    <string name="rescan_now">Re-index everything</string>
+    <string name="rescan_sub">Clears the index and scans all shots again</string>
+
+    <string name="section_scope">Search scope</string>
+    <string name="scope_screenshots">Screenshots only</string>
+    <string name="scope_all_images">All photos</string>
+    <string name="scope_folder">A chosen folder</string>
+    <string name="scope_pick_folder">Choose folder</string>
+
+    <string name="section_appearance">Appearance</string>
+    <string name="theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="pure_black">Pure black</string>
+    <string name="dynamic_color">Colors from wallpaper</string>
+    <string name="dynamic_color_sub">Follows Material You colors</string>
+
+    <string name="section_language">Language</string>
+    <string name="language">App language</string>
+    <string name="lang_system">System</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_english">English</string>
+
+    <string name="section_privacy">Privacy</string>
+    <string name="on_device">All processing on the device</string>
+    <string name="on_device_sub">No shot is ever uploaded to the internet</string>
+    <string name="app_lock">Lock app with fingerprint</string>
+    <string name="unlock">Unlock W Lens</string>
+    <string name="unlock_sub">Use your fingerprint or screen lock</string>
+
+    <string name="section_manage">Manage</string>
+    <string name="trash">Trash</string>
+    <string name="trash_sub">Restore or permanently delete shots</string>
+    <string name="clean_old">Clean old shots</string>
+    <string name="clean_old_sub">Select old shots and move them to trash</string>
+    <string name="older_than_3">Older than 3 months</string>
+    <string name="older_than_6">Older than 6 months</string>
+    <string name="older_than_12">Older than a year</string>
+
+    <string name="section_about">About the app</string>
+    <string name="version">Version</string>
+    <string name="developer">About the developer</string>
+
+    <!-- Developer section (mirrors W Player) -->
+    <string name="dev_handle">\@Wannoous</string>
+    <string name="dev_sub">Follow my work</string>
+    <string name="permission_needed">The app needs access to your photos to find screenshots</string>
+    <string name="grant_permission">Grant access</string>
+</resources>

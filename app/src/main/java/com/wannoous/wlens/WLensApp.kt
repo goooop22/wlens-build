@@ -1,0 +1,49 @@
+package com.wannoous.wlens
+
+import android.app.Application
+import android.database.ContentObserver
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
+import com.wannoous.wlens.data.Indexer
+import com.wannoous.wlens.settings.SettingsRepository
+import com.wannoous.wlens.work.IndexWorker
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+class WLensApp : Application() {
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    @Volatile private var scanQueued = false
+
+    override fun onCreate() {
+        super.onCreate()
+        IndexWorker.schedule(this)
+        // Incremental scan when new images appear while the app is alive
+        contentResolver.registerContentObserver(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true,
+            object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean, uri: Uri?) { queueScan() }
+            }
+        )
+        queueScan()
+    }
+
+    private fun queueScan() {
+        if (scanQueued) return
+        scanQueued = true
+        appScope.launch {
+            delay(1500) // debounce bursts
+            try {
+                val prefs = SettingsRepository(this@WLensApp).prefs.first()
+                if (prefs.autoScan) Indexer.incremental(this@WLensApp, prefs)
+            } catch (e: Exception) { }
+            scanQueued = false
+        }
+    }
+}

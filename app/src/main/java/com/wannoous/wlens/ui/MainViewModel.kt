@@ -1,0 +1,156 @@
+package com.wannoous.wlens.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.sqlite.db.SimpleSQLiteQuery
+import com.wannoous.wlens.categorize.EntityExtractor
+import com.wannoous.wlens.data.*
+import com.wannoous.wlens.settings.Prefs
+import com.wannoous.wlens.settings.SettingsRepository
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+
+data class SearchResult(val shot: Shot, val snippet: String, val matchStart: Int, val matchEnd: Int)
+
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+class MainViewModel(app: Application) : AndroidViewModel(app) {
+
+    private val db = AppDb.get(app)
+    private val dao = db.shots()
+    val settings = SettingsRepository(app)
+
+    val prefs: StateFlow<Prefs> = settings.prefs
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Prefs())
+
+    val shots: StateFlow<List<Shot>> = dao.allFlow()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val trash: StateFlow<List<Shot>> = dao.trashFlow()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val collections: StateFlow<List<Collection>> = db.collections().allFlow()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AppDb.DEFAULT_COLLECTIONS)
+
+    val categoryCounts: StateFlow<Map<String, Int>> = dao.categoryCountsFlow()
+        .map { list -> list.mapNotNull { c -> c.category?.let { it to c.c } }.toMap() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    val pendingCount: StateFlow<Int> = dao.pendingCountFlow()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    val totalCount: StateFlow<Int> = dao.countFlow()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    // ------- search -------
+    val query = MutableStateFlow("")
+    val filterLang = MutableStateFlow(0)   // 0 all, 1 arabic, 2 english
+    val filterWeek = MutableStateFlow(false)
+
+    private val rawQuery = query.debounce(250).distinctUntilChanged()
+
+    val results: StateFlow<List<SearchResult>> =
+        combine(rawQuery, filterLang, filterWeek) { q, lang, week -> Triple(q, lang, week) }
+            .mapLatest { (q, lang, week) ->
+                if (q.isBlank()) return@mapLatest emptyList()
+                val match = Indexer.buildMatchQuery(q) ?: return@mapLatest emptyList()
+                val sql = "SELECT s.* FROM screenshots s JOIN shots_fts f ON s.id = f.rowid " +
+                        "WHERE shots_fts MATCH ? AND s.trashed = 0 ORDER BY s.dateAdded DESC LIMIT 400"
+                val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
+                dao.rawSearch(SimpleSQLiteQuery(sql, arrayOf(match)))
+                    .filter { s ->
+                        (lang == 0 || (s.langFlags and lang) != 0) &&
+                        (!week || s.dateAdded >= weekAgo)
+                    }
+                    .map { s -> toResult(s, q) }
+            }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private fun toResult(s: Shot, q: String): SearchResult {
+        val tokens = q.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        val hay = s.text
+        var idx = -1
+        var matchLen = 0
+        val lowerHay = hay.lowercase()
+        for (t in tokens) {
+            val i = lowerHay.indexOf(t.lowercase())
+            if (i >= 0) { idx = i; matchLen = t.length; break }
+        }
+        if (idx < 0) {
+            val i = s.name.lowercase().indexOf(tokens.firstOrNull()?.lowercase() ?: "")
+            if (i >= 0) return SearchResult(s, s.name, i, i + tokens.first().length)
+            return SearchResult(s, hay.take(80), -1, -1)
+        }
+        val from = maxOf(0, idx - 40)
+        val to = minOf(hay.length, idx + matchLen + 60)
+        return SearchResult(s, hay.substring(from, to), idx - from, idx - from + matchLen)
+    }
+
+    // ------- smart suggestions -------
+    val duplicateCount: StateFlow<Int> = shots.map { list ->
+        list.filter { it.textSig.isNotEmpty() }
+            .groupBy { it.textSig }
+            .filter { it.value.size > 1 }
+            .values.sumOf { it.size - 1 }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    val phoneCount: StateFlow<Int> = shots.map { list ->
+        list.count { it.text.isNotBlank() && EntityExtractor.hasPhone(it.text) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    fun duplicateShots(): List<Shot> {
+        val list = shots.value
+        return list.filter { it.textSig.isNotEmpty() }
+            .groupBy { it.textSig }
+            .filter { it.value.size > 1 }
+            .values.flatten()
+    }
+
+    fun phoneShots(): List<Shot> = shots.value.filter { it.text.isNotBlank() && EntityExtractor.hasPhone(it.text) }
+
+    // ------- mutations -------
+    fun setCategory(id: Long, cat: String?) = viewModelScope.launch { dao.setCategory(id, cat, true) }
+
+    fun createCollection(nameAr: String) = viewModelScope.launch {
+        val key = "custom_" + System.currentTimeMillis()
+        db.collections().insertIgnore(Collection(key, nameAr, nameAr, custom = true))
+    }
+
+    fun addTag(shotId: Long, tag: String) = viewModelScope.launch {
+        if (tag.isNotBlank()) db.tags().add(Tag(shotId, tag.trim()))
+    }
+
+    fun removeTag(shotId: Long, tag: String) = viewModelScope.launch { db.tags().remove(shotId, tag) }
+
+    fun tagsFor(shotId: Long): Flow<List<Tag>> = db.tags().forShotFlow(shotId)
+
+    fun shotFlow(id: Long): Flow<Shot?> = shots.map { list -> list.firstOrNull { it.id == id } ?: trash.value.firstOrNull { it.id == id } }
+
+    fun markTrashed(ids: List<Long>, trashed: Boolean) = viewModelScope.launch {
+        dao.setTrashed(ids, trashed)
+    }
+
+    fun removeRows(ids: List<Long>) = viewModelScope.launch {
+        for (id in ids) { dao.delete(id); AppDb.ftsDelete(db, id); db.tags().clearShot(id) }
+    }
+
+    fun rescanAll() = viewModelScope.launch {
+        val all = dao.since(0)
+        for (s in all) { dao.upsert(s.copy(ocrDone = false, text = "", textSig = "")) }
+        val p = prefs.value
+        Indexer.incremental(getApplication(), p, ocrLimit = 60)
+    }
+
+    fun scanNow() = viewModelScope.launch {
+        Indexer.incremental(getApplication(), prefs.value, ocrLimit = 60)
+    }
+
+    fun shotsInCollection(key: String): List<Shot> = shots.value.filter { it.category == key }
+
+    fun oldShots(olderThanMillis: Long): List<Shot> {
+        val cutoff = System.currentTimeMillis() - olderThanMillis
+        return shots.value.filter { it.dateAdded < cutoff }
+    }
+}

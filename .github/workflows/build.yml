@@ -1,0 +1,58 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  b:
+    timeout-minutes: 55
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: build
+        run: gradle --no-daemon :app:assembleDebug 2>&1 | tee build.log
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core
+      - name: kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: emulator test
+        timeout-minutes: 25
+        continue-on-error: true
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          ram-size: 3072M
+          cores: 3
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash t.sh
+      - name: out
+        if: always()
+        run: |
+          git config user.name ci
+          git config user.email ci@example.invalid
+          git checkout -q -b out
+          mkdir -p o
+          if [ -f app/build/outputs/apk/debug/app-debug.apk ]; then base64 -w0 app/build/outputs/apk/debug/app-debug.apk | split -b 300000 -d -a 3 - o/p- ; fi
+          tail -n 200 build.log > o/log.txt
+          grep -E '^e: |error:|FAILED|What went wrong' -A3 build.log | head -150 > o/errors.txt
+          for f in shots/*.png; do [ -f "$f" ] && base64 -w0 "$f" | split -b 300000 -d -a 2 - "o/s-$(basename "$f" .png)-"; done
+          cp shots/*.txt shots/*.log shots/ui-*.xml o/ 2>/dev/null || true
+          git add -f o
+          git commit -qm "build from $GITHUB_SHA"
+          git push -f origin out
+# v1.0 wlens

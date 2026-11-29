@@ -1,0 +1,131 @@
+package com.wannoous.wlens.data
+
+import android.content.Context
+import androidx.room.*
+import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface ShotDao {
+    @Query("SELECT * FROM screenshots WHERE trashed = 0 ORDER BY dateAdded DESC")
+    fun allFlow(): Flow<List<Shot>>
+
+    @Query("SELECT * FROM screenshots WHERE trashed = 1 ORDER BY dateAdded DESC")
+    fun trashFlow(): Flow<List<Shot>>
+
+    @Query("SELECT * FROM screenshots WHERE id = :id")
+    suspend fun byId(id: Long): Shot?
+
+    @Query("SELECT id, dateAdded FROM screenshots")
+    suspend fun indexState(): List<ShotState>
+
+    @Query("SELECT * FROM screenshots WHERE ocrDone = 0 AND trashed = 0 ORDER BY dateAdded DESC LIMIT :limit")
+    suspend fun pendingOcr(limit: Int): List<Shot>
+
+    @Query("SELECT COUNT(*) FROM screenshots WHERE ocrDone = 0 AND trashed = 0")
+    fun pendingCountFlow(): Flow<Int>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(s: Shot)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(s: Shot): Long
+
+    @Query("DELETE FROM screenshots WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("UPDATE screenshots SET trashed = :trashed WHERE id IN (:ids)")
+    suspend fun setTrashed(ids: List<Long>, trashed: Boolean)
+
+    @Query("UPDATE screenshots SET category = :cat, catManual = :manual WHERE id = :id")
+    suspend fun setCategory(id: Long, cat: String?, manual: Boolean)
+
+    @Query("SELECT category, COUNT(*) AS c FROM screenshots WHERE trashed = 0 AND category IS NOT NULL GROUP BY category")
+    fun categoryCountsFlow(): Flow<List<CatCount>>
+
+    @RawQuery(observedEntities = [Shot::class])
+    suspend fun rawSearch(q: androidx.sqlite.db.SupportSQLiteQuery): List<Shot>
+
+    @Query("SELECT * FROM screenshots WHERE trashed = 0 AND dateAdded >= :since ORDER BY dateAdded DESC")
+    suspend fun since(since: Long): List<Shot>
+
+    @Query("SELECT * FROM screenshots WHERE trashed = 0 AND textSig != '' AND textSig IN (SELECT textSig FROM screenshots WHERE trashed = 0 AND textSig != '' GROUP BY textSig HAVING COUNT(*) > 1) ORDER BY dateAdded DESC")
+    suspend fun duplicates(): List<Shot>
+
+    @Query("SELECT COUNT(*) FROM screenshots WHERE trashed = 0")
+    fun countFlow(): Flow<Int>
+}
+
+data class ShotState(val id: Long, val dateAdded: Long)
+data class CatCount(val category: String?, val c: Int)
+
+@Dao
+interface CollectionDao {
+    @Query("SELECT * FROM collections")
+    fun allFlow(): Flow<List<Collection>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIgnore(c: Collection)
+
+    @Query("DELETE FROM collections WHERE `key` = :key AND custom = 1")
+    suspend fun deleteCustom(key: String)
+}
+
+@Dao
+interface TagDao {
+    @Query("SELECT * FROM tags WHERE shotId = :shotId")
+    fun forShotFlow(shotId: Long): Flow<List<Tag>>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun add(t: Tag)
+
+    @Query("DELETE FROM tags WHERE shotId = :shotId AND tag = :tag")
+    suspend fun remove(shotId: Long, tag: String)
+
+    @Query("DELETE FROM tags WHERE shotId = :shotId")
+    suspend fun clearShot(shotId: Long)
+}
+
+@Database(entities = [Shot::class, Collection::class, Tag::class], version = 1, exportSchema = false)
+abstract class AppDb : RoomDatabase() {
+    abstract fun shots(): ShotDao
+    abstract fun collections(): CollectionDao
+    abstract fun tags(): TagDao
+
+    companion object {
+        @Volatile private var inst: AppDb? = null
+
+        val DEFAULT_COLLECTIONS = listOf(
+            Collection("receipts", "إيصالات وفواتير", "Receipts & bills"),
+            Collection("chats", "محادثات", "Chats"),
+            Collection("links", "روابط ومقالات", "Links & articles"),
+            Collection("codes", "أكواد وكلمات سر", "Codes & passwords"),
+            Collection("maps", "خرائط وعناوين", "Maps & addresses"),
+            Collection("study", "دراسة ومحاضرات", "Study & lectures"),
+            Collection("tickets", "تذاكر وحجوزات", "Tickets & bookings")
+        )
+
+        fun get(c: Context): AppDb = inst ?: synchronized(this) {
+            inst ?: Room.databaseBuilder(c.applicationContext, AppDb::class.java, "wlens.db")
+                .addCallback(object : RoomDatabase.Callback() {
+                    override fun onCreate(db: SupportSQLiteDatabase) {
+                        db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS shots_fts USING fts4(name, text)")
+                    }
+                    override fun onOpen(db: SupportSQLiteDatabase) {
+                        db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS shots_fts USING fts4(name, text)")
+                    }
+                })
+                .build().also { inst = it }
+        }
+
+        fun ftsUpsert(db: AppDb, id: Long, name: String, text: String) {
+            val w = db.openHelper.writableDatabase
+            w.execSQL("DELETE FROM shots_fts WHERE rowid = ?", arrayOf<Any>(id))
+            w.execSQL("INSERT INTO shots_fts(rowid, name, text) VALUES(?,?,?)", arrayOf(id, name, text))
+        }
+
+        fun ftsDelete(db: AppDb, id: Long) {
+            db.openHelper.writableDatabase.execSQL("DELETE FROM shots_fts WHERE rowid = ?", arrayOf<Any>(id))
+        }
+    }
+}

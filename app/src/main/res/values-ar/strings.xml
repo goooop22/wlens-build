@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">W Lens</string>
+
+    <string name="nav_home">الرئيسية</string>
+    <string name="nav_search">البحث</string>
+    <string name="nav_groups">المجموعات</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <string name="home_title">لقطاتي</string>
+    <string name="home_count">%1$s لقطة</string>
+    <string name="home_search_hint">ابحث في نص اللقطات بالعربية أو الإنجليزية</string>
+    <string name="filter_all">الكل</string>
+    <string name="cat_receipts">إيصالات</string>
+    <string name="cat_chats">محادثات</string>
+    <string name="cat_links">روابط</string>
+    <string name="cat_codes">أكواد</string>
+    <string name="cat_maps">خرائط</string>
+    <string name="cat_study">دراسة</string>
+    <string name="cat_tickets">تذاكر</string>
+    <string name="today">اليوم</string>
+    <string name="yesterday">أمس</string>
+    <string name="indexing">جاري فهرسة اللقطات الجديدة…</string>
+    <string name="empty_home">لا توجد لقطات شاشة بعد. التقط لقطة وستظهر هنا.</string>
+
+    <string name="select_all">تحديد الكل</string>
+    <string name="delete_selected">حذف (%1$s)</string>
+    <string name="cancel">إلغاء</string>
+    <string name="delete">حذف</string>
+    <string name="confirm_delete_title">نقل إلى سلة المحذوفات؟</string>
+    <string name="confirm_delete_body">سيتم نقل %1$s لقطة إلى السلة. يمكنك استعادتها لاحقاً.</string>
+    <string name="moved_to_trash">تم النقل إلى السلة</string>
+
+    <string name="search_title">البحث</string>
+    <string name="search_field_hint">ابحث…</string>
+    <string name="filter_results">كل النتائج %1$s</string>
+    <string name="filter_arabic">عربي</string>
+    <string name="filter_english">English</string>
+    <string name="filter_this_week">هذا الأسبوع</string>
+    <string name="no_results">لا توجد نتائج مطابقة</string>
+    <string name="results_count">%1$s نتائج مطابقة</string>
+
+    <string name="detail_title">تفاصيل اللقطة</string>
+    <string name="extracted_text">النص المستخرج (عربي + English)</string>
+    <string name="no_text_found">لم يتم العثور على نص في هذه اللقطة</string>
+    <string name="copy_text">نسخ النص</string>
+    <string name="share">مشاركة</string>
+    <string name="add_to_group">إضافة لمجموعة</string>
+    <string name="the_group">المجموعة</string>
+    <string name="change">تغيير</string>
+    <string name="tags">العلامات</string>
+    <string name="edit">تعديل</string>
+    <string name="copied">تم النسخ</string>
+    <string name="text_copied">تم نسخ النص</string>
+    <string name="no_group">بلا</string>
+    <string name="add_tag_hint">أضف علامة واضغط +</string>
+    <string name="done">تم</string>
+    <string name="tap_to_copy">اضغط على أي عنصر لنسخه</string>
+
+    <string name="groups_title">المجموعات</string>
+    <string name="groups_auto">تنظيم تلقائي</string>
+    <string name="new_group">مجموعة جديدة +</string>
+    <string name="new_group_hint">اسم المجموعة</string>
+    <string name="create">إنشاء</string>
+    <string name="smart_suggestions">اقتراحات ذكية</string>
+    <string name="suggest_phones">%1$s لقطة تحتوي أرقام هواتف</string>
+    <string name="suggest_duplicates">%1$s لقطة مكررة</string>
+    <string name="show">عرض</string>
+    <string name="group_items">%1$s لقطة</string>
+
+    <string name="trash_title">سلة المحذوفات</string>
+    <string name="restore">استعادة</string>
+    <string name="delete_forever">حذف نهائي</string>
+    <string name="trash_empty">سلة المحذوفات فارغة</string>
+    <string name="confirm_delete_forever">حذف نهائي؟ لا يمكن التراجع عن هذا.</string>
+
+    <string name="settings_title">الإعدادات</string>
+    <string name="section_ocr">التعرف على النص</string>
+    <string name="ocr_arabic">اللغة العربية</string>
+    <string name="ocr_arabic_sub">التعرف على النص العربي والبحث فيه</string>
+    <string name="ocr_english">اللغة الإنجليزية</string>
+    <string name="ocr_english_sub">التعرف على النص الإنجليزي</string>
+    <string name="auto_scan">مسح اللقطات الجديدة تلقائياً</string>
+    <string name="auto_scan_sub">يعمل في الخلفية دون إنترنت</string>
+    <string name="rescan_now">إعادة فهرسة كل شيء</string>
+    <string name="rescan_sub">يمسح الفهرس ويفحص كل اللقطات من جديد</string>
+
+    <string name="section_scope">نطاق البحث</string>
+    <string name="scope_screenshots">لقطات الشاشة فقط</string>
+    <string name="scope_all_images">كل الصور</string>
+    <string name="scope_folder">مجلد محدد</string>
+    <string name="scope_pick_folder">اختيار المجلد</string>
+
+    <string name="section_appearance">المظهر</string>
+    <string name="theme">السمة</string>
+    <string name="theme_system">تلقائي</string>
+    <string name="theme_light">فاتح</string>
+    <string name="theme_dark">داكن</string>
+    <string name="pure_black">الأسود النقي</string>
+    <string name="dynamic_color">ألوان من الخلفية</string>
+    <string name="dynamic_color_sub">تتبع ألوان Material You</string>
+
+    <string name="section_language">اللغة</string>
+    <string name="language">لغة التطبيق</string>
+    <string name="lang_system">تلقائي</string>
+    <string name="lang_arabic">العربية</string>
+    <string name="lang_english">English</string>
+
+    <string name="section_privacy">الخصوصية</string>
+    <string name="on_device">كل المعالجة على الجهاز</string>
+    <string name="on_device_sub">لا يتم رفع أي لقطة إلى الإنترنت</string>
+    <string name="app_lock">قفل التطبيق ببصمة الإصبع</string>
+    <string name="unlock">افتح W Lens</string>
+    <string name="unlock_sub">استخدم بصمتك أو قفل الشاشة</string>
+
+    <string name="section_manage">إدارة</string>
+    <string name="trash">سلة المحذوفات</string>
+    <string name="trash_sub">استعادة اللقطات أو حذفها نهائياً</string>
+    <string name="clean_old">تنظيف اللقطات القديمة</string>
+    <string name="clean_old_sub">حدد اللقطات القديمة وانقلها إلى السلة</string>
+    <string name="older_than_3">أقدم من 3 أشهر</string>
+    <string name="older_than_6">أقدم من 6 أشهر</string>
+    <string name="older_than_12">أقدم من سنة</string>
+
+    <string name="section_about">عن التطبيق</string>
+    <string name="version">الإصدار</string>
+    <string name="developer">عن المطور</string>
+
+    <string name="dev_handle">\@Wannoous</string>
+    <string name="dev_sub">تابع أعمالي</string>
+    <string name="permission_needed">يحتاج التطبيق إلى الوصول إلى صورك للعثور على لقطات الشاشة</string>
+    <string name="grant_permission">منح الوصول</string>
+</resources>

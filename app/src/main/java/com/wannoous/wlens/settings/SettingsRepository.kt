@@ -1,0 +1,65 @@
+package com.wannoous.wlens.settings
+
+import android.content.Context
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+private val Context.ds by preferencesDataStore(name = "wlens_settings")
+
+data class Prefs(
+    val ocrArabic: Boolean = true,
+    val ocrEnglish: Boolean = true,
+    val autoScan: Boolean = true,
+    val scope: Int = 0,               // 0 screenshots, 1 all photos, 2 folder
+    val scopeFolder: String = "",     // RELATIVE_PATH prefix when scope = 2
+    val themeMode: Int = 0,           // 0 system, 1 light, 2 dark
+    val pureBlack: Boolean = true,
+    val scheme: Int = -1,             // -1 dynamic (wallpaper), else seed index
+    val uiLang: String = "",          // "" system, "ar", "en"
+    val appLock: Boolean = false
+)
+
+class SettingsRepository(private val context: Context) {
+    private object K {
+        val OCR_AR = booleanPreferencesKey("ocr_ar")
+        val OCR_EN = booleanPreferencesKey("ocr_en")
+        val AUTO_SCAN = booleanPreferencesKey("auto_scan")
+        val SCOPE = intPreferencesKey("scope")
+        val SCOPE_FOLDER = stringPreferencesKey("scope_folder")
+        val THEME = intPreferencesKey("theme_mode")
+        val PURE = booleanPreferencesKey("pure_black")
+        val SCHEME = intPreferencesKey("scheme")
+        val LANG = stringPreferencesKey("ui_lang")
+        val LOCK = booleanPreferencesKey("app_lock")
+    }
+
+    val prefs: Flow<Prefs> = context.ds.data.map { p ->
+        Prefs(
+            ocrArabic = p[K.OCR_AR] ?: true,
+            ocrEnglish = p[K.OCR_EN] ?: true,
+            autoScan = p[K.AUTO_SCAN] ?: true,
+            scope = p[K.SCOPE] ?: 0,
+            scopeFolder = p[K.SCOPE_FOLDER] ?: "",
+            themeMode = p[K.THEME] ?: 0,
+            pureBlack = p[K.PURE] ?: true,
+            scheme = p[K.SCHEME] ?: -1,
+            uiLang = p[K.LANG] ?: "",
+            appLock = p[K.LOCK] ?: false
+        )
+    }
+
+    suspend fun setOcrArabic(v: Boolean) = context.ds.edit { it[K.OCR_AR] = v }
+    suspend fun setOcrEnglish(v: Boolean) = context.ds.edit { it[K.OCR_EN] = v }
+    suspend fun setAutoScan(v: Boolean) = context.ds.edit { it[K.AUTO_SCAN] = v }
+    suspend fun setScope(v: Int, folder: String = "") = context.ds.edit { it[K.SCOPE] = v; it[K.SCOPE_FOLDER] = folder }
+    suspend fun setThemeMode(v: Int) = context.ds.edit { it[K.THEME] = v }
+    suspend fun setPureBlack(v: Boolean) = context.ds.edit { it[K.PURE] = v }
+    suspend fun setScheme(v: Int) = context.ds.edit { it[K.SCHEME] = v }
+    suspend fun setUiLang(v: String) = context.ds.edit { it[K.LANG] = v }
+    suspend fun setAppLock(v: Boolean) = context.ds.edit { it[K.LOCK] = v }
+}
