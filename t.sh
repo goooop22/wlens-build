@@ -57,28 +57,46 @@ done
 sleep 5
 dump home; snap s-01-home
 
+# --- ground truth: pull the OCR index DB and report what was actually extracted ---
+for f in wlens.db wlens.db-wal wlens.db-shm; do adb exec-out run-as $PKG cat databases/$f > shots/$f 2>/dev/null; done
+python3 - >> shots/checks.txt 2>&1 <<'PY'
+import sqlite3, re
+try:
+    con = sqlite3.connect('file:shots/wlens.db?mode=ro', uri=True)
+    rows = con.execute("SELECT rowid, name, length(text), text FROM shots_fts").fetchall()
+    wt = [r for r in rows if (r[2] or 0) > 20]
+    ar = [r for r in wt if re.search(r'[؀-ۿ]', r[3] or '')]
+    print(f"FTS_ROWS={len(rows)} WITH_TEXT={len(wt)} AR_ROWS={len(ar)}")
+    for r in wt:
+        words = re.findall(r'[؀-ۿ]{3,}(?: [؀-ۿ]{2,}){0,5}', r[3] or '')[:2]
+        en = re.findall(r'[A-Za-z0-9][A-Za-z0-9 .#/-]{6,40}', r[3] or '')[:2]
+        print(f"OCR {r[1]}: {r[2]}ch AR[{' | '.join(words)[:90]}] EN[{' | '.join(en)[:60]}]")
+except Exception as e:
+    print("DB_PULL_FAILED", repr(e))
+PY
+
 # --- English search via typed query ---
 tapany "Search" "البحث" >/dev/null 2>&1; sleep 2
 tapany "Search shot text" "ابحث" >/dev/null 2>&1; sleep 1
 adb shell input text "Account"; sleep 5
 dump search-en; snap s-02-search-en
-grep -o "TRX-99120" shots/ui-search-en.xml | sort -u >> shots/checks.txt 2>&1 && check "EN_SEARCH_OK"
+if grep -q "TRX-99120" shots/ui-search-en.xml; then check "EN_SEARCH_OK"; else check "EN_SEARCH_FAILED"; fi
 
 # --- Arabic search via debug deep link (adb cannot type Arabic) ---
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 1
-adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "wlens://search?q=%D8%AA%D8%AD%D9%88%D9%99%D9%84" >/dev/null 2>&1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "wlens://search?q=%D8%AA%D8%AD%D9%88%D9%8A%D9%84" >/dev/null 2>&1
 sleep 7
 dump search-ar; snap s-03-search-ar
-grep -q "receipt" shots/ui-search-ar.xml && check "AR_SEARCH_RECEIPT_OK"
-grep -qP "[\x{0600}-\x{06FF}]" shots/ui-search-ar.xml && check "AR_SEARCH_ARABIC_TEXT_OK"
+if grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextView"' shots/ui-search-ar.xml; then check "AR_SEARCH_RESULT_TEXT_OK"; else check "AR_SEARCH_NO_TEXT_ROWS"; fi
+if grep -q "No matching results" shots/ui-search-ar.xml; then check "AR_SEARCH_ZERO_RESULTS"; else check "AR_SEARCH_HAS_RESULTS"; fi
 
 # --- open receipt detail: Arabic extraction evidence ---
 tapany "receipt" >/dev/null 2>&1; sleep 4
 dump detail; snap s-04-detail
 grep -o "Account number\|4520\|Reference" shots/ui-detail.xml | sort -u >> shots/checks.txt 2>&1
-ARB=$(grep -cP "[\x{0600}-\x{06FF}]{4,}" shots/ui-detail.xml)
+ARB=$(grep -coP '<node[^>]*text="[^"]*[؀-ۿ]{4,}[^"]*"[^>]*class="android.widget.TextView"' shots/ui-detail.xml)
 check "ARABIC_IN_DETAIL=$ARB"
-grep -oP "[\x{0600}-\x{06FF}]{4,}" shots/ui-detail.xml | sort -u | head -8 >> shots/checks.txt 2>&1
+grep -oP 'text="[^"]*[؀-ۿ]{4,}[^"]*"' shots/ui-detail.xml | sort -u | head -8 >> shots/checks.txt 2>&1
 
 # --- copy text button ---
 tapany "Copy text" "نسخ النص" >/dev/null 2>&1 && check "COPY_TAPPED"; sleep 1; snap s-05-copy

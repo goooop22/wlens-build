@@ -129,7 +129,7 @@ object Indexer {
 
     private fun normalize(s: String): String {
         var t = Normalizer.normalize(s, Normalizer.Form.NFKC)
-        t = t.replace("[\\u064B-\\u0652\\u0670]".toRegex(), "") // Arabic diacritics
+        t = t.replace("[\\u064B-\\u065F\\u0670]".toRegex(), "") // Arabic diacritics
         t = t.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي').replace('ة', 'ه')
         return t.lowercase().replace("\\s+".toRegex(), " ").trim()
     }
