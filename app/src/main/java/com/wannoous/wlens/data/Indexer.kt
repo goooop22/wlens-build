@@ -9,8 +9,9 @@ import android.provider.MediaStore
 import com.google.android.gms.tasks.Tasks
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.arabic.ArabicTextRecognizerOptions
 import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+import com.googlecode.tesseract.android.TessBaseAPI
+import java.io.File
 import com.wannoous.wlens.categorize.Categorizer
 import com.wannoous.wlens.settings.Prefs
 import kotlinx.coroutines.Dispatchers
@@ -20,7 +21,27 @@ import java.text.Normalizer
 object Indexer {
 
     private val latin by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
-    private val arabic by lazy { TextRecognition.getClient(ArabicTextRecognizerOptions.Builder().build()) }
+
+    @Volatile private var tessApi: TessBaseAPI? = null
+
+    /** Tesseract with the bundled Arabic model, extracted from assets on first use. */
+    @Synchronized
+    private fun tesseract(context: Context): TessBaseAPI? {
+        tessApi?.let { return it }
+        return try {
+            val dir = File(context.filesDir, "tess")
+            val td = File(dir, "tessdata")
+            td.mkdirs()
+            val model = File(td, "ara.traineddata")
+            if (!model.exists() || model.length() < 100000) {
+                context.assets.open("tessdata/ara.traineddata").use { i ->
+                    model.outputStream().use { o -> i.copyTo(o) }
+                }
+            }
+            val api = TessBaseAPI()
+            if (api.init(dir.absolutePath, "ara")) { tessApi = api; api } else { api.end(); null }
+        } catch (e: Exception) { null }
+    }
 
     private val arabicRe = Regex("[\\u0600-\\u06FF]")
     private val latinRe = Regex("[A-Za-z]")
@@ -146,12 +167,16 @@ object Indexer {
         var flags = 0
         if (prefs.ocrArabic) {
             try {
-                val r = Tasks.await(arabic.process(image))
-                val t = r.text.trim()
-                if (t.isNotEmpty()) {
-                    parts.add(t)
-                    if (arabicRe.containsMatchIn(t)) flags = flags or 1
-                    if (latinRe.containsMatchIn(t)) flags = flags or 2
+                val api = tesseract(context)
+                if (api != null) {
+                    api.setImage(bmp)
+                    val t = (api.utF8Text ?: "").trim()
+                    api.clear()
+                    if (t.isNotEmpty()) {
+                        parts.add(t)
+                        if (arabicRe.containsMatchIn(t)) flags = flags or 1
+                        if (latinRe.containsMatchIn(t)) flags = flags or 2
+                    }
                 }
             } catch (e: Exception) { /* model unavailable */ }
         }

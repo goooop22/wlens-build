@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -116,11 +117,17 @@ fun SettingsScreen(
 
         // ---- about ----
         SectionLabel(stringResource(R.string.section_about))
-        Image(
-            painter = painterResource(R.drawable.wlens_wordmark),
-            contentDescription = null,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 60.dp, vertical = 10.dp)
-        )
+        Surface(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 60.dp, vertical = 10.dp),
+            color = Color.Black,
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Image(
+                painter = painterResource(R.drawable.wlens_wordmark),
+                contentDescription = null,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)
+            )
+        }
         ClickRow(stringResource(R.string.version), BuildConfig.VERSION_NAME, null) { }
 
         SectionLabel(stringResource(R.string.developer))
