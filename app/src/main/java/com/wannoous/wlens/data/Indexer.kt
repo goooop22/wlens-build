@@ -6,10 +6,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.MediaStore
-import com.google.android.gms.tasks.Tasks
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.latin.TextRecognizerOptions
 import com.googlecode.tesseract.android.TessBaseAPI
 import java.io.File
 import com.wannoous.wlens.categorize.Categorizer
@@ -21,26 +17,33 @@ import java.text.Normalizer
 
 object Indexer {
 
-    private val latin by lazy { TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS) }
-
     @Volatile private var tessApi: TessBaseAPI? = null
+    @Volatile private var tessLangs: String = ""
 
-    /** Tesseract with the bundled Arabic model, extracted from assets on first use. */
+    /** Tesseract with bundled models, extracted from assets on first use. Language set follows the OCR toggles. */
     @Synchronized
-    private fun tesseract(context: Context): TessBaseAPI? {
-        tessApi?.let { return it }
+    private fun tesseract(context: Context, arabic: Boolean, english: Boolean): TessBaseAPI? {
+        val langs = when {
+            arabic && english -> "ara+eng"
+            arabic -> "ara"
+            else -> "eng"
+        }
+        tessApi?.let { if (tessLangs == langs) return it; it.recycle(); tessApi = null }
         return try {
             val dir = File(context.filesDir, "tess")
             val td = File(dir, "tessdata")
             td.mkdirs()
-            val model = File(td, "ara.traineddata")
-            if (!model.exists() || model.length() < 100000) {
-                context.assets.open("tessdata/ara.traineddata").use { i ->
-                    model.outputStream().use { o -> i.copyTo(o) }
+            for (lang in listOf("ara", "eng")) {
+                val model = File(td, "$lang.traineddata")
+                if (!model.exists() || model.length() < 100000) {
+                    context.assets.open("tessdata/$lang.traineddata").use { i ->
+                        model.outputStream().use { o -> i.copyTo(o) }
+                    }
                 }
             }
             val api = TessBaseAPI()
-            if (api.init(dir.absolutePath, "ara")) { tessApi = api; api } else { api.end(); null }
+            if (api.init(dir.absolutePath, langs)) { tessApi = api; tessLangs = langs; api }
+            else { api.end(); null }
         } catch (e: Exception) { null }
     }
 
@@ -163,42 +166,31 @@ object Indexer {
             db.shots().upsert(shot.copy(ocrDone = true))
             return@withContext
         }
-        val image = InputImage.fromBitmap(bmp, 0)
-        val parts = ArrayList<String>()
         var flags = 0
-        if (prefs.ocrArabic) {
-            try {
-                val api = tesseract(context)
-                if (api == null) {
-                    Log.w("WLensOCR", "tesseract init FAILED for ${shot.name}")
-                } else {
-                    api.setImage(bmp)
-                    val t = (api.utF8Text ?: "").trim()
-                    api.clear()
-                    Log.i("WLensOCR", "tess ${shot.name}: ${t.length} chars: ${t.take(120)}")
-                    if (t.isNotEmpty()) {
-                        parts.add(t)
-                        if (arabicRe.containsMatchIn(t)) flags = flags or 1
-                        if (latinRe.containsMatchIn(t)) flags = flags or 2
-                    }
-                }
-            } catch (e: Exception) {
-                Log.e("WLensOCR", "tess error ${shot.name}: ${e.javaClass.simpleName}: ${e.message}")
+        try {
+            val api = tesseract(context, prefs.ocrArabic, prefs.ocrEnglish)
+            if (api == null) {
+                Log.w("WLensOCR", "tesseract init FAILED for ${shot.name}")
+            } else {
+                api.setImage(bmp)
+                val t = (api.utF8Text ?: "").trim()
+                api.clear()
+                Log.i("WLensOCR", "tess ${shot.name}: ${t.length} chars: ${t.take(120)}")
+                if (arabicRe.containsMatchIn(t)) flags = flags or 1
+                if (latinRe.containsMatchIn(t)) flags = flags or 2
+                val text = t
+                val sig = if (text.isBlank()) "" else normalize(text).take(160)
+                val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, text)
+                db.shots().upsert(shot.copy(text = text, ocrDone = true, langFlags = flags, category = cat, textSig = sig))
+                AppDb.ftsUpsert(db, shot.id, shot.name, text)
+                bmp.recycle()
+                return@withContext
             }
+        } catch (e: Exception) {
+            Log.e("WLensOCR", "tess error ${shot.name}: ${e.javaClass.simpleName}: ${e.message}")
         }
-        if (prefs.ocrEnglish) {
-            try {
-                val r = Tasks.await(latin.process(image))
-                val t = r.text.trim()
-                Log.i("WLensOCR", "mlkit ${shot.name}: ${t.length} chars")
-                if (t.isNotEmpty()) {
-                    parts.add(t)
-                    if (latinRe.containsMatchIn(t)) flags = flags or 2
-                    if (arabicRe.containsMatchIn(t)) flags = flags or 1
-                }
-            } catch (e: Exception) { }
-        }
-        val text = parts.joinToString("\n")
+        val text = ""
+
         val sig = if (text.isBlank()) "" else normalize(text).take(160)
         val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, text)
         db.shots().upsert(shot.copy(text = text, ocrDone = true, langFlags = flags, category = cat, textSig = sig))

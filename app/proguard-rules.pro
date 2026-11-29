@@ -1,1 +1,3 @@
-# Keep default; no minify in release for now.
+-keep class com.googlecode.tesseract.** { *; }
+-dontwarn com.googlecode.leptonica.**
+-keepclasseswithmembernames class * { native <methods>; }
