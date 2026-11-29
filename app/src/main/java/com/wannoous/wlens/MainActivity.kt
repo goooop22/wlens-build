@@ -49,6 +49,9 @@ class MainActivity : AppCompatActivity() {
     private var pendingDeleteIds: List<Long> = emptyList()
     private lateinit var vm: MainViewModel
 
+    // debug builds only: wlens://search?q=... opens the search tab with a preset query
+    var pendingSearchQuery: String? = null
+
     private val trashLauncher: ActivityResultLauncher<IntentSenderRequest> =
         registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
             if (res.resultCode == RESULT_OK) {
@@ -92,6 +95,12 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (BuildConfig.DEBUG) {
+            val d = intent?.data
+            if (d != null && d.scheme == "wlens" && d.host == "search") {
+                pendingSearchQuery = d.getQueryParameter("q")
+            }
+        }
         enableEdgeToEdge()
         vm = androidx.lifecycle.ViewModelProvider(this)[MainViewModel::class.java]
 
@@ -184,6 +193,14 @@ class MainActivity : AppCompatActivity() {
         // system back: close overlay first, then return to home tab; exit only from home
         BackHandler(enabled = overlay !is Overlay.None) { overlay = Overlay.None }
         BackHandler(enabled = overlay is Overlay.None && tab != Tab.HOME) { tab = Tab.HOME }
+
+        LaunchedEffect(Unit) {
+            pendingSearchQuery?.let { q ->
+                pendingSearchQuery = null
+                tab = Tab.SEARCH
+                vm.query.value = q
+            }
+        }
 
         // permission
         val perm = if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_IMAGES else Manifest.permission.READ_EXTERNAL_STORAGE

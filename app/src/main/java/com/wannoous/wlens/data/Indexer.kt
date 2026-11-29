@@ -36,9 +36,11 @@ object Indexer {
             for (lang in listOf("ara", "eng")) {
                 val model = File(td, "$lang.traineddata")
                 if (!model.exists() || model.length() < 100000) {
+                    Log.i("WLensOCR", "copying asset tessdata/$lang.traineddata")
                     context.assets.open("tessdata/$lang.traineddata").use { i ->
                         model.outputStream().use { o -> i.copyTo(o) }
                     }
+                    Log.i("WLensOCR", "copied $lang -> ${model.length()} bytes")
                 }
             }
             val api = TessBaseAPI()
@@ -49,7 +51,10 @@ object Indexer {
                 Log.e("WLensOCR", "init false; dir=${dir.absolutePath} files=${td.list()?.joinToString()}")
                 api.end(); null
             }
-        } catch (e: Exception) { null }
+        } catch (t: Throwable) {
+            Log.e("WLensOCR", "tesseract() threw: ${t.javaClass.simpleName}: ${t.message}\n${Log.getStackTraceString(t)}")
+            null
+        }
     }
 
     private val arabicRe = Regex("[\\u0600-\\u06FF]")

@@ -139,4 +139,7 @@
     <string name="dev_sub">Follow my work</string>
     <string name="permission_needed">The app needs access to your photos to find screenshots</string>
     <string name="grant_permission">Grant access</string>
+    <string name="searching_in">Searching in: </string>
+    <string name="search_scope_all">All folders</string>
+    <string name="search_scope_specific">Screenshots folder</string>
 </resources>

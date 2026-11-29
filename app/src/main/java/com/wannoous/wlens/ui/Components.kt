@@ -23,6 +23,10 @@ import com.wannoous.wlens.R
 import com.wannoous.wlens.data.Shot
 import java.text.SimpleDateFormat
 import java.util.Date
+import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.layout.Column
 import java.util.Locale
 
 enum class Tab { HOME, SEARCH, GROUPS, SETTINGS }
@@ -164,4 +168,29 @@ fun ClickRow(title: String, subtitle: String?, action: String?, onClick: () -> U
             TextButton(onClick = onClick) { Text(action) }
         }
     }
+}
+
+@Composable
+fun ScopeDialog(vm: MainViewModel, onDismiss: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.section_scope)) },
+        text = {
+            Column {
+                listOf(
+                    0 to stringResource(R.string.scope_screenshots),
+                    1 to stringResource(R.string.scope_all_images),
+                    2 to stringResource(R.string.scope_folder)
+                ).forEach { (v, label) ->
+                    TextButton(onClick = {
+                        scope.launch { vm.settings.setScope(v, if (v == 2) "DCIM/Screenshots/" else "") }
+                        onDismiss()
+                        if (v != 2) vm.scanNow()
+                    }) { Text(label, fontSize = 16.sp, maxLines = 1, softWrap = false) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
 }

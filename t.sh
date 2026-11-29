@@ -2,9 +2,10 @@ APK=app/build/outputs/apk/debug/app-x86_64-debug.apk
 test -f "$APK" || { echo "APK missing" >&2; exit 1; }
 PKG=com.Wannoous.wlens
 mkdir -p shots v
+tapany() { for lbl in "$@"; do if python3 tap.py "$lbl" >/dev/null 2>&1; then return 0; fi; done; return 1; }
 snap() { sleep 1; adb exec-out screencap -p </dev/null > /tmp/raw.png; echo "snap $1 raw=$(stat -c%s /tmp/raw.png)" >> shots/snaplog.txt; ffmpeg -loglevel error -y -i /tmp/raw.png -vf scale=540:-1 shots/$1.png </dev/null 2>>shots/snaplog.txt || true; }
 dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-$1.xml >/dev/null 2>&1; }
-tapany() { for lbl in "$@"; do if python3 tap.py "$lbl" >/dev/null 2>&1; then return 0; fi; done; return 1; }
+check() { echo "$1" >> shots/checks.txt; }
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
@@ -15,64 +16,137 @@ adb root; adb wait-for-device; sleep 4
 adb install -r $APK
 adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES
 
-# --- generate and push test screenshots ---
+# --- synthetic battery ---
 pip3 install -q pillow arabic-reshaper python-bidi 2>>shots/pip.log || pip3 install -q --break-system-packages pillow arabic-reshaper python-bidi 2>>shots/pip.log
 python3 gen_images.py >> shots/gen.log 2>&1
 adb shell mkdir -p /sdcard/Pictures/Screenshots
-for f in v/Screenshot_*.png; do adb push "$f" /sdcard/Pictures/Screenshots/; done
-for f in receipt chat links code note_en note_ar; do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Pictures/Screenshots/Screenshot_$f.png" >/dev/null 2>&1; done
+for f in v/Screenshot_*.png; do adb push "$f" /sdcard/Pictures/Screenshots/ >/dev/null; done
+
+# --- REAL Arabic screenshots: Chrome rendering Arabic pages, captured on-device ---
+adb shell am start -a android.intent.action.VIEW -d "https://ar.wikipedia.org/wiki/%D9%85%D8%B5%D8%B1" >/dev/null 2>&1
+sleep 14
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1  # dismiss any first-run sheet
+sleep 2
+adb shell screencap -p /sdcard/Pictures/Screenshots/Screenshot_web_wiki.png
+adb shell am start -a android.intent.action.VIEW -d "https://www.bbc.com/arabic" >/dev/null 2>&1
+sleep 14
+adb shell screencap -p /sdcard/Pictures/Screenshots/Screenshot_web_bbc.png
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
+
+for f in $(adb shell ls /sdcard/Pictures/Screenshots/ | tr -d '\r'); do
+  adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d "file:///sdcard/Pictures/Screenshots/$f" >/dev/null 2>&1
+done
 sleep 8
+N=$(adb shell ls /sdcard/Pictures/Screenshots/ | wc -l | tr -d ' \r')
+echo "IMAGES_ON_DEVICE=$N" > shots/checks.txt
 adb shell content query --uri content://media/external/images/media --projection _id:_display_name > shots/ids.txt 2>&1
 
-# --- launch app, wait for indexing (6 images, OCR on emulator) ---
+# --- launch app, wait for full indexing ---
 adb shell pm clear $PKG >/dev/null 2>&1
 adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES
 adb logcat -c
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1
-for i in $(seq 1 40); do
+for i in $(seq 1 55); do
   sleep 6
   dump wait
-  if grep -q "جاري فهرسة" shots/ui-wait.xml 2>/dev/null; then echo "still indexing $i" >> shots/wait.log; fi
-  if grep -qE "6 لقطة|6 shots" shots/ui-wait.xml 2>/dev/null; then
-    if ! grep -q "جاري فهرسة" shots/ui-wait.xml 2>/dev/null; then echo "indexed at $i" >> shots/wait.log; break; fi
+  if grep -q "جاري فهرسة\|Indexing" shots/ui-wait.xml 2>/dev/null; then echo "still indexing $i" >> shots/wait.log; fi
+  if grep -qE "$N (لقطة|shots)" shots/ui-wait.xml 2>/dev/null; then
+    if ! grep -q "جاري فهرسة\|Indexing" shots/ui-wait.xml 2>/dev/null; then echo "indexed at $i" >> shots/wait.log; break; fi
   fi
 done
 sleep 5
 dump home; snap s-01-home
 
-# --- search: English query ---
+# --- English search via typed query ---
 tapany "Search" "البحث" >/dev/null 2>&1; sleep 2
 tapany "Search shot text" "ابحث" >/dev/null 2>&1; sleep 1
 adb shell input text "Account"; sleep 5
-dump search; snap s-02-search
-grep -o "results matching\|نتائج مطابقة\|TRX-99120\|تحويل بنكي" shots/ui-search.xml | sort -u >> shots/checks.txt 2>&1
+dump search-en; snap s-02-search-en
+grep -o "TRX-99120" shots/ui-search-en.xml | sort -u >> shots/checks.txt 2>&1 && check "EN_SEARCH_OK"
 
-# --- open first result (receipt) ---
-tapany "TRX" "receipt" >/dev/null 2>&1
-sleep 4
-dump detail; snap s-03-detail
-grep -o "Account number\|رقم الحساب\|4520\|Reference" shots/ui-detail.xml | sort -u >> shots/checks.txt 2>&1
-grep -oP '[\x{0600}-\x{06FF}]{4,}' shots/ui-detail.xml | sort -u | head -5 >> shots/checks.txt 2>&1
-echo "ARABIC_IN_DETAIL=$(grep -cP '[\x{0600}-\x{06FF}]' shots/ui-detail.xml)" >> shots/checks.txt
-tapany "Copy text" "نسخ النص" >/dev/null 2>&1; sleep 1; snap s-04-copy
+# --- Arabic search via debug deep link (adb cannot type Arabic) ---
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "wlens://search?q=%D8%AA%D8%AD%D9%88%D9%99%D9%84" >/dev/null 2>&1
+sleep 7
+dump search-ar; snap s-03-search-ar
+grep -q "receipt" shots/ui-search-ar.xml && check "AR_SEARCH_RECEIPT_OK"
+grep -qP "[\x{0600}-\x{06FF}]" shots/ui-search-ar.xml && check "AR_SEARCH_ARABIC_TEXT_OK"
 
-# --- groups ---
-adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
-adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 4
+# --- open receipt detail: Arabic extraction evidence ---
+tapany "receipt" >/dev/null 2>&1; sleep 4
+dump detail; snap s-04-detail
+grep -o "Account number\|4520\|Reference" shots/ui-detail.xml | sort -u >> shots/checks.txt 2>&1
+ARB=$(grep -cP "[\x{0600}-\x{06FF}]{4,}" shots/ui-detail.xml)
+check "ARABIC_IN_DETAIL=$ARB"
+grep -oP "[\x{0600}-\x{06FF}]{4,}" shots/ui-detail.xml | sort -u | head -8 >> shots/checks.txt 2>&1
+
+# --- copy text button ---
+tapany "Copy text" "نسخ النص" >/dev/null 2>&1 && check "COPY_TAPPED"; sleep 1; snap s-05-copy
+
+# --- back navigation: detail -> home, app must stay alive ---
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
+dump back1
+grep -q "My Shots\|لقطاتي" shots/ui-back1.xml && check "BACK_TO_HOME_OK"
+adb shell pidof $PKG >/dev/null 2>&1 && check "APP_ALIVE_AFTER_BACK"
+
+# --- groups screen ---
 tapany "Collections" "المجموعات" >/dev/null 2>&1; sleep 3
-dump groups; snap s-05-groups
+dump groups; snap s-06-groups
+grep -q "Receipts\|إيصالات\|Chats\|محادثات" shots/ui-groups.xml && check "GROUPS_OK"
+tapany "Receipts" "إيصالات" >/dev/null 2>&1; sleep 3
+dump grouplist; snap s-07-grouplist
+grep -q "receipt" shots/ui-grouplist.xml && check "GROUP_OPEN_OK"
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 
-# --- settings incl. developer section ---
+# --- settings: appearance section, appearance dialog, language switch, developer section ---
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
-dump settings; snap s-06-settings
-adb shell input swipe 540 1700 540 500 >/dev/null 2>&1; sleep 1
-adb shell input swipe 540 1700 540 500 >/dev/null 2>&1; sleep 1
-adb shell input swipe 540 1700 540 500 >/dev/null 2>&1; sleep 1
-dump settings2; snap s-07-settings-dev
-grep -o "Wannoous\|عن المطور\|Developer" shots/ui-settings2.xml | sort -u >> shots/checks.txt 2>&1
+dump settings; snap s-08-settings
+grep -q "Appearance\|المظهر" shots/ui-settings.xml && check "SETTINGS_APPEARANCE_SECTION_OK"
+tapany "Appearance" "المظهر" >/dev/null 2>&1; sleep 2
+dump apper; snap s-09-appearance
+grep -q "Dark\|داكن\|Light\|فاتح" shots/ui-apper.xml && check "APPEARANCE_DIALOG_OK"
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
+# language switch to Arabic
+tapany "Language" "اللغة" >/dev/null 2>&1; sleep 2
+dump lang; snap s-10-language
+tapany "العربية" >/dev/null 2>&1; sleep 3
+dump lang-ar; snap s-11-lang-arabic
+grep -q "الإعدادات" shots/ui-lang-ar.xml && check "ARABIC_UI_OK"
+# scroll to developer section (now in Arabic UI)
+for i in 1 2 3 4; do adb shell input swipe 540 1700 540 500 >/dev/null 2>&1; sleep 1; done
+dump settings2; snap s-12-settings-dev
+grep -o "Wannoous\|عن المطور\|المطور" shots/ui-settings2.xml | sort -u >> shots/checks.txt 2>&1 && check "DEV_SECTION_OK"
+snap s-13-dev-full
+# back to English for remaining tests
+adb shell input swipe 540 500 540 1700 >/dev/null 2>&1; adb shell input swipe 540 500 540 1700 >/dev/null 2>&1; sleep 1
+tapany "اللغة" >/dev/null 2>&1; sleep 2
+tapany "English" >/dev/null 2>&1; sleep 3
 
-# --- crash check ---
-adb logcat -d | grep -E "FATAL|AndroidRuntime" -A15 | head -80 > shots/crash.txt 2>&1
+# --- trash flow: delete receipt from detail, restore from trash ---
+tapany "Search" "البحث" >/dev/null 2>&1; sleep 2
+tapany "Search shot text" "ابحث" >/dev/null 2>&1; sleep 1
+adb shell input text "TRX"; sleep 4
+tapany "receipt" >/dev/null 2>&1; sleep 3
+tapany "Delete" "حذف" >/dev/null 2>&1; sleep 2
+tapany "Move to trash" "نقل إلى سلة" "Delete" "حذف" >/dev/null 2>&1; sleep 3
+tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
+tapany "Trash" "سلة المهملات" >/dev/null 2>&1; sleep 3
+dump trash; snap s-14-trash
+grep -q "receipt" shots/ui-trash.xml && check "TRASH_HAS_ITEM"
+tapany "Restore" "استعادة" >/dev/null 2>&1 && check "RESTORE_TAPPED"; sleep 2
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
+
+# --- app lock: enable, relaunch, verify lock screen, then clear ---
+tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
+tapany "App lock" "قفل التطبيق" >/dev/null 2>&1; sleep 2
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 5
+dump lock; snap s-15-applock
+grep -q "Unlock\|فتح القفل\|افتح\|بصمة" shots/ui-lock.xml && check "APPLOCK_SCREEN_OK"
+adb shell pm clear $PKG >/dev/null 2>&1
+
+# --- OCR + crash logs ---
 adb logcat -d | grep -iE "WLensOCR|tesseract|traineddata|leptonica|Error opening" > shots/ocrlog.txt 2>&1
+adb logcat -d | grep -E "FATAL|AndroidRuntime" -A15 | head -80 > shots/crash.txt 2>&1
 adb shell am force-stop $PKG
 echo DONE > shots/done.txt

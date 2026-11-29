@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -35,17 +36,55 @@ fun SearchScreen(vm: MainViewModel, onOpenShot: (Long) -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         BigTitle(stringResource(R.string.search_title))
 
-        OutlinedTextField(
-            value = query,
-            onValueChange = { vm.query.value = it },
-            placeholder = { Text(stringResource(R.string.search_field_hint)) },
-            trailingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { }),
-            shape = RoundedCornerShape(28.dp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+        var scopeDialog by remember { mutableStateOf(false) }
+        Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { vm.query.value = it },
+                placeholder = { Text(stringResource(R.string.search_field_hint), maxLines = 1, softWrap = false) },
+                trailingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { }),
+                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier.weight(1f)
+            )
+            IconButton(onClick = { scopeDialog = true }) {
+                Icon(Icons.Filled.Folder, stringResource(R.string.section_scope), tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+        val prefsScope by vm.prefs.collectAsState()
+        val scopeLabel = if (prefsScope.scope == 1) stringResource(R.string.search_scope_all) else stringResource(R.string.search_scope_specific)
+        Text(
+            stringResource(R.string.searching_in) + scopeLabel,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            fontSize = 12.sp,
+            maxLines = 1, softWrap = false,
+            modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp).clickable { scopeDialog = true }
         )
+        if (scopeDialog) {
+            val scope2 = rememberCoroutineScope()
+            AlertDialog(
+                onDismissRequest = { scopeDialog = false },
+                title = { Text(stringResource(R.string.section_scope)) },
+                text = {
+                    Column {
+                        listOf(
+                            1 to stringResource(R.string.search_scope_all),
+                            2 to stringResource(R.string.search_scope_specific)
+                        ).forEach { (v, label) ->
+                            val folder = if (v == 2) (if (prefsScope.scopeFolder.isNotEmpty()) prefsScope.scopeFolder else "DCIM/Screenshots/") else ""
+                            TextButton(onClick = {
+                                scope2.launch { vm.settings.setScope(v, folder) }
+                                scopeDialog = false
+                                vm.scanNow()
+                            }) { Text(label, fontSize = 16.sp, maxLines = 1, softWrap = false) }
+                        }
+                    }
+                },
+                confirmButton = { TextButton(onClick = { scopeDialog = false }) { Text(stringResource(R.string.cancel)) } }
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),

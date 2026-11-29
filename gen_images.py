@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-"""Generate phone-like test screenshots with Arabic + English text for OCR tests."""
-import os
+"""Generate phone-like test screenshots with varied Arabic + English text for OCR tests."""
+import os, glob
 from PIL import Image, ImageDraw, ImageFont
 
 os.makedirs("v", exist_ok=True)
 
-import glob
 def pick(cands):
     for c in cands:
         m = glob.glob(c)
@@ -13,7 +12,7 @@ def pick(cands):
     return None
 AR_FONT = pick(["/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf",
                 "/usr/share/fonts/**/NotoNaskhArabic*",
-                "/usr/share/fonts/**/*rabic*"]) 
+                "/usr/share/fonts/**/*rabic*"])
 EN_FONT = pick(["/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
                 "/usr/share/fonts/**/DejaVuSans.ttf"])
 if AR_FONT is None: AR_FONT = EN_FONT
@@ -25,47 +24,148 @@ try:
 except Exception:
     def ar(t): return t
 
-def img(name, lines):
-    im = Image.new("RGB", (1080, 2400), (10, 10, 14))
+W, H = 1080, 2400
+
+def bubble(d, x0, y0, x1, y1, color, radius=28):
+    d.rounded_rectangle([x0, y0, x1, y1], radius=radius, fill=color)
+
+def chat(name, dark, msgs):
+    """WhatsApp-style chat: msgs = list of (text, is_arabic, outgoing)."""
+    bg = (11, 20, 26) if dark else (239, 234, 225)
+    out_c = (0, 92, 75) if dark else (217, 253, 211)
+    in_c = (32, 44, 51) if dark else (255, 255, 255)
+    out_t = (233, 237, 239) if dark else (17, 27, 33)
+    in_t = out_t
+    meta_t = (134, 150, 160) if dark else (102, 119, 128)
+    hdr_c = (32, 44, 51) if dark else (240, 242, 245)
+    hdr_t = (233, 237, 239) if dark else (17, 27, 33)
+    im = Image.new("RGB", (W, H), bg)
+    d = ImageDraw.Draw(im)
+    # status bar
+    fs = ImageFont.truetype(EN_FONT, 32)
+    d.text((60, 30), "11:01", font=fs, fill=hdr_t)
+    # header
+    d.rectangle([0, 80, W, 200], fill=hdr_c)
+    fh = ImageFont.truetype(AR_FONT, 52)
+    d.text((W-60, 110), ar("أحمد المحمدي"), font=fh, fill=hdr_t, anchor="ra")
+    d.text((W-60, 160), ar("متصل الآن"), font=ImageFont.truetype(AR_FONT, 32), fill=meta_t, anchor="ra")
+    y = 260
+    fm = ImageFont.truetype(AR_FONT, 44)
+    fe = ImageFont.truetype(EN_FONT, 40)
+    fsm = ImageFont.truetype(AR_FONT, 28)
+    for text, is_ar, outgoing in msgs:
+        t = ar(text) if is_ar else text
+        font = fm if is_ar else fe
+        box = d.textbbox((0, 0), t, font=font)
+        tw, th = box[2]-box[0], box[3]-box[1]
+        pad = 30
+        bw, bh = tw + pad*2, th + pad*2 + 40
+        if outgoing:
+            x1 = W - 40
+            bubble(d, x1-bw, y, x1, y+bh, out_c)
+            d.text((x1-pad, y+pad), t, font=font, fill=out_t, anchor="ra")
+            d.text((x1-pad, y+bh-46), ar("12:54 م"), font=fsm, fill=meta_t, anchor="ra")
+        else:
+            x0 = 40
+            bubble(d, x0, y, x0+bw, y+bh, in_c)
+            d.text((x0+bw-pad, y+pad), t, font=font, fill=in_t, anchor="ra")
+            d.text((x0+bw-pad, y+bh-46), ar("12:55 م"), font=fsm, fill=meta_t, anchor="ra")
+        y += bh + 26
+    im.save(f"v/{name}")
+    print("made", name)
+
+chat("Screenshot_chat_dark.png", True, [
+    ("أول ما يخلص، ومش هقدر أقول مدة محددة.", True, False),
+    ("قولو تقديرلك للمدة ولو غلط أبقي صححها", True, True),
+    ("لما تكتشف المدة الصح عادي", True, True),
+    ("تقدير تقريبي: الملف جاهز بين 6 و8 مساء النهارده. وبعده ممكن جولة إصلاح ساعة أو اتنين لو ظهرت أخطاء.", True, False),
+    ("تمام", True, True),
+    ("الرقم الجديد 01077881234 احفظه", True, False),
+])
+chat("Screenshot_chat_light.png", False, [
+    ("صباح الخير، الميتينج اتأجل لبكرة", True, False),
+    ("ماشي، ابعتلي الدعوة الجديدة", True, True),
+    ("الساعة 10 الصبح في قاعة 3", True, False),
+])
+
+def simple(name, lines, bg=(10,10,14), fg=(235,235,240)):
+    im = Image.new("RGB", (W, H), bg)
     d = ImageDraw.Draw(im)
     y = 200
     for text, is_ar, size in lines:
         font = ImageFont.truetype(AR_FONT if is_ar else EN_FONT, size)
         t = ar(text) if is_ar else text
-        d.text((1000 if is_ar else 80, y), t, font=font, fill=(235, 235, 240),
+        d.text((W-80 if is_ar else 80, y), t, font=font, fill=fg,
                anchor="ra" if is_ar else "la")
         y += int(size * 1.9)
     im.save(f"v/{name}")
     print("made", name)
 
-img("Screenshot_receipt.png", [
+simple("Screenshot_receipt.png", [
     ("تحويل بنكي ناجح", True, 60),
     ("رقم الحساب: 4520 8831", True, 52),
     ("المبلغ: 450 جنيه", True, 52),
     ("Account number: 4520 8831", False, 48),
     ("Reference: TRX-99120", False, 48),
 ])
-img("Screenshot_chat.png", [
-    ("محادثة واتساب", True, 56),
-    ("هذا رقم الحساب الجديد للشركة", True, 48),
-    ("احفظه من فضلك", True, 48),
-    ("01077881234", False, 52),
-])
-img("Screenshot_links.png", [
+simple("Screenshot_links.png", [
     ("روابط مهمة", True, 56),
     ("https://example.com/article", False, 44),
     ("www.example.org/news", False, 44),
 ])
-img("Screenshot_code.png", [
+simple("Screenshot_code.png", [
     ("كود التفعيل", True, 56),
     ("Your verification code is 884213", False, 46),
 ])
-img("Screenshot_note_en.png", [
+simple("Screenshot_note_en.png", [
     ("Shopping list", False, 56),
     ("Milk, Eggs, Bread, Cheese", False, 48),
 ])
-img("Screenshot_note_ar.png", [
+simple("Screenshot_note_ar.png", [
     ("قائمة المهام", True, 56),
     ("شراء الخبز والحليب", True, 48),
     ("مكالمة أحمد", True, 48),
 ])
+
+# small text / status-bar style (notification shade)
+im = Image.new("RGB", (W, H), (16, 18, 24))
+d = ImageDraw.Draw(im)
+fbig = ImageFont.truetype(AR_FONT, 44)
+fsmall = ImageFont.truetype(AR_FONT, 26)
+ftiny = ImageFont.truetype(AR_FONT, 20)
+d.text((W-60, 120), ar("الإشعارات"), font=fbig, fill=(235,235,240), anchor="ra")
+y = 240
+for title, body in [("واتساب", "وصلتك 3 رسائل جديدة من أحمد"),
+                    ("البنك الأهلي", "تم خصم مبلغ 250 جنيه من بطاقتك"),
+                    ("التقويم", "تذكير: موعد طبيب الأسنان غداً 5 مساءً")]:
+    d.rounded_rectangle([40, y, W-40, y+150], radius=24, fill=(30, 34, 42))
+    d.text((W-80, y+25), ar(title), font=fsmall, fill=(235,235,240), anchor="ra")
+    d.text((W-80, y+75), ar(body), font=ftiny, fill=(170,175,185), anchor="ra")
+    y += 180
+im.save("v/Screenshot_small.png"); print("made Screenshot_small.png")
+
+# UI labels / buttons (settings-style)
+im = Image.new("RGB", (W, H), (250, 250, 252))
+d = ImageDraw.Draw(im)
+fbig = ImageFont.truetype(AR_FONT, 52)
+fmid = ImageFont.truetype(AR_FONT, 36)
+d.text((W-60, 120), ar("الإعدادات"), font=fbig, fill=(20,20,26), anchor="ra")
+y = 260
+for label in ["الحساب", "الخصوصية", "الإشعارات", "المظهر", "اللغة", "حول التطبيق"]:
+    d.rounded_rectangle([40, y, W-40, y+110], radius=20, fill=(255,255,255), outline=(220,220,226))
+    d.text((W-80, y+35), ar(label), font=fmid, fill=(25,25,30), anchor="ra")
+    y += 140
+d.rounded_rectangle([40, y+20, W-40, y+130], radius=30, fill=(26, 115, 232))
+fbtn = ImageFont.truetype(AR_FONT, 42)
+d.text((W//2, y+50), ar("حفظ التغييرات"), font=fbtn, fill=(255,255,255), anchor="ma")
+im.save("v/Screenshot_uilabels.png"); print("made Screenshot_uilabels.png")
+
+# multi-line paragraph
+simple("Screenshot_paragraph.png", [
+    ("أخبار التقنية اليوم", True, 56),
+    ("أعلنت الشركة عن إطلاق النسخة الجديدة", True, 40),
+    ("من تطبيقها مع مميزات محسنة للبحث", True, 40),
+    ("باللغة العربية ودعم أفضل للخطوط", True, 40),
+    ("وتجربة استخدام أسرع بنسبة 30 في المئة", True, 40),
+])
+print("ALL DONE")

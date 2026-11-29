@@ -130,4 +130,7 @@
     <string name="dev_sub">تابع أعمالي</string>
     <string name="permission_needed">يحتاج التطبيق إلى الوصول إلى صورك للعثور على لقطات الشاشة</string>
     <string name="grant_permission">منح الوصول</string>
+    <string name="searching_in">البحث في: </string>
+    <string name="search_scope_all">كل المجلدات</string>
+    <string name="search_scope_specific">مجلد لقطات الشاشة</string>
 </resources>

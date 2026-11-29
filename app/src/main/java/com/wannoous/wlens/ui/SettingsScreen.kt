@@ -226,26 +226,7 @@ fun SettingsScreen(
     }
 
     if (scopeDialog) {
-        AlertDialog(
-            onDismissRequest = { scopeDialog = false },
-            title = { Text(stringResource(R.string.section_scope)) },
-            text = {
-                Column {
-                    listOf(
-                        0 to stringResource(R.string.scope_screenshots),
-                        1 to stringResource(R.string.scope_all_images),
-                        2 to stringResource(R.string.scope_folder)
-                    ).forEach { (v, label) ->
-                        TextButton(onClick = {
-                            scope.launch { vm.settings.setScope(v, if (v == 2) "DCIM/Screenshots/" else "") }
-                            scopeDialog = false
-                            if (v != 2) vm.scanNow()
-                        }) { Text(label, fontSize = 16.sp) }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { scopeDialog = false }) { Text(stringResource(R.string.cancel)) } }
-        )
+        ScopeDialog(vm) { scopeDialog = false }
     }
 
     if (cleanDialog) {
