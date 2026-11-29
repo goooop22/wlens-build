@@ -51,8 +51,11 @@ object Indexer {
                 }
             }
             val api = TessBaseAPI()
-            // tess-two builds differ on whether datapath is the tessdata parent or tessdata itself
-            val ok = api.init(dir.absolutePath, langs) || api.init(td.absolutePath, langs)
+            // tess-two's OEM_CUBE_ONLY constant is value 1, which in tesseract 5's enum is
+            // OEM_LSTM_ONLY. Passing it both forces the LSTM engine (best for 4.x models) and
+            // skips tess-two's stale Java-side cube file check for Arabic (issue 239).
+            val oem = TessBaseAPI.OEM_CUBE_ONLY
+            val ok = api.init(dir.absolutePath, langs, oem) || api.init(td.absolutePath, langs, oem)
             if (ok) { tessApi = api; tessLangs = langs; api }
             else {
                 Log.e("WLensOCR", "init false; dir=${dir.absolutePath} files=${td.list()?.joinToString()}")
