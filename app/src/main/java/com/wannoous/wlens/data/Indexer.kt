@@ -35,11 +35,11 @@ object Indexer {
             td.mkdirs()
             // bump when bundled models change; wipes stale extracted copies on upgrade
             val ver = File(td, ".modelver")
-            if (!ver.exists() || ver.readText().trim() != "3") {
+            if (!ver.exists() || ver.readText().trim() != "4") {
                 td.listFiles()?.forEach { it.delete() }
-                ver.writeText("3")
+                ver.writeText("4")
             }
-            for (name in listOf("ara.traineddata", "eng.traineddata", "ara.cube.params")) {
+            for (name in listOf("ara.traineddata", "eng.traineddata")) {
                 val model = File(td, name)
                 val stale = !model.exists() || (name.endsWith(".traineddata") && model.length() < 100000)
                 if (stale) {
@@ -51,10 +51,8 @@ object Indexer {
                 }
             }
             val api = TessBaseAPI()
-            // tess-two's OEM_CUBE_ONLY constant is value 1, which in tesseract 5's enum is
-            // OEM_LSTM_ONLY. Passing it both forces the LSTM engine (best for 4.x models) and
-            // skips tess-two's stale Java-side cube file check for Arabic (issue 239).
-            val oem = TessBaseAPI.OEM_CUBE_ONLY
+            // Tesseract4Android 4.9.0 (tesseract 5.x); LSTM engine for the fast 4.x LSTM models.
+            val oem = TessBaseAPI.OEM_LSTM_ONLY
             val ok = api.init(dir.absolutePath, langs, oem) || api.init(td.absolutePath, langs, oem)
             if (ok) { tessApi = api; tessLangs = langs; api }
             else {
