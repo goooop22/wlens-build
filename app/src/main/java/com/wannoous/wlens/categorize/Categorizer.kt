@@ -117,7 +117,7 @@ object ChatUi {
             c == "الرساله" -> "telegram"
             green -> "whatsapp"
             c == "رساله" || c == "aa" -> if (blueTop) "messenger" else "fblite"
-            else -> "telegram"
+            else -> "chats"
         }
     }
 
