@@ -175,8 +175,8 @@
     <string name="dups_group">Group %1$d of %2$d</string>
     <string name="dups_match">%1$d%% match</string>
     <string name="dups_size">%1$s MB</string>
-    <string name="dups_keep">Original · kept</string>
-    <string name="dups_del">Duplicate · to delete</string>
+    <string name="dups_keep">Original</string>
+    <string name="dups_del">Duplicate</string>
     <string name="dups_none">No duplicate shots found</string>
     <string name="dups_move">Move %1$s shots to trash</string>
     <string name="dups_move_sub">You can review and restore them from the trash</string>

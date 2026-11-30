@@ -166,8 +166,8 @@
     <string name="dups_group">المجموعة %1$d من %2$d</string>
     <string name="dups_match">تطابق %1$d%%</string>
     <string name="dups_size">%1$s ميغابايت</string>
-    <string name="dups_keep">الأصلية · تبقى</string>
-    <string name="dups_del">مكررة · للحذف</string>
+    <string name="dups_keep">الأصلية</string>
+    <string name="dups_del">مكررة</string>
     <string name="dups_none">لا توجد لقطات مكررة</string>
     <string name="dups_move">نقل %1$s لقطة إلى سلة المحذوفات</string>
     <string name="dups_move_sub">يمكن مراجعتها واستعادتها من السلة</string>

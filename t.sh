@@ -271,7 +271,7 @@ adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 allowdlg
 
 # ================= v1.2 feature tests =================
-go() { adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "wlens://go?to=$1${2:+&$2}" >> shots/amstart.txt 2>&1; sleep ${3:-6}; echo "go $1 $2: $(adb shell dumpsys activity activities | grep -m1 -i topResumedActivity)" >> shots/snaplog.txt; adb logcat -d -b crash >> shots/crash2.txt 2>&1; adb logcat -c -b crash; }
+go() { adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://go?to=$1${2:+&$2}'" >> shots/amstart.txt 2>&1; sleep ${3:-6}; echo "go $1 $2: $(adb shell dumpsys activity activities | grep -m1 -i topResumedActivity)" >> shots/snaplog.txt; adb logcat -d -b crash >> shots/crash2.txt 2>&1; adb logcat -c -b crash; }
 pulldb now
 python3 dbtool.py dump shots/now shots/now.json >> shots/snaplog.txt 2>&1
 python3 - >> shots/checks.txt 2>&1 <<'PY'
@@ -325,7 +325,7 @@ go dups
 dump dups; snap s-27-dups
 grep -qE "Group 1 of" shots/ui-dups.xml && check "DUPS_GROUPS_SHOWN"
 grep -oE "Group 1 of [0-9]+|Move [0-9]+ shots to trash|[0-9]+ shots · [0-9]+ MB" shots/ui-dups.xml | sort -u >> shots/checks.txt
-grep -q "Original · kept" shots/ui-dups.xml && grep -q "Duplicate · to delete" shots/ui-dups.xml && check "DUPS_LABELS_OK"
+grep -q "Original" shots/ui-dups.xml && grep -q "Duplicate" shots/ui-dups.xml && check "DUPS_LABELS_OK"
 DN=$(grep -oE "Move [0-9]+ shots" shots/ui-dups.xml | grep -oE "[0-9]+" | head -1)
 tapany "Move $DN shots to trash" >/dev/null 2>&1; sleep 3; allowdlg; sleep 3
 dump dups-after; snap s-28-dups-after
