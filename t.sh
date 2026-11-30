@@ -271,7 +271,7 @@ adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 allowdlg
 
 # ================= v1.2 feature tests =================
-go() { adb shell am start --activity-clear-task --activity-new-task -n $PKG/com.wannoous.wlens.MainActivity -d "wlens://go?to=$1${2:+&$2}" >> shots/amstart.txt 2>&1; sleep ${3:-6}; echo "go $1 $2: $(adb shell dumpsys activity activities | grep -m1 -i topResumedActivity)" >> shots/snaplog.txt; adb logcat -d -b crash >> shots/crash2.txt 2>&1; adb logcat -c -b crash; }
+go() { adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "wlens://go?to=$1${2:+&$2}" >> shots/amstart.txt 2>&1; sleep ${3:-6}; echo "go $1 $2: $(adb shell dumpsys activity activities | grep -m1 -i topResumedActivity)" >> shots/snaplog.txt; adb logcat -d -b crash >> shots/crash2.txt 2>&1; adb logcat -c -b crash; }
 pulldb now
 python3 dbtool.py dump shots/now shots/now.json >> shots/snaplog.txt 2>&1
 python3 - >> shots/checks.txt 2>&1 <<'PY'
@@ -387,7 +387,7 @@ grep -q 'text="Locked"' shots/ui-groups-locked.xml && check "GROUPS_SHOWS_LOCKED
 tapany "Home" >/dev/null 2>&1; sleep 3
 dump home-locked; snap s-36-home-locked
 grep -q 'text="receipt"' shots/ui-home-locked.xml && check "LOCKED_SHOT_VISIBLE_ON_HOME_FAIL" || check "LOCKED_HIDDEN_ON_HOME"
-adb shell am start --activity-clear-task --activity-new-task -n $PKG/com.wannoous.wlens.MainActivity -d "wlens://search?q=Account" >/dev/null 2>&1; sleep 8
+adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "wlens://search?q=Account" >/dev/null 2>&1; sleep 8
 dump search-locked; snap s-37-search-locked
 grep -q "TRX-99120" shots/ui-search-locked.xml && check "LOCKED_LEAKS_IN_SEARCH_FAIL" || check "LOCKED_HIDDEN_IN_SEARCH"
 go section "key=receipts"
