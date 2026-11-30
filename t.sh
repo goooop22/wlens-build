@@ -402,8 +402,10 @@ grep -q "Original" shots/ui-dups.xml && grep -q "Duplicate" shots/ui-dups.xml &&
 DN=$(grep -oE "Delete [0-9]+ shots" shots/ui-dups.xml | grep -oE "[0-9]+" | head -1)
 tapany "Delete $DN shots permanently" >/dev/null 2>&1; sleep 3; allowdlg; sleep 3
 dump dups-after; snap s-28-dups-after
-pulldb dt; python3 dbtool.py q shots/dt "SELECT COUNT(*) FROM screenshots WHERE phash IN (SELECT phash FROM screenshots WHERE phash != '' GROUP BY phash HAVING COUNT(*) > 1)" >> shots/checks.txt 2>&1
-python3 dbtool.py q shots/dt "SELECT COUNT(*) FROM screenshots WHERE phash IN (SELECT phash FROM screenshots WHERE phash != '' GROUP BY phash HAVING COUNT(*) > 1)" | grep -q "(0,)" && check "DUPS_DELETED_OK"
+# app_* synthetics share a byte-level dhash (same flat layout) but different OCR text; the UI's sameText gate keeps them out of groups, so exclude them from this raw-phash assertion
+DQ="SELECT COUNT(*) FROM screenshots WHERE name NOT LIKE 'Screenshot_app_%' AND phash IN (SELECT phash FROM screenshots WHERE phash != '' AND name NOT LIKE 'Screenshot_app_%' GROUP BY phash HAVING COUNT(*) > 1)"
+pulldb dt; python3 dbtool.py q shots/dt "$DQ" >> shots/checks.txt 2>&1
+python3 dbtool.py q shots/dt "$DQ" | grep -q "(0,)" && check "DUPS_DELETED_OK"
 # similar shots: pair shown, nothing pre-selected, he picks one, confirm is permanent, then gone
 dump dupssim; snap s-28b-similar
 grep -q "Similar shots" shots/ui-dupssim.xml && grep -q "neardup" shots/ui-dupssim.xml && check "NEARDUP_PAIR_SHOWN"
