@@ -9,6 +9,7 @@ import android.provider.MediaStore
 import com.googlecode.tesseract.android.TessBaseAPI
 import java.io.File
 import com.wannoous.wlens.categorize.Categorizer
+import com.wannoous.wlens.categorize.ChatUi
 import com.wannoous.wlens.settings.Prefs
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
@@ -214,10 +215,14 @@ object Indexer {
             return@withContext
         }
         var text: String? = null
+        var chatUi = false
         // v1.1: PaddleOCR PP-OCRv5 (Arabic-specialized, on-device ONNX) is the primary engine.
         try {
             if (PaddleOcr.init(context)) {
-                text = PaddleOcr.ocr(bmp).trim()
+                val res = PaddleOcr.ocr(bmp)
+                text = res.text.trim()
+                chatUi = ChatUi.detect(res.lines.map { it.text to it.yFrac })
+                if (chatUi) Log.i("WLensOCR", "chat UI detected in ${shot.name}")
                 Log.i("WLensOCR", "paddle ${shot.name}: ${text.length} chars: ${text.take(120)}")
             }
         } catch (e: Exception) {
@@ -250,7 +255,7 @@ object Indexer {
         if (arabicRe.containsMatchIn(t)) flags = flags or 1
         if (latinRe.containsMatchIn(t)) flags = flags or 2
         val sig = if (t.isBlank()) "" else normalize(t).take(160)
-        val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, t)
+        val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, t, chatUi)
         db.shots().upsert(shot.copy(text = t, ocrDone = true, langFlags = flags, category = cat, textSig = sig))
         AppDb.ftsUpsert(db, shot.id, normalize(shot.name), normalize(t))
     }

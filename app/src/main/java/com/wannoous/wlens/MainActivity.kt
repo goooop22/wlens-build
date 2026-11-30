@@ -126,10 +126,14 @@ class MainActivity : AppCompatActivity() {
                 }
                 relock = { if (vm.prefs.value.appLock) locked = true }
 
-                if (locked) {
-                    LockGate(onUnlocked = { locked = false })
-                } else {
-                    MainContent()
+                var splash by remember { mutableStateOf(savedInstanceState == null) }
+                Box(Modifier.fillMaxSize()) {
+                    if (locked) {
+                        LockGate(onUnlocked = { locked = false })
+                    } else {
+                        MainContent()
+                    }
+                    if (splash) com.wannoous.wlens.ui.SplashOverlay(onDone = { splash = false })
                 }
             }
         }

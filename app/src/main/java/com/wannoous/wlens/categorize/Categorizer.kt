@@ -14,7 +14,8 @@ object Categorizer {
         Rule("links", listOf("http://", "https://", "www."))
     )
 
-    fun categorize(name: String, path: String, text: String): String? {
+    fun categorize(name: String, path: String, text: String, chatUi: Boolean = false): String? {
+        if (chatUi) return "chats"
         val hay = (name + "\n" + path + "\n" + text).lowercase()
         for (r in rules) {
             for (k in r.keywords) if (hay.contains(k)) return r.key
@@ -69,4 +70,41 @@ object EntityExtractor {
     }
 
     fun hasPhone(text: String): Boolean = extract(text).any { it.kind == Entity.Kind.PHONE }
+}
+
+/**
+ * Recognizes a chat app screen (WhatsApp, Telegram, Messenger, SMS-style apps; light or dark; Arabic or
+ * English) from its layout instead of from message text: the message composer ("Message" / "مراسلة" /
+ * "الرسالة" / "رسالة") sits in the bottom bar, usually with a status line ("online", "آخر ظهور",
+ * "نشط منذ") in the header. Lines come with their vertical position as a fraction of image height.
+ */
+object ChatUi {
+    private val composer = setOf(
+        "مراسله", "الرساله", "رساله", "اكتب رساله", "اكتب رسالتك", "اكتب رساله هنا", "ارسل رساله", "اكتب شيئا",
+        "message", "type a message", "write a message", "send a message", "type message"
+    )
+    private val status = listOf(
+        "متصل الان", "اخر ظهور", "نشط منذ", "نشط الان", "يكتب", "تكتب", "متصل", "يسجل",
+        "online", "last seen", "active now", "active", "typing", "recording"
+    )
+
+    fun norm(s: String): String {
+        var t = s.lowercase()
+        t = t.replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
+        t = t.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي').replace('ة', 'ه')
+        t = t.replace(Regex("[.…:!?،,\"']"), " ")
+        return t.replace(Regex("\\s+"), " ").trim()
+    }
+
+    fun detect(lines: List<Pair<String, Float>>): Boolean {
+        var composerHit = false
+        var statusHit = false
+        for ((raw, y) in lines) {
+            val t = norm(raw)
+            if (t.isEmpty() || t.length > 24) continue
+            if (y in 0.80f..0.965f && t in composer) composerHit = true
+            if (y < 0.20f && status.any { t.contains(it) }) statusHit = true
+        }
+        return composerHit
+    }
 }

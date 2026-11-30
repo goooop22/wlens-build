@@ -64,21 +64,27 @@ object PaddleOcr {
         }
     }
 
-    /** Full OCR of one bitmap; returns lines joined with \n, sorted top-to-bottom, right-to-left. */
-    fun ocr(bmp: Bitmap): String {
-        val d = det ?: return ""
-        val r = rec ?: return ""
+    class Line(val text: String, val yFrac: Float)
+    class Result(val text: String, val lines: List<Line>)
+
+    /** Full OCR of one bitmap: lines top-to-bottom, plus each line's vertical position (0 top .. 1 bottom). */
+    fun ocr(bmp: Bitmap): Result {
+        val d = det ?: return Result("", emptyList())
+        val r = rec ?: return Result("", emptyList())
         val w0 = bmp.width
         val h0 = bmp.height
         val all = IntArray(w0 * h0)
         bmp.getPixels(all, 0, w0, 0, 0, w0, h0)
-        val lines = ArrayList<String>()
+        val lines = ArrayList<Line>()
         for (box in detect(d, all, w0, h0)) {
             val crop = cropQuad(all, w0, h0, box) ?: continue
             val t = recognizeLine(r, crop.first, crop.second, crop.third).trim()
-            if (t.isNotEmpty()) lines.add(t)
+            if (t.isNotEmpty()) {
+                val yc = (box[1] + box[3] + box[5] + box[7]) / 4f / h0
+                lines.add(Line(t, yc))
+            }
         }
-        return lines.joinToString("\n")
+        return Result(lines.joinToString("\n") { it.text }, lines)
     }
 
     /** ONNX Runtime JNI requires DIRECT buffers; FloatBuffer.wrap(array) aborts the process. */
