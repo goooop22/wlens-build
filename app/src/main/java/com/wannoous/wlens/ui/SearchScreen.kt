@@ -5,7 +5,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -41,8 +40,6 @@ fun SearchScreen(
 ) {
     val query by vm.query.collectAsState()
     val results by vm.results.collectAsState()
-    val filterLang by vm.filterLang.collectAsState()
-    val filterWeek by vm.filterWeek.collectAsState()
     val searchFolder by vm.searchFolder.collectAsState()
     val folders by vm.folderGroups.collectAsState()
     val pending by vm.pendingCount.collectAsState()
@@ -122,32 +119,6 @@ fun SearchScreen(
                 Spacer(Modifier.width(8.dp))
                 Icon(Icons.Filled.Folder, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
             }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            FilterChip(
-                selected = filterLang == 0 && !filterWeek,
-                onClick = { vm.filterLang.value = 0; vm.filterWeek.value = false },
-                label = { Text(stringResource(R.string.filter_results, fmtNum(results.size))) }
-            )
-            FilterChip(
-                selected = filterLang == 1,
-                onClick = { vm.filterLang.value = if (filterLang == 1) 0 else 1 },
-                label = { Text(stringResource(R.string.filter_arabic)) }
-            )
-            FilterChip(
-                selected = filterLang == 2,
-                onClick = { vm.filterLang.value = if (filterLang == 2) 0 else 2 },
-                label = { Text(stringResource(R.string.filter_english)) }
-            )
-            FilterChip(
-                selected = filterWeek,
-                onClick = { vm.filterWeek.value = !filterWeek },
-                label = { Text(stringResource(R.string.filter_this_week)) }
-            )
         }
 
         if (query.isNotBlank()) {
