@@ -156,7 +156,6 @@
     <string name="ruled_into">Auto-filed into &#171;%1$s&#187;</string>
     <string name="ruled_because">Because of the words: %1$s</string>
     <string name="undo">Undo</string>
-    <string name="edit">Edit</string>
     <string name="group_keywords_hint">Keywords, separated by commas</string>
     <string name="group_keywords_sub">New matching shots file themselves into this group when read</string>
 
@@ -240,7 +239,6 @@
     <string name="dups_move_sub">This cannot be undone</string>
     <string name="similar_shots">Similar shots</string>
     <string name="similar_hint">Not exact copies. Tap the shots you want to delete - nothing is pre-selected.</string>
-    <string name="delete_selected">Delete selected (%1$s)</string>
     <string name="re_read_shot">Re-read this shot</string>
     <string name="re_reading">Reading...</string>
     <string name="dups_row_sub">Find similar shots and clear the extras</string>

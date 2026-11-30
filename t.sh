@@ -404,11 +404,11 @@ python3 dbtool.py q shots/dt "SELECT COUNT(*) FROM screenshots WHERE phash IN (S
 # similar shots: pair shown, nothing pre-selected, he picks one, confirm is permanent, then gone
 dump dupssim; snap s-28b-similar
 grep -q "Similar shots" shots/ui-dupssim.xml && grep -q "neardup" shots/ui-dupssim.xml && check "NEARDUP_PAIR_SHOWN"
-grep -q 'text="Delete selected (0)"' shots/ui-dupssim.xml && check "NEARDUP_NOTHING_PRESELECTED"
+grep -q 'text="Delete (0)"' shots/ui-dupssim.xml && check "NEARDUP_NOTHING_PRESELECTED"
 tapany "neardup" >/dev/null 2>&1; sleep 2
 dump dupssel
-grep -q 'text="Delete selected (1)"' shots/ui-dupssel.xml && check "NEARDUP_SELECT_WORKS"
-tapany "Delete selected (1)" >/dev/null 2>&1; sleep 2
+grep -q 'text="Delete (1)"' shots/ui-dupssel.xml && check "NEARDUP_SELECT_WORKS"
+tapany "Delete (1)" >/dev/null 2>&1; sleep 2
 dump dupsconf
 grep -q "Delete permanently\|حذف نهائي" shots/ui-dupsconf.xml && check "NEARDUP_ASKS_PERMANENT_CONFIRM"
 python3 taplast.py "Delete" >/dev/null 2>&1 || python3 taplast.py "حذف" >/dev/null 2>&1

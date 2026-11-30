@@ -148,7 +148,6 @@
     <string name="ruled_into">صُنفت تلقائيًا في &#171;%1$s&#187;</string>
     <string name="ruled_because">بسبب الكلمات: %1$s</string>
     <string name="undo">تراجع</string>
-    <string name="edit">تعديل</string>
     <string name="group_keywords_hint">كلمات مفتاحية مفصولة بفواصل</string>
     <string name="group_keywords_sub">اللقطات الجديدة المطابقة تُحفظ في هذه المجموعة تلقائيًا عند قراءتها</string>
 
@@ -231,7 +230,6 @@
     <string name="dups_move_sub">لا يمكن التراجع عن هذا</string>
     <string name="similar_shots">لقطات متشابهة</string>
     <string name="similar_hint">ليست نسخًا مطابقة. المس اللقطات التي تريد حذفها - لم يتم تحديد أي شيء.</string>
-    <string name="delete_selected">حذف المحدد (%1$s)</string>
     <string name="re_read_shot">إعادة قراءة اللقطة</string>
     <string name="re_reading">جارٍ القراءة...</string>
     <string name="dups_row_sub">اعثر على اللقطات المتشابهة وامسح النسخ الزائدة</string>
