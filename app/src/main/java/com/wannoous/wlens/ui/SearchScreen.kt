@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.foundation.lazy.items
@@ -35,7 +36,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun SearchScreen(
     vm: MainViewModel, onOpenShot: (Long, List<Long>) -> Unit,
-    onShare: (List<com.wannoous.wlens.data.Shot>) -> Unit, onTrash: (List<com.wannoous.wlens.data.Shot>) -> Unit
+    onShare: (List<com.wannoous.wlens.data.Shot>) -> Unit, onTrash: (List<com.wannoous.wlens.data.Shot>) -> Unit,
+    onBack: () -> Unit
 ) {
     val query by vm.query.collectAsState()
     val results by vm.results.collectAsState()
@@ -65,6 +67,9 @@ fun SearchScreen(
         } else BigTitle(stringResource(R.string.search_title))
 
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.done), tint = MaterialTheme.colorScheme.onBackground)
+            }
             OutlinedTextField(
                 value = query,
                 onValueChange = { vm.query.value = it },

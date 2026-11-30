@@ -43,7 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.Column
 import java.util.Locale
 
-enum class Tab { HOME, SEARCH, GROUPS, SETTINGS }
+enum class Tab { HOME, GROUPS, SETTINGS }
 
 fun fmtNum(n: Number): String = String.format(Locale.US, "%,d", n.toLong())
 
@@ -73,11 +73,6 @@ fun WBottomBar(current: Tab, onSelect: (Tab) -> Unit) {
             selected = current == Tab.HOME, onClick = { onSelect(Tab.HOME) },
             icon = { Icon(Icons.Filled.Home, null) },
             label = { Text(stringResource(R.string.nav_home)) }
-        )
-        NavigationBarItem(
-            selected = current == Tab.SEARCH, onClick = { onSelect(Tab.SEARCH) },
-            icon = { Icon(Icons.Filled.Search, null) },
-            label = { Text(stringResource(R.string.nav_search)) }
         )
         NavigationBarItem(
             selected = current == Tab.GROUPS, onClick = { onSelect(Tab.GROUPS) },

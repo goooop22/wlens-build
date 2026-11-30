@@ -46,6 +46,7 @@ private sealed class Overlay {
     data class ShotList(val title: String, val key: String) : Overlay()
     object Appearance : Overlay()
     object Backup : Overlay()
+    object Search : Overlay()
     data class GroupEdit(val key: String) : Overlay()
     object Reorder : Overlay()
     object Dups : Overlay()
@@ -390,7 +391,7 @@ class MainActivity : AppCompatActivity() {
             }
             pendingSearchQuery?.let { q ->
                 pendingSearchQuery = null
-                tab = Tab.SEARCH
+                overlay = Overlay.Search
                 pendingSearchFolder?.let { vm.setSearchFolder(it) }
                 pendingSearchFolder = null
                 vm.query.value = q
@@ -434,12 +435,11 @@ class MainActivity : AppCompatActivity() {
                         Tab.HOME -> HomeScreen(
                             vm,
                             onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids) },
-                            onGoSearch = { tab = Tab.SEARCH },
+                            onGoSearch = { overlay = Overlay.Search },
                             onTrash = { deleteForever(it) },
                             onShare = { shareShots(it) },
                             onRequestUnlock = requestUnlock
                         )
-                        Tab.SEARCH -> SearchScreen(vm, onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids) }, onShare = { shareShots(it) }, onTrash = { deleteForever(it) })
                         Tab.GROUPS -> GroupsScreen(
                             vm,
                             onOpenSection = openSection,
@@ -501,12 +501,19 @@ class MainActivity : AppCompatActivity() {
                     is Overlay.Appearance -> AppearanceScreen(vm, onBack = { overlay = Overlay.None })
                     is Overlay.GroupEdit -> GroupEditScreen(vm, o.key, onBack = { overlay = Overlay.None })
                     is Overlay.Dups -> DuplicatesScreen(vm, onBack = { overlay = Overlay.None }, onTrash = { deleteForever(it) })
+                    is Overlay.Search -> SearchScreen(
+                        vm,
+                        onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids) },
+                        onShare = { shareShots(it) },
+                        onTrash = { deleteForever(it) },
+                        onBack = { overlay = Overlay.None }
+                    )
                     is Overlay.Backup -> BackupScreen(
                         ui = backupUiState.value,
                         onCancel = { backupJob?.cancel() },
                         onShare = { shareBackupFile(it) },
                         onClose = { overlay = Overlay.None },
-                        onOpenSearch = { overlay = Overlay.None; tab = Tab.SEARCH }
+                        onOpenSearch = { overlay = Overlay.Search }
                     )
                 }
             }
