@@ -271,7 +271,7 @@ adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 allowdlg
 
 # ================= v1.2 feature tests =================
-go() { adb shell am start --activity-clear-task --activity-new-task -n $PKG/com.wannoous.wlens.MainActivity -d "wlens://go?to=$1${2:+&$2}" >/dev/null 2>&1; sleep ${3:-6}; }
+go() { adb shell am start --activity-clear-task --activity-new-task -n $PKG/com.wannoous.wlens.MainActivity -d "wlens://go?to=$1${2:+&$2}" >> shots/amstart.txt 2>&1; sleep ${3:-6}; echo "go $1 $2: $(adb shell dumpsys activity activities | grep -m1 -i topResumedActivity)" >> shots/snaplog.txt; adb logcat -d -b crash >> shots/crash2.txt 2>&1; adb logcat -c -b crash; }
 pulldb now
 python3 dbtool.py dump shots/now shots/now.json >> shots/snaplog.txt 2>&1
 python3 - >> shots/checks.txt 2>&1 <<'PY'
@@ -441,7 +441,7 @@ adb logcat -d | grep -iE "WLensOCR|WLensSearch|tesseract|traineddata|leptonica|p
 grep -q "paddle ready" shots/ocrlog.txt && check "PADDLE_INIT_OK"
 grep -qi "paddle screenshot" shots/ocrlog.txt && check "PADDLE_OCR_USED"
 grep -q "paddle error\|paddle init failed" shots/ocrlog.txt && check "PADDLE_HAD_ERRORS"
-adb logcat -d | grep -E "FATAL|AndroidRuntime|F DEBUG|F libc|F \.Wannoous" -A15 | head -120 > shots/crash.txt 2>&1
+adb logcat -d | grep -E "FATAL|AndroidRuntime|F DEBUG|F libc|F \.Wannoous" -A15 | head -400 > shots/crash.txt 2>&1
 grep -qE "FATAL EXCEPTION|signal [0-9]+ \(SIG" shots/crash.txt && check "NATIVE_OR_FATAL_CRASHES"
 adb shell am force-stop $PKG
 echo DONE > shots/done.txt
