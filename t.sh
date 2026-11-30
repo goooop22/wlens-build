@@ -6,6 +6,19 @@ tapany() { for lbl in "$@"; do if python3 tap.py "$lbl" >/dev/null 2>&1; then re
 snap() { sleep 1; adb exec-out screencap -p </dev/null > /tmp/raw.png; echo "snap $1 raw=$(stat -c%s /tmp/raw.png)" >> shots/snaplog.txt; ffmpeg -loglevel error -y -i /tmp/raw.png -vf scale=540:-1 shots/$1.png </dev/null 2>>shots/snaplog.txt || true; }
 dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-$1.xml >/dev/null 2>&1; }
 check() { echo "$1" >> shots/checks.txt; }
+# scroll until one of the labels is visible (exact node text), then tap it. $1 = up|down
+settap() {
+  local dir=$1; shift
+  for i in 1 2 3 4 5 6; do
+    dump scroll
+    for lbl in "$@"; do
+      if grep -qF "text=\"$lbl\"" shots/ui-scroll.xml 2>/dev/null; then tapany "$@" >/dev/null 2>&1; sleep 2; return 0; fi
+    done
+    if [ "$dir" = up ]; then adb shell input swipe 540 700 540 1600 >/dev/null 2>&1; else adb shell input swipe 540 1600 540 700 >/dev/null 2>&1; fi
+    sleep 1
+  done
+  tapany "$@" >/dev/null 2>&1; sleep 2
+}
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
@@ -146,13 +159,12 @@ adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
 dump settings; snap s-08-settings
 grep -q "Appearance\|المظهر" shots/ui-settings.xml && check "SETTINGS_APPEARANCE_SECTION_OK"
-tapany "Theme" "السمة" >/dev/null 2>&1; sleep 2
+settap down "Theme" "السمة"
 dump apper; snap s-09-appearance
 grep -q "Dark\|داكن\|Light\|فاتح" shots/ui-apper.xml && check "APPEARANCE_DIALOG_OK"
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
-# language switch to Arabic (row is below Appearance; scroll a bit first)
-adb shell input swipe 540 1500 540 900 >/dev/null 2>&1; sleep 1
-tapany "Language" "اللغة" >/dev/null 2>&1; sleep 2
+# language switch to Arabic (row: 'App language', below Appearance section)
+settap down "App language" "لغة التطبيق"
 dump lang; snap s-10-language
 tapany "العربية" >/dev/null 2>&1; sleep 3
 dump lang-ar; snap s-11-lang-arabic
@@ -163,8 +175,7 @@ dump settings2; snap s-12-settings-dev
 grep -o "Wannoous\|عن المطور\|المطور" shots/ui-settings2.xml | sort -u >> shots/checks.txt 2>&1 && check "DEV_SECTION_OK"
 snap s-13-dev-full
 # back to English for remaining tests
-adb shell input swipe 540 500 540 1700 >/dev/null 2>&1; adb shell input swipe 540 500 540 1700 >/dev/null 2>&1; sleep 1
-tapany "اللغة" >/dev/null 2>&1; sleep 2
+settap up "لغة التطبيق"
 tapany "English" >/dev/null 2>&1; sleep 3
 
 # --- trash flow: delete receipt from detail, restore from trash ---
@@ -177,8 +188,7 @@ tapany "receipt" >/dev/null 2>&1; sleep 3
 tapany "Delete" "حذف" >/dev/null 2>&1; sleep 2
 tapany "Move to trash" "نقل إلى سلة المحذوفات" "Delete" "حذف" >/dev/null 2>&1; sleep 3
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
-for i in 1 2 3; do adb shell input swipe 540 1600 540 600 >/dev/null 2>&1; sleep 1; done
-tapany "Trash" "سلة المحذوفات" >/dev/null 2>&1; sleep 3
+settap down "Trash" "سلة المحذوفات"
 dump trash; snap s-14-trash
 grep -q "receipt" shots/ui-trash.xml && check "TRASH_HAS_ITEM"
 tapany "Restore" "استعادة" >/dev/null 2>&1 && check "RESTORE_TAPPED"; sleep 2
@@ -186,8 +196,7 @@ adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 
 # --- app lock: enable, relaunch, verify lock screen, then clear ---
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
-for i in 1 2; do adb shell input swipe 540 1600 540 700 >/dev/null 2>&1; sleep 1; done
-tapany "Lock app with fingerprint" "قفل التطبيق ببصمة الإصبع" >/dev/null 2>&1; sleep 2
+settap up "Lock app with fingerprint" "قفل التطبيق ببصمة الإصبع"
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 5
 dump lock; snap s-15-applock
