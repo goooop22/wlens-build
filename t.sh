@@ -248,6 +248,7 @@ adb logcat -d | grep -iE "WLensOCR|WLensSearch|tesseract|traineddata|leptonica|p
 grep -q "paddle ready" shots/ocrlog.txt && check "PADDLE_INIT_OK"
 grep -qi "paddle screenshot" shots/ocrlog.txt && check "PADDLE_OCR_USED"
 grep -q "paddle error\|paddle init failed" shots/ocrlog.txt && check "PADDLE_HAD_ERRORS"
-adb logcat -d | grep -E "FATAL|AndroidRuntime" -A15 | head -80 > shots/crash.txt 2>&1
+adb logcat -d | grep -E "FATAL|AndroidRuntime|F DEBUG|F libc|F \.Wannoous" -A15 | head -120 > shots/crash.txt 2>&1
+grep -qE "FATAL EXCEPTION|signal [0-9]+ \(SIG" shots/crash.txt && check "NATIVE_OR_FATAL_CRASHES"
 adb shell am force-stop $PKG
 echo DONE > shots/done.txt

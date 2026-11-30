@@ -7,6 +7,8 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.util.Log
 import org.json.JSONArray
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.FloatBuffer
 import kotlin.math.atan2
 import kotlin.math.ceil
@@ -75,6 +77,14 @@ object PaddleOcr {
         return lines.joinToString("\n")
     }
 
+    /** ONNX Runtime JNI requires DIRECT buffers; FloatBuffer.wrap(array) aborts the process. */
+    private fun directFloats(data: FloatArray): FloatBuffer {
+        val fb = ByteBuffer.allocateDirect(data.size * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
+        fb.put(data)
+        fb.flip()
+        return fb
+    }
+
     // ---------- detection ----------
 
     /** Returns up to 1000 boxes, each 8 floats (x1,y1..x4,y4) in original image coords. */
@@ -109,7 +119,7 @@ object PaddleOcr {
             }
         }
         val prob = FloatArray(rows * cols)
-        OnnxTensor.createTensor(e, FloatBuffer.wrap(input), longArrayOf(1, 3, rows.toLong(), cols.toLong())).use { tensor ->
+        OnnxTensor.createTensor(e, directFloats(input), longArrayOf(1, 3, rows.toLong(), cols.toLong())).use { tensor ->
             sess.run(mapOf("x" to tensor)).use { result ->
                 val ot = result[0] as OnnxTensor
                 ot.floatBuffer.get(prob)
@@ -364,7 +374,7 @@ object PaddleOcr {
             }
         }
         var shape: LongArray
-        OnnxTensor.createTensor(e, FloatBuffer.wrap(input), longArrayOf(1, 3, 48, nw.toLong())).use { tensor ->
+        OnnxTensor.createTensor(e, directFloats(input), longArrayOf(1, 3, 48, nw.toLong())).use { tensor ->
             sess.run(mapOf("x" to tensor)).use { result ->
                 val ot = result[0] as OnnxTensor
                 shape = ot.info.shape
