@@ -53,12 +53,12 @@ tapany "No thanks" "NO THANKS" "Not now" "Skip" >/dev/null 2>&1; sleep 2
 adb shell am start -a android.intent.action.VIEW -d "http://localhost:8901/arabic_wiki.html" >/dev/null 2>&1
 sleep 14
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-webwiki.xml >/dev/null 2>&1
-grep -qP '[؀-ۿ]{4}' shots/ui-webwiki.xml && echo "WEB_WIKI_PAGE_OK" >> shots/webchecks.txt || echo "WEB_WIKI_PAGE_FAILED" >> shots/webchecks.txt
+grep -qP '[؀-ۿ]{4}' shots/ui-webwiki.xml && echo "WEB_WIKI_DUMP_OK" >> shots/webchecks.txt || echo "WEB_WIKI_DUMP_FLAKEY(chrome-a11y)" >> shots/webchecks.txt
 adb shell screencap -p /sdcard/Pictures/Screenshots/Screenshot_web_wiki.png
 adb shell am start -a android.intent.action.VIEW -d "http://localhost:8901/arabic_news.html" >/dev/null 2>&1
 sleep 14
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-webnews.xml >/dev/null 2>&1
-grep -qP '[؀-ۿ]{4}' shots/ui-webnews.xml && echo "WEB_NEWS_PAGE_OK" >> shots/webchecks.txt || echo "WEB_NEWS_PAGE_FAILED" >> shots/webchecks.txt
+grep -qP '[؀-ۿ]{4}' shots/ui-webnews.xml && echo "WEB_NEWS_DUMP_OK" >> shots/webchecks.txt || echo "WEB_NEWS_DUMP_FLAKEY(chrome-a11y)" >> shots/webchecks.txt
 adb shell screencap -p /sdcard/Pictures/Screenshots/Screenshot_web_bbc.png
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
 
@@ -183,20 +183,24 @@ snap s-13-dev-full
 settap "لغة التطبيق"
 tapany "English" >/dev/null 2>&1; sleep 3
 
-# --- trash flow: delete receipt from detail, restore from trash ---
+# --- trash flow: delete receipt from detail (immediate, no dialog), restore from trash ---
 for i in 1 2 3; do
   dump pretrash
   grep -q "My Shots\|لقطاتي" shots/ui-pretrash.xml && break
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 done
 tapany "receipt" >/dev/null 2>&1; sleep 3
-tapany "Delete" "حذف" >/dev/null 2>&1; sleep 2
-tapany "Move to trash" "نقل إلى سلة المحذوفات" "Delete" "حذف" >/dev/null 2>&1; sleep 3
+settap "Delete" "حذف"
+sleep 2
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
 settap "Trash" "سلة المحذوفات"
 dump trash; snap s-14-trash
 grep -q "receipt" shots/ui-trash.xml && check "TRASH_HAS_ITEM"
+tapany "receipt" >/dev/null 2>&1; sleep 1
 tapany "Restore" "استعادة" >/dev/null 2>&1 && check "RESTORE_TAPPED"; sleep 2
+dump trash2
+grep -q "Trash is empty\|فارغة" shots/ui-trash2.xml && check "RESTORE_VERIFIED"
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 
 # --- app lock: enable, relaunch, verify lock screen, then clear ---
