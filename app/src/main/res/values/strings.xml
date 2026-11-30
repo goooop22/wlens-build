@@ -261,4 +261,8 @@
     <string name="folder_empty_sub">%1$s shots in this folder</string>
     <string name="results_in_folder">%1$s matching results in %2$s</string>
     <string name="folder_clear">Search all folders</string>
+    <string name="all_files_delete">Delete without the system prompt</string>
+    <string name="all_files_off">Off. Android asks "Allow W Lens to delete this photo?" on every delete. Tap to open the system page and grant W Lens "All files access" once; deletes then go straight through after your in-app confirm. The grant is broad - it covers all files, not only screenshots - and you can revoke it anytime from the same page.</string>
+    <string name="all_files_on">On: deletes go straight through after your in-app confirm, no system prompt. Tap to open the system page if you want to turn it off.</string>
+    <string name="delete_some_failed">Some files could not be deleted</string>
 </resources>

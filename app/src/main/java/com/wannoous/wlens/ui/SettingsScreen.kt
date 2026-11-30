@@ -107,6 +107,29 @@ fun SettingsScreen(
         ClickRow(stringResource(R.string.dups_title) + (if (dupCount > 0) " (" + fmtNum(dupCount) + ")" else ""), stringResource(R.string.dups_row_sub), null) { onOpenDups() }
         ClickRow(stringResource(R.string.clean_old), stringResource(R.string.clean_old_sub), null) { cleanDialog = true }
 
+        // ---- delete without the per-delete system dialog (optional all-files access) ----
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        var allFiles by remember { mutableStateOf(android.os.Environment.isExternalStorageManager()) }
+        val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+        DisposableEffect(lifecycleOwner) {
+            val obs = androidx.lifecycle.LifecycleEventObserver { _, ev ->
+                if (ev == androidx.lifecycle.Lifecycle.Event.ON_RESUME) allFiles = android.os.Environment.isExternalStorageManager()
+            }
+            lifecycleOwner.lifecycle.addObserver(obs)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(obs) }
+        }
+        ClickRow(
+            stringResource(R.string.all_files_delete),
+            stringResource(if (allFiles) R.string.all_files_on else R.string.all_files_off),
+            null
+        ) {
+            try {
+                ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION, android.net.Uri.parse("package:" + ctx.packageName)))
+            } catch (e: Exception) {
+                try { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) } catch (e2: Exception) { }
+            }
+        }
+
         // ---- backup (bk_set mock) ----
         SectionLabel(stringResource(R.string.section_backup))
         Surface(

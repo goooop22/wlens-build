@@ -138,6 +138,16 @@ class MainActivity : AppCompatActivity() {
 
     private fun deleteForever(shots: List<Shot>) {
         if (shots.isEmpty()) return
+        if (android.os.Environment.isExternalStorageManager()) {
+            // all-files access granted from the system page: delete directly, no per-request system dialog
+            val done = shots.filter {
+                try { contentResolver.delete(Uri.parse(it.uri), null, null) > 0 }
+                catch (e: Exception) { false }
+            }.map { it.id }
+            if (done.isNotEmpty()) vm.removeRows(done)
+            if (done.size < shots.size) Toast.makeText(this, R.string.delete_some_failed, Toast.LENGTH_LONG).show()
+            return
+        }
         pendingDeleteIds = shots.map { it.id }
         val uris = shots.map { Uri.parse(it.uri) }
         val pi = MediaStore.createDeleteRequest(contentResolver, uris)

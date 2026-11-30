@@ -518,6 +518,27 @@ grep -qE 'text="Delete \([0-9,]{2,}\)"' shots/ui-v13g.xml && check "MULTISELECT_
 tapany "Delete (" >/dev/null 2>&1 ; sleep 2
 dump v13h; grep -q 'Delete permanently\|حذف نهائي' shots/ui-v13h.xml && check "MULTISELECT_DELETE_ASKS_PERMANENT_CONFIRM"
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
+# --- all-files access: in-app confirm stays, the SYSTEM dialog must NOT appear, delete is direct ---
+adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow >> shots/snaplog.txt 2>&1
+adb shell am force-stop $PKG; sleep 1
+go detail "name=Screenshot_note_en.png"
+settap "Delete" "حذف"
+sleep 1
+dump af2
+grep -q 'package="com.Wannoous.wlens"' shots/ui-af2.xml && grep -q "Delete permanently\|حذف نهائي" shots/ui-af2.xml && check "ALLFILES_ASKS_PERMANENT_CONFIRM"
+python3 taplast.py "Delete" >/dev/null 2>&1 || python3 taplast.py "حذف" >/dev/null 2>&1
+sleep 3
+dump af3; snap s-88-allfiles-after-delete
+if grep -q "providers.media.module" shots/ui-af3.xml; then check "ALLFILES_STILL_ASKED_SYSTEM"; else check "ALLFILES_NO_SYSTEM_DIALOG"; fi
+allowdlg
+pulldb af; python3 dbtool.py q shots/af "SELECT COUNT(*) FROM screenshots WHERE name='Screenshot_note_en.png'" | grep -q "(0,)" && check "ALLFILES_DIRECT_DELETED"
+adb shell ls /sdcard/Pictures/Screenshots/Screenshot_note_en.png >/dev/null 2>&1 || check "ALLFILES_FILE_GONE"
+adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE deny >> shots/snaplog.txt 2>&1
+for i in 1 2 3; do
+  dump postaf
+  grep -q "My Shots\|لقطاتي" shots/ui-postaf.xml && break
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
+done
 # search inside a folder (debug deep link): matching folder finds it, other folder does not
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=%D8%A3%D8%AD%D9%85%D8%AF&folder=Pictures/Screenshots/'" >/dev/null 2>&1; sleep 8

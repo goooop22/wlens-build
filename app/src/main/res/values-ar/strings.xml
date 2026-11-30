@@ -252,4 +252,8 @@
     <string name="folder_empty_sub">%1$s لقطة في هذا المجلد</string>
     <string name="results_in_folder">%1$s نتائج مطابقة في %2$s</string>
     <string name="folder_clear">البحث في كل المجلدات</string>
+    <string name="all_files_delete">حذف فوري بدون سؤال النظام</string>
+    <string name="all_files_off">غير مفعّل. أندرويد يسأل «هل تريد السماح بالحذف؟» في كل مرة حذف. اضغط هنا لفتح صفحة الإذن في إعدادات النظام وامنح W Lens إذن «الوصول إلى جميع الملفات» مرة واحدة، وبعدها يتم الحذف مباشرة بعد تأكيدك داخل التطبيق. الإذن واسع: يشمل كل الملفات وليس اللقطات فقط، وتقدر توقفه في أي وقت من نفس الصفحة.</string>
+    <string name="all_files_on">مفعّل: يتم الحذف مباشرة بعد تأكيدك داخل التطبيق بدون سؤال النظام. اضغط هنا لفتح صفحة الإذن إذا أردت إيقافه.</string>
+    <string name="delete_some_failed">تعذّر حذف بعض الملفات</string>
 </resources>
