@@ -83,12 +83,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val folders: StateFlow<List<FolderCount>> = dao.foldersFlow()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Search only inside this folder (RELATIVE_PATH); empty = all folders. Its unread shots are read first. */
+    /** Folders grouped by name (WhatsApp, Telegram, Screenshots, ...), biggest first. */
+    val folderGroups: StateFlow<List<FolderGroup>> = folders.map { l ->
+        l.groupBy { folderKey(it.path) }.map { (k, v) -> FolderGroup(k, v.sumOf { it.c }) }.sortedByDescending { it.count }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Search only inside this folder group (a [folderKey]); empty = all folders. Its unread shots are read first. */
     val searchFolder = MutableStateFlow("")
-    fun setSearchFolder(path: String) {
-        searchFolder.value = path
-        Indexer.priorityPath = path
-        if (path.isNotEmpty() && pendingCount.value > 0) scanNow()
+    fun setSearchFolder(input: String) {
+        val key = if (input.isEmpty()) "" else folderKey(input)
+        searchFolder.value = key
+        Indexer.priorityPaths = if (key.isEmpty()) emptyList() else folders.value.filter { folderKey(it.path) == key }.map { it.path }
+        if (key.isNotEmpty() && pendingCount.value > 0) scanNow()
     }
 
     // ------- search -------
@@ -117,7 +123,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
                     val raw = dao.rawSearch(SimpleSQLiteQuery(sql, arrayOf(match)))
                     android.util.Log.i("WLensSearch", "q='$q' match='$match' rawRows=${raw.size}")
-                    val ok = { s: Shot -> !Sec.hidden(s, lk) && (folder.isEmpty() || s.path == folder) && (lang == 0 || (s.langFlags and lang) != 0) && (!week || s.dateAdded >= weekAgo) }
+                    val ok = { s: Shot -> !Sec.hidden(s, lk) && (folder.isEmpty() || folderKey(s.path) == folder) && (lang == 0 || (s.langFlags and lang) != 0) && (!week || s.dateAdded >= weekAgo) }
                     val exact = raw.filter(ok).map { s -> toResult(s, q) }
                     // typo-tolerant pass: shots whose text has near matches for every query word
                     val seen = exact.map { it.shot.id }.toHashSet()

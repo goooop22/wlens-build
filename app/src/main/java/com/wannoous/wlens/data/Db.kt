@@ -23,8 +23,8 @@ interface ShotDao {
     suspend fun pendingOcr(limit: Int): List<Shot>
 
     /** Unread shots, those in [prefix] (a chosen folder) first, then newest first. */
-    @Query("SELECT * FROM screenshots WHERE ocrDone = 0 AND trashed = 0 ORDER BY CASE WHEN path = :prefix THEN 0 ELSE 1 END, dateAdded DESC LIMIT :limit")
-    suspend fun pendingOcrPrio(prefix: String, limit: Int): List<Shot>
+    @Query("SELECT * FROM screenshots WHERE ocrDone = 0 AND trashed = 0 ORDER BY CASE WHEN path IN (:paths) THEN 0 ELSE 1 END, dateAdded DESC LIMIT :limit")
+    suspend fun pendingOcrPrio(paths: List<String>, limit: Int): List<Shot>
 
     @Query("SELECT path, COUNT(*) AS c FROM screenshots WHERE trashed = 0 GROUP BY path ORDER BY c DESC")
     fun foldersFlow(): Flow<List<FolderCount>>

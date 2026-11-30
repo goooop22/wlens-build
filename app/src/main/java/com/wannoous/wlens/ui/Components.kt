@@ -232,10 +232,10 @@ fun LayoutButton(cols: Int, onClick: () -> Unit) {
         Box(contentAlignment = Alignment.Center) {
             Icon(Icons.Filled.GridView, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
             Box(
-                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = 6.dp).size(16.dp)
+                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp).size(20.dp)
                     .background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape),
                 contentAlignment = Alignment.Center
-            ) { Text(cols.toString(), fontSize = 10.sp, color = MaterialTheme.colorScheme.onPrimary) }
+            ) { Text(cols.toString(), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary) }
         }
     }
 }

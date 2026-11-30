@@ -191,4 +191,13 @@
     <string name="search_folder_all">All folders</string>
     <string name="search_folder_pick">Search in a folder</string>
     <string name="search_incomplete">Still reading shots: %1$s of %2$s done. Results may be incomplete.</string>
+    <string name="folder_sheet_title">Choose a folder to search in</string>
+    <string name="folder_find">Find a folder</string>
+    <string name="folder_screenshots">Screenshots</string>
+    <string name="folder_whatsapp">WhatsApp</string>
+    <string name="folder_telegram">Telegram</string>
+    <string name="folder_empty_title">Type a word to search inside %1$s</string>
+    <string name="folder_empty_sub">%1$s shots in this folder</string>
+    <string name="results_in_folder">%1$s matching results in %2$s</string>
+    <string name="folder_clear">Search all folders</string>
 </resources>

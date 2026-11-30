@@ -140,8 +140,8 @@ object Indexer {
     /** Full incremental pass: reconcile MediaStore with DB, then OCR up to [ocrLimit] new shots. */
     private val syncLock = kotlinx.coroutines.sync.Mutex()
 
-    /** Folder (RELATIVE_PATH) whose unread shots are read first; empty = plain newest first. */
-    @Volatile var priorityPath: String = ""
+    /** Folders (RELATIVE_PATH values) whose unread shots are read first; empty = plain newest first. */
+    @Volatile var priorityPaths: List<String> = emptyList()
 
     suspend fun incremental(context: Context, prefs: Prefs, ocrLimit: Int = 40): Int = withContext(Dispatchers.IO) { syncLock.withLock {
         val db = AppDb.get(context)
@@ -194,7 +194,7 @@ object Indexer {
         if (prefs.ocrArabic || prefs.ocrEnglish) {
             var processed = 0
             while (processed < 100000) {
-                val batch = dao.pendingOcrPrio(priorityPath, ocrLimit)
+                val batch = dao.pendingOcrPrio(priorityPaths, ocrLimit)
                 if (batch.isEmpty()) break
                 for (shot in batch) {
                     try {

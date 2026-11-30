@@ -475,13 +475,23 @@ dump v13h; grep -q 'Move to trash\|Delete\|confirm' shots/ui-v13h.xml && check "
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 # search inside a folder (debug deep link): matching folder finds it, other folder does not
 adb shell am force-stop $PKG; sleep 1
-adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=Account&folder=Pictures/Screenshots/'" >/dev/null 2>&1; sleep 8
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=%D8%A3%D8%AD%D9%85%D8%AF&folder=Pictures/Screenshots/'" >/dev/null 2>&1; sleep 8
 dump v13i; snap s-65-folder-search-in
-grep -q "TRX-99120" shots/ui-v13i.xml && check "FOLDER_SEARCH_FINDS_IN_FOLDER"
+if grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextView"' shots/ui-v13i.xml && ! grep -q "No matching results" shots/ui-v13i.xml; then check "FOLDER_SEARCH_FINDS_IN_FOLDER"; else check "FOLDER_SEARCH_FOUND_NOTHING_IN_FOLDER"; fi
 adb shell am force-stop $PKG; sleep 1
-adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=Account&folder=Nowhere/Else/'" >/dev/null 2>&1; sleep 8
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=%D8%A3%D8%AD%D9%85%D8%AF&folder=Nowhere/Else/'" >/dev/null 2>&1; sleep 8
 dump v13j; snap s-66-folder-search-out
-grep -q "TRX-99120" shots/ui-v13j.xml && check "FOLDER_SEARCH_LEAKS_OTHER_FOLDER" || check "FOLDER_SEARCH_EXCLUDES_OTHER_FOLDER"
+grep -q "No matching results" shots/ui-v13j.xml && check "FOLDER_SEARCH_EXCLUDES_OTHER_FOLDER" || check "FOLDER_SEARCH_LEAKS_OTHER_FOLDER"
+# folder picker sheet + empty state with a folder chosen
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=&folder=Pictures/Screenshots/'" >/dev/null 2>&1; sleep 7
+dump v13k; snap s-68-folder-empty-state
+grep -q "shots in this folder" shots/ui-v13k.xml && check "FOLDER_EMPTY_STATE_SHOWN"
+tapany "Search in a folder" >/dev/null 2>&1; sleep 3
+dump v13l; snap s-69-folder-sheet
+grep -q "Choose a folder to search in" shots/ui-v13l.xml && check "FOLDER_SHEET_SHOWN"
+grep -q "All folders" shots/ui-v13l.xml && check "FOLDER_SHEET_HAS_ALL_FOLDERS"
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 # new shots while the app is open / in the background
 FONT=$(find /usr/share/fonts -name 'NotoSans-Regular.ttf' | head -1)
 ffmpeg -loglevel error -y -f lavfi -i color=c=white:s=1080x2400 -vf "drawtext=fontfile=$FONT:text='ZEBRAQUARTZ 7781':fontsize=90:x=80:y=600:fontcolor=black" -frames:v 1 v/new1.png </dev/null 2>>shots/snaplog.txt

@@ -13,6 +13,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -40,7 +42,7 @@ fun SearchScreen(
     val filterLang by vm.filterLang.collectAsState()
     val filterWeek by vm.filterWeek.collectAsState()
     val searchFolder by vm.searchFolder.collectAsState()
-    val folders by vm.folders.collectAsState()
+    val folders by vm.folderGroups.collectAsState()
     val pending by vm.pendingCount.collectAsState()
     val total by vm.totalCount.collectAsState()
     val prefsL by vm.prefs.collectAsState()
@@ -48,6 +50,8 @@ fun SearchScreen(
     val selected = remember { mutableStateListOf<Long>() }
     var confirmDelete by remember { mutableStateOf(false) }
     var folderDialog by remember { mutableStateOf(false) }
+    val folderTotal = folders.sumOf { it.count }
+    val folderCount = folders.firstOrNull { it.key == searchFolder }?.count ?: 0
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (selected.isNotEmpty()) {
@@ -60,7 +64,6 @@ fun SearchScreen(
             )
         } else BigTitle(stringResource(R.string.search_title))
 
-        var scopeDialog by remember { mutableStateOf(false) }
         Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = query,
@@ -73,42 +76,41 @@ fun SearchScreen(
                 shape = RoundedCornerShape(28.dp),
                 modifier = Modifier.weight(1f)
             )
-            IconButton(onClick = { scopeDialog = true }) {
-                Icon(Icons.Filled.Folder, stringResource(R.string.section_scope), tint = MaterialTheme.colorScheme.primary)
+            IconButton(onClick = { folderDialog = true }) {
+                Icon(Icons.Filled.Folder, stringResource(R.string.search_folder_pick), tint = MaterialTheme.colorScheme.primary)
             }
             LayoutButton(cols) { vm.cycleLayout("search", cols) }
         }
-        val prefsScope by vm.prefs.collectAsState()
-        val scopeLabel = if (prefsScope.scope == 1) stringResource(R.string.search_scope_all) else stringResource(R.string.search_scope_specific)
-        Text(
-            stringResource(R.string.searching_in) + " " + scopeLabel,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            fontSize = 12.sp,
-            maxLines = 1, softWrap = false,
-            modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp).clickable { scopeDialog = true }
-        )
-        if (scopeDialog) {
-            val scope2 = rememberCoroutineScope()
-            AlertDialog(
-                onDismissRequest = { scopeDialog = false },
-                title = { Text(stringResource(R.string.section_scope)) },
-                text = {
-                    Column {
-                        listOf(
-                            1 to stringResource(R.string.search_scope_all),
-                            2 to stringResource(R.string.search_scope_specific)
-                        ).forEach { (v, label) ->
-                            val folder = if (v == 2) (if (prefsScope.scopeFolder.isNotEmpty()) prefsScope.scopeFolder else "DCIM/Screenshots/") else ""
-                            TextButton(onClick = {
-                                scope2.launch { vm.settings.setScope(v, folder) }
-                                scopeDialog = false
-                                vm.scanNow()
-                            }) { Text(label, fontSize = 16.sp, maxLines = 1, softWrap = false) }
-                        }
-                    }
-                },
-                confirmButton = { TextButton(onClick = { scopeDialog = false }) { Text(stringResource(R.string.cancel)) } }
+        if (searchFolder.isEmpty()) {
+            Text(
+                stringResource(R.string.searching_in) + stringResource(R.string.search_folder_all),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                fontSize = 12.sp,
+                maxLines = 1, softWrap = false,
+                modifier = Modifier.padding(horizontal = 28.dp, vertical = 4.dp).clickable { folderDialog = true }
             )
+        } else {
+            val clearDesc = stringResource(R.string.folder_clear)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                    .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(14.dp))
+                    .clickable { folderDialog = true }
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    Icons.Filled.Close, clearDesc, modifier = Modifier.size(20.dp)
+                        .clickable { vm.setSearchFolder("") },
+                    tint = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.searching_in) + folderName(searchFolder), fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1
+                )
+                Spacer(Modifier.width(8.dp))
+                Icon(Icons.Filled.Folder, null, modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            }
         }
 
         Row(
@@ -131,11 +133,6 @@ fun SearchScreen(
                 label = { Text(stringResource(R.string.filter_english)) }
             )
             FilterChip(
-                selected = searchFolder.isNotEmpty(),
-                onClick = { folderDialog = true },
-                label = { Text(stringResource(R.string.search_folder) + ": " + (if (searchFolder.isEmpty()) stringResource(R.string.search_folder_all) else folderLabel(searchFolder)), maxLines = 1) }
-            )
-            FilterChip(
                 selected = filterWeek,
                 onClick = { vm.filterWeek.value = !filterWeek },
                 label = { Text(stringResource(R.string.filter_this_week)) }
@@ -144,7 +141,8 @@ fun SearchScreen(
 
         if (query.isNotBlank()) {
             Text(
-                stringResource(R.string.results_count, fmtNum(results.size)),
+                if (searchFolder.isEmpty()) stringResource(R.string.results_count, fmtNum(results.size))
+                else stringResource(R.string.results_in_folder, fmtNum(results.size), folderName(searchFolder)),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
@@ -160,7 +158,20 @@ fun SearchScreen(
             )
         }
 
-        if (query.isNotBlank() && results.isEmpty()) {
+        if (query.isBlank() && searchFolder.isNotEmpty()) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.size(88.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp))
+                    ) { Icon(Icons.Filled.Folder, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp)) }
+                    Spacer(Modifier.height(20.dp))
+                    Text(stringResource(R.string.folder_empty_title, folderName(searchFolder)), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(R.string.folder_empty_sub, fmtNum(folderCount)), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        } else if (query.isNotBlank() && results.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -236,23 +247,29 @@ fun SearchScreen(
     }
 
     if (folderDialog) {
-        AlertDialog(
-            onDismissRequest = { folderDialog = false },
-            title = { Text(stringResource(R.string.search_folder_pick)) },
-            text = {
-                Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                    TextButton(onClick = { vm.setSearchFolder(""); folderDialog = false }) {
-                        Text(stringResource(R.string.search_folder_all), fontSize = 16.sp, maxLines = 1, softWrap = false)
+        var folderFilter by remember { mutableStateOf("") }
+        val shownFolders = folders.filter { folderFilter.isBlank() || folderName0(it.key, null).contains(folderFilter.trim(), true) || it.key.contains(folderFilter.trim(), true) }
+        ModalBottomSheet(onDismissRequest = { folderDialog = false }, containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
+                Text(stringResource(R.string.folder_sheet_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+                OutlinedTextField(
+                    value = folderFilter, onValueChange = { folderFilter = it },
+                    placeholder = { Text(stringResource(R.string.folder_find), maxLines = 1) },
+                    trailingIcon = { Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary) },
+                    singleLine = true, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                LazyColumn(modifier = Modifier.heightIn(max = 460.dp)) {
+                    item {
+                        FolderRow(stringResource(R.string.search_folder_all), folderTotal, searchFolder.isEmpty()) { vm.setSearchFolder(""); folderDialog = false }
                     }
-                    for (f in folders) {
-                        TextButton(onClick = { vm.setSearchFolder(f.path); folderDialog = false }) {
-                            Text(folderLabel(f.path) + "  (" + fmtNum(f.c) + ")", fontSize = 16.sp, maxLines = 1)
-                        }
+                    items(shownFolders.size, key = { shownFolders[it].key }) { i ->
+                        val g = shownFolders[i]
+                        FolderRow(folderName(g.key), g.count, searchFolder == g.key) { vm.setSearchFolder(g.key); folderDialog = false }
                     }
                 }
-            },
-            confirmButton = { TextButton(onClick = { folderDialog = false }) { Text(stringResource(R.string.cancel)) } }
-        )
+            }
+        }
     }
 
     if (confirmDelete) {
@@ -270,6 +287,48 @@ fun SearchScreen(
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } }
         )
     }
+}
+
+@Composable
+private fun FolderRow(name: String, count: Int, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)
+            .background(if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.28f) else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp)
+    ) {
+        Icon(Icons.Filled.Folder, null, tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(14.dp))
+        Text(name, fontSize = 17.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.weight(1f))
+        Text(stringResource(R.string.group_items, fmtNum(count)), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(8.dp))
+        RadioButton(selected = selected, onClick = onClick)
+    }
+}
+
+data class FolderGroup(val key: String, val count: Int)
+
+/** Groups RELATIVE_PATH values by the app or folder they belong to: whatsapp, telegram, screenshots, or the last folder name. */
+fun folderKey(path: String): String {
+    val l = path.lowercase()
+    return when {
+        l == "whatsapp" || l == "telegram" || l == "screenshots" -> l
+        l.contains("whatsapp") -> "whatsapp"
+        l.contains("telegram") -> "telegram"
+        l.contains("screenshot") -> "screenshots"
+        else -> path.trimEnd('/').substringAfterLast('/').ifEmpty { path }
+    }
+}
+
+private fun folderName0(key: String, ctx: android.content.Context?): String = key
+
+@Composable
+fun folderName(key: String): String = when (key) {
+    "whatsapp" -> stringResource(R.string.folder_whatsapp)
+    "telegram" -> stringResource(R.string.folder_telegram)
+    "screenshots" -> stringResource(R.string.folder_screenshots)
+    else -> key
 }
 
 /** Last folder name of a RELATIVE_PATH such as "DCIM/Screenshots/" -> "Screenshots". */
