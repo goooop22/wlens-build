@@ -14,8 +14,8 @@ object Categorizer {
         Rule("links", listOf("http://", "https://", "www."))
     )
 
-    fun categorize(name: String, path: String, text: String, chatUi: Boolean = false): String? {
-        if (chatUi) return "chats"
+    fun categorize(name: String, path: String, text: String, chatApp: String? = null): String? {
+        if (chatApp != null) return chatApp
         val hay = (name + "\n" + path + "\n" + text).lowercase()
         for (r in rules) {
             for (k in r.keywords) if (hay.contains(k)) return r.key
@@ -81,7 +81,7 @@ object EntityExtractor {
 object ChatUi {
     private val composer = setOf(
         "مراسله", "الرساله", "رساله", "اكتب رساله", "اكتب رسالتك", "اكتب رساله هنا", "ارسل رساله", "اكتب شيئا",
-        "message", "type a message", "write a message", "send a message", "type message"
+        "message", "aa", "type a message", "write a message", "send a message", "type message"
     )
     private val status = listOf(
         "متصل الان", "اخر ظهور", "نشط منذ", "نشط الان", "يكتب", "تكتب", "متصل", "يسجل",
@@ -96,15 +96,49 @@ object ChatUi {
         return t.replace(Regex("\\s+"), " ").trim()
     }
 
-    fun detect(lines: List<Pair<String, Float>>): Boolean {
-        var composerHit = false
-        var statusHit = false
+    /** Accent colour of a bar: share of strongly saturated pixels and their median hue (degrees). */
+    class Bar(val sat: Float, val hue: Float)
+
+    /** Returns the app key ("whatsapp", "telegram", "messenger", "fblite") or null when not a chat screen. */
+    fun detect(lines: List<Pair<String, Float>>, top: Bar? = null, bottom: Bar? = null): String? {
+        var c: String? = null
         for ((raw, y) in lines) {
+            if (y !in 0.80f..0.965f) continue
             val t = norm(raw)
-            if (t.isEmpty() || t.length > 24) continue
-            if (y in 0.80f..0.965f && t in composer) composerHit = true
-            if (y < 0.20f && status.any { t.contains(it) }) statusHit = true
+            if (t.isEmpty() || t.length > 24 || t !in composer) continue
+            c = t
+            break
         }
-        return composerHit
+        if (c == null) return null
+        val green = bottom != null && bottom.sat > 0.02f && bottom.hue in 60f..170f
+        val blueTop = top != null && top.sat > 0.02f && top.hue in 200f..275f
+        return when {
+            c == "مراسله" -> "whatsapp"
+            c == "الرساله" -> "telegram"
+            green -> "whatsapp"
+            c == "رساله" || c == "aa" -> if (blueTop) "messenger" else "fblite"
+            else -> "telegram"
+        }
+    }
+
+    /** Bar colour from an ARGB pixel array region (rows y0 until y1). */
+    fun bar(pix: IntArray, w: Int, h: Int, f0: Float, f1: Float): Bar {
+        val hsv = FloatArray(3)
+        val hues = ArrayList<Float>()
+        var n = 0
+        val y0 = (f0 * h).toInt(); val y1 = (f1 * h).toInt()
+        var y = y0
+        while (y < y1) {
+            var x = 0
+            while (x < w) {
+                n++
+                android.graphics.Color.colorToHSV(pix[y * w + x], hsv)
+                if (hsv[1] > 0.47f && hsv[2] > 0.47f) hues.add(hsv[0])
+                x += 2
+            }
+            y += 2
+        }
+        hues.sort()
+        return Bar(if (n == 0) 0f else hues.size.toFloat() / n, if (hues.isEmpty()) 0f else hues[hues.size / 2])
     }
 }

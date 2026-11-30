@@ -1,5 +1,7 @@
 package com.wannoous.wlens.data
 
+import com.wannoous.wlens.categorize.ChatUi
+
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
@@ -65,7 +67,7 @@ object PaddleOcr {
     }
 
     class Line(val text: String, val yFrac: Float)
-    class Result(val text: String, val lines: List<Line>)
+    class Result(val text: String, val lines: List<Line>, val top: ChatUi.Bar? = null, val bottom: ChatUi.Bar? = null)
 
     /** Full OCR of one bitmap: lines top-to-bottom, plus each line's vertical position (0 top .. 1 bottom). */
     fun ocr(bmp: Bitmap): Result {
@@ -84,7 +86,7 @@ object PaddleOcr {
                 lines.add(Line(t, yc))
             }
         }
-        return Result(lines.joinToString("\n") { it.text }, lines)
+        return Result(lines.joinToString("\n") { it.text }, lines, ChatUi.bar(all, w0, h0, 0.04f, 0.11f), ChatUi.bar(all, w0, h0, 0.86f, 0.95f))
     }
 
     /** ONNX Runtime JNI requires DIRECT buffers; FloatBuffer.wrap(array) aborts the process. */

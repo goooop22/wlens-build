@@ -215,14 +215,14 @@ object Indexer {
             return@withContext
         }
         var text: String? = null
-        var chatUi = false
+        var chatApp: String? = null
         // v1.1: PaddleOCR PP-OCRv5 (Arabic-specialized, on-device ONNX) is the primary engine.
         try {
             if (PaddleOcr.init(context)) {
                 val res = PaddleOcr.ocr(bmp)
                 text = res.text.trim()
-                chatUi = ChatUi.detect(res.lines.map { it.text to it.yFrac })
-                if (chatUi) Log.i("WLensOCR", "chat UI detected in ${shot.name}")
+                chatApp = ChatUi.detect(res.lines.map { it.text to it.yFrac }, res.top, res.bottom)
+                if (chatApp != null) Log.i("WLensOCR", "chat UI $chatApp detected in ${shot.name}")
                 Log.i("WLensOCR", "paddle ${shot.name}: ${text.length} chars: ${text.take(120)}")
             }
         } catch (e: Exception) {
@@ -255,7 +255,7 @@ object Indexer {
         if (arabicRe.containsMatchIn(t)) flags = flags or 1
         if (latinRe.containsMatchIn(t)) flags = flags or 2
         val sig = if (t.isBlank()) "" else normalize(t).take(160)
-        val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, t, chatUi)
+        val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, t, chatApp)
         db.shots().upsert(shot.copy(text = t, ocrDone = true, langFlags = flags, category = cat, textSig = sig))
         AppDb.ftsUpsert(db, shot.id, normalize(shot.name), normalize(t))
     }
