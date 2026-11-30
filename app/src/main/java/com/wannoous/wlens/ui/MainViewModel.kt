@@ -77,20 +77,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (v) unlocked.value = unlocked.value - key
     }
 
+    // ------- layout (shots per row, per screen) -------
+    fun cycleLayout(screen: String, current: Int) = viewModelScope.launch { settings.setLayout(screen, nextCols(current)) }
+
+    val folders: StateFlow<List<FolderCount>> = dao.foldersFlow()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Search only inside this folder (RELATIVE_PATH); empty = all folders. Its unread shots are read first. */
+    val searchFolder = MutableStateFlow("")
+    fun setSearchFolder(path: String) {
+        searchFolder.value = path
+        Indexer.priorityPath = path
+        if (path.isNotEmpty() && pendingCount.value > 0) scanNow()
+    }
+
     // ------- search -------
     val query = MutableStateFlow("")
     val filterLang = MutableStateFlow(0)   // 0 all, 1 arabic, 2 english
     val filterWeek = MutableStateFlow(false)
 
+    // re-run the search when the folder changes and (every 2 s) while indexing adds text
+    private val folderTick = combine(searchFolder, pendingCount.sample(2000)) { fo, _ -> fo }
+
     private val rawQuery = query.debounce(250).distinctUntilChanged()
 
     val results: StateFlow<List<SearchResult>> =
-        combine(rawQuery, filterLang, filterWeek, lockedNow) { q, lang, week, lk -> listOf(q, lang, week, lk) }
+        combine(rawQuery, filterLang, filterWeek, lockedNow, folderTick) { q, lang, week, lk, fo -> listOf(q, lang, week, lk, fo) }
             .mapLatest { args ->
                 val q = args[0] as String
                 val lang = args[1] as Int
                 val week = args[2] as Boolean
                 @Suppress("UNCHECKED_CAST") val lk = args[3] as Set<String>
+                val folder = args[4] as String
                 if (q.isBlank()) return@mapLatest emptyList()
                 try {
                     val match = Indexer.buildMatchQuery(q) ?: return@mapLatest emptyList()
@@ -99,7 +117,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
                     val raw = dao.rawSearch(SimpleSQLiteQuery(sql, arrayOf(match)))
                     android.util.Log.i("WLensSearch", "q='$q' match='$match' rawRows=${raw.size}")
-                    val ok = { s: Shot -> !Sec.hidden(s, lk) && (lang == 0 || (s.langFlags and lang) != 0) && (!week || s.dateAdded >= weekAgo) }
+                    val ok = { s: Shot -> !Sec.hidden(s, lk) && (folder.isEmpty() || s.path == folder) && (lang == 0 || (s.langFlags and lang) != 0) && (!week || s.dateAdded >= weekAgo) }
                     val exact = raw.filter(ok).map { s -> toResult(s, q) }
                     // typo-tolerant pass: shots whose text has near matches for every query word
                     val seen = exact.map { it.shot.id }.toHashSet()
@@ -110,7 +128,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         .take(100)
                         .map { s -> toResult(s, q) }
                         .toList()
-                    android.util.Log.i("WLensSearch", "q='$q' exact=${exact.size} fuzzy=${fuzzy.size}")
+                    android.util.Log.i("WLensSearch", "q='$q' folder='$folder' exact=${exact.size} fuzzy=${fuzzy.size}")
                     exact + fuzzy
                 } catch (e: Exception) {
                     android.util.Log.e("WLensSearch", "search failed for '$q': ${e.javaClass.simpleName}: ${e.message}")

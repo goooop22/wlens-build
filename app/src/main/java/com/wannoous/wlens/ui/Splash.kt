@@ -51,6 +51,8 @@ fun SplashOverlay(onDone: () -> Unit) {
     val zoom = remember { Animatable(0f) }     // 0..1 over the zoom phase
     val fade = remember { Animatable(1f) }     // overlay alpha
     LaunchedEffect(Unit) {
+        // start the clock after the first frame is on screen, so a slow start-up cannot eat the animation
+        androidx.compose.runtime.withFrameNanos { }
         kotlinx.coroutines.delay(HOLD1_MS.toLong())
         zoom.animateTo(1f, tween(ZOOM_MS, easing = LinearEasing))
         kotlinx.coroutines.delay(HOLD2_MS.toLong())

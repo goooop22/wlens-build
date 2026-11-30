@@ -1,6 +1,9 @@
 package com.wannoous.wlens.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
@@ -8,6 +11,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
@@ -210,5 +216,53 @@ fun ScopeDialog(vm: MainViewModel, onDismiss: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
+    )
+}
+
+
+/** Layout button: each tap cycles 1 -> 2 -> 3 -> 4 -> 1 shots per row. */
+fun nextCols(n: Int): Int = if (n >= 4 || n < 1) 1 else n + 1
+
+fun thumbAspect(cols: Int): Float = when (cols) { 1 -> 0.9f; 2 -> 0.62f; else -> 0.52f }
+
+@Composable
+fun LayoutButton(cols: Int, onClick: () -> Unit) {
+    val desc = stringResource(R.string.layout_cols, cols.toString())
+    IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = desc }) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.GridView, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+            Box(
+                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = 6.dp).size(16.dp)
+                    .background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape),
+                contentAlignment = Alignment.Center
+            ) { Text(cols.toString(), fontSize = 10.sp, color = MaterialTheme.colorScheme.onPrimary) }
+        }
+    }
+}
+
+/** Bar shown while shots are selected: count, select all, cancel, share, delete (to trash). */
+@Composable
+fun SelectionBar(count: Int, onSelectAll: () -> Unit, onCancel: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
+    val shareLabel = stringResource(R.string.share)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Text(fmtNum(count), fontSize = 24.sp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f).padding(start = 8.dp))
+        TextButton(onClick = onSelectAll) { Text(stringResource(R.string.select_all), maxLines = 1, softWrap = false) }
+        TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel), maxLines = 1, softWrap = false) }
+        IconButton(onClick = onShare, modifier = Modifier.semantics { contentDescription = shareLabel }) {
+            Icon(Icons.Filled.Share, null, tint = MaterialTheme.colorScheme.primary)
+        }
+        Button(onClick = onDelete) { Text(stringResource(R.string.delete_selected, fmtNum(count)), maxLines = 1, softWrap = false) }
+    }
+}
+
+@Composable
+fun SelectedOverlay(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+            .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(18.dp))
     )
 }

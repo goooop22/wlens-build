@@ -98,23 +98,6 @@ fun SettingsScreen(
         }
         ClickRow(stringResource(R.string.language), langLabel, stringResource(R.string.change)) { langDialog = true }
 
-        // ---- privacy ----
-        SectionLabel(stringResource(R.string.section_privacy))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 6.dp)
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
-                .padding(horizontal = 18.dp, vertical = 14.dp)
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.on_device), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
-                Spacer(Modifier.height(3.dp))
-                Text(stringResource(R.string.on_device_sub), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-
         // ---- locks ----
         SectionLabel(stringResource(R.string.section_lock))
         ToggleRow(stringResource(R.string.lock_whole), stringResource(R.string.lock_whole_sub), prefs.appLock) { v -> onSetAppLock(v) }

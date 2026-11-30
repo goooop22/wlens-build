@@ -443,6 +443,88 @@ dump relocked; snap s-41-relocked
 grep -q "Receipts is locked" shots/ui-relocked.xml && check "RELOCK_AFTER_RESTART_OK"
 adb shell locksettings clear --old 1234 >> shots/snaplog.txt 2>&1
 
+# --- v1.3 features ---
+rel() { adb shell am force-stop $PKG; sleep 1; adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 7; }
+rel; dump v13a; snap s-60-v13-home
+grep -q 'Shots per row: 3' shots/ui-v13a.xml && check "LAYOUT_DEFAULT_3"
+tapany "Shots per row: 3" >/dev/null 2>&1; sleep 2; dump v13b; snap s-61-layout-4
+grep -q 'Shots per row: 4' shots/ui-v13b.xml && check "LAYOUT_CYCLE_3_TO_4"
+tapany "Shots per row: 4" >/dev/null 2>&1; sleep 2; dump v13c; snap s-62-layout-1
+grep -q 'Shots per row: 1' shots/ui-v13c.xml && check "LAYOUT_WRAPS_4_TO_1"
+rel; dump v13d
+grep -q 'Shots per row: 1' shots/ui-v13d.xml && check "LAYOUT_PERSISTED_AFTER_RESTART"
+tapany "Shots per row: 1" >/dev/null 2>&1; sleep 1; tapany "Shots per row: 2" >/dev/null 2>&1; sleep 2
+dump v13e; grep -q 'Shots per row: 3' shots/ui-v13e.xml && check "LAYOUT_BACK_TO_3"
+# multi-select on home: long-press the first shot
+python3 - > shots/lp.txt 2>&1 <<'EOFPY'
+import re, xml.etree.ElementTree as ET
+for n in ET.parse('shots/ui-v13e.xml').iter('node'):
+    d = n.get('content-desc') or ''
+    if d.startswith('Screenshot_'):
+        x1,y1,x2,y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+        print((x1+x2)//2, (y1+y2)//2); break
+EOFPY
+read LX LY < shots/lp.txt
+adb shell input swipe $LX $LY $LX $LY 900; sleep 2
+dump v13f; snap s-63-select-one
+grep -q 'content-desc="Share"' shots/ui-v13f.xml && grep -q 'text="Delete (1)"' shots/ui-v13f.xml && check "MULTISELECT_HOME_BAR_SHOWN"
+tapany "Select all" >/dev/null 2>&1; sleep 2; dump v13g; snap s-64-select-all
+grep -qE 'text="Delete \([0-9,]{2,}\)"' shots/ui-v13g.xml && check "MULTISELECT_SELECT_ALL"
+tapany "Delete (" >/dev/null 2>&1 ; sleep 2
+dump v13h; grep -q 'Move to trash\|Delete\|confirm' shots/ui-v13h.xml && check "MULTISELECT_DELETE_ASKS_CONFIRM_OR_TRASH"
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
+# search inside a folder (debug deep link): matching folder finds it, other folder does not
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=Account&folder=Pictures/Screenshots/'" >/dev/null 2>&1; sleep 8
+dump v13i; snap s-65-folder-search-in
+grep -q "TRX-99120" shots/ui-v13i.xml && check "FOLDER_SEARCH_FINDS_IN_FOLDER"
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=Account&folder=Nowhere/Else/'" >/dev/null 2>&1; sleep 8
+dump v13j; snap s-66-folder-search-out
+grep -q "TRX-99120" shots/ui-v13j.xml && check "FOLDER_SEARCH_LEAKS_OTHER_FOLDER" || check "FOLDER_SEARCH_EXCLUDES_OTHER_FOLDER"
+# new shots while the app is open / in the background
+FONT=$(find /usr/share/fonts -name 'NotoSans-Regular.ttf' | head -1)
+ffmpeg -loglevel error -y -f lavfi -i color=c=white:s=1080x2400 -vf "drawtext=fontfile=$FONT:text='ZEBRAQUARTZ 7781':fontsize=90:x=80:y=600:fontcolor=black" -frames:v 1 v/new1.png </dev/null 2>>shots/snaplog.txt
+ffmpeg -loglevel error -y -f lavfi -i color=c=white:s=1080x2400 -vf "drawtext=fontfile=$FONT:text='MANGOQUILL 5520':fontsize=90:x=80:y=700:fontcolor=black" -frames:v 1 v/new2.png </dev/null 2>>shots/snaplog.txt
+rel
+adb push v/new1.png /sdcard/Pictures/Screenshots/Screenshot_newshot1.png >/dev/null
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/Screenshots/Screenshot_newshot1.png >/dev/null 2>&1
+sleep 40; pulldb new1
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
+adb push v/new2.png /sdcard/Pictures/Screenshots/Screenshot_newshot2.png >/dev/null
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/Screenshots/Screenshot_newshot2.png >/dev/null 2>&1
+sleep 2
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+sleep 40; pulldb new2
+python3 - >> shots/checks.txt 2>&1 <<'EOFPY'
+import sqlite3
+def has(d, w):
+    try:
+        c = sqlite3.connect(f'shots/{d}/wlens.db')
+        return c.execute("SELECT count(*) FROM screenshots WHERE text LIKE ?", (f'%{w}%',)).fetchone()[0]
+    except Exception as e:
+        return f'ERR {e}'
+print("NEWSHOT_WHILE_APP_OPEN_INDEXED", has('new1', 'ZEBRAQUARTZ'))
+print("NEWSHOT_AFTER_RESUME_INDEXED", has('new2', 'MANGOQUILL'))
+EOFPY
+# splash after the system killed the background process and restored the app
+adb shell settings put global animator_duration_scale 1
+adb shell settings put global transition_animation_scale 1
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
+adb shell am kill $PKG; sleep 2
+adb shell pidof $PKG >/dev/null 2>&1 && check "KILL_DID_NOT_KILL" || check "PROCESS_KILLED_FOR_RESTORE"
+adb shell "screenrecord --time-limit 7 --size 540x1200 /sdcard/sp2.mp4" >/dev/null 2>&1 &
+sleep 1
+adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1
+wait
+adb pull /sdcard/sp2.mp4 shots/splash2.mp4 >/dev/null 2>&1
+for t in 1.2 1.6 2.0 2.4 2.8 3.2 4.0 5.0; do
+  ffmpeg -loglevel error -y -ss $t -i shots/splash2.mp4 -frames:v 1 -vf scale=360:-1 shots/spk-$t.png </dev/null 2>>shots/snaplog.txt
+done
+ffmpeg -loglevel error -y -i shots/spk-1.2.png -i shots/spk-1.6.png -i shots/spk-2.0.png -i shots/spk-2.4.png -i shots/spk-2.8.png -i shots/spk-3.2.png -i shots/spk-4.0.png -i shots/spk-5.0.png -filter_complex "hstack=inputs=8" shots/s-67-splash-after-kill-strip.png </dev/null 2>>shots/snaplog.txt
+adb shell settings put global animator_duration_scale 0
+adb shell settings put global transition_animation_scale 0
+
 # --- splash: record the cold start ---
 adb shell settings put global animator_duration_scale 1
 adb shell settings put global transition_animation_scale 1

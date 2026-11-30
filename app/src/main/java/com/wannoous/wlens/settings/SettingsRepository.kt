@@ -24,7 +24,8 @@ data class Prefs(
     val appLock: Boolean = false,
     val sectionLockOn: Boolean = false,        // master switch for per-section locks
     val lockedSections: Set<String> = emptySet(),
-    val sectionOrder: List<String> = emptyList()
+    val sectionOrder: List<String> = emptyList(),
+    val layouts: Map<String, Int> = emptyMap()   // shots per row, saved per screen
 ) {
     /** Sections that currently need unlocking (empty when the master switch is off). */
     val activeLocks: Set<String> get() = if (sectionLockOn) lockedSections else emptySet()
@@ -45,6 +46,7 @@ class SettingsRepository(private val context: Context) {
         val SEC_LOCK_ON = booleanPreferencesKey("sec_lock_on")
         val SEC_LOCKED = stringPreferencesKey("sec_locked")
         val SEC_ORDER = stringPreferencesKey("sec_order")
+        val LAYOUTS = stringPreferencesKey("layouts")
     }
 
     val prefs: Flow<Prefs> = context.ds.data.map { p ->
@@ -61,7 +63,8 @@ class SettingsRepository(private val context: Context) {
             appLock = p[K.LOCK] ?: false,
             sectionLockOn = p[K.SEC_LOCK_ON] ?: false,
             lockedSections = (p[K.SEC_LOCKED] ?: "").split(',').filter { it.isNotBlank() }.toSet(),
-            sectionOrder = (p[K.SEC_ORDER] ?: "").split(',').filter { it.isNotBlank() }
+            sectionOrder = (p[K.SEC_ORDER] ?: "").split(',').filter { it.isNotBlank() },
+            layouts = (p[K.LAYOUTS] ?: "").split(',').mapNotNull { e -> e.split('=').takeIf { it.size == 2 }?.let { it[0] to (it[1].toIntOrNull() ?: return@let null) } }.toMap()
         )
     }
 
@@ -79,6 +82,11 @@ class SettingsRepository(private val context: Context) {
         val cur = (it[K.SEC_LOCKED] ?: "").split(',').filter { s -> s.isNotBlank() }.toMutableSet()
         if (v) { cur.add(key); it[K.SEC_LOCK_ON] = true } else cur.remove(key)
         it[K.SEC_LOCKED] = cur.joinToString(",")
+    }
+    suspend fun setLayout(screen: String, cols: Int) = context.ds.edit {
+        val cur = (it[K.LAYOUTS] ?: "").split(',').filter { e -> e.contains('=') }.associate { e -> e.substringBefore('=') to e.substringAfter('=') }.toMutableMap()
+        cur[screen] = cols.toString()
+        it[K.LAYOUTS] = cur.entries.joinToString(",") { e -> e.key + "=" + e.value }
     }
     suspend fun setSectionOrder(keys: List<String>) = context.ds.edit { it[K.SEC_ORDER] = keys.joinToString(",") }
 }

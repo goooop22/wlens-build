@@ -177,4 +177,9 @@
     <string name="copy_hint">يُنسخ النص كاملًا بنقرة واحدة</string>
     <string name="favorite">إضافة للمفضلة</string>
     <string name="unfavorite">إزالة من المفضلة</string>
+    <string name="layout_cols">عدد اللقطات في الصف: %1$s</string>
+    <string name="search_folder">مجلد</string>
+    <string name="search_folder_all">كل المجلدات</string>
+    <string name="search_folder_pick">البحث داخل مجلد</string>
+    <string name="search_incomplete">ما زالت القراءة جارية: تمت %1$s من %2$s. قد تكون النتائج ناقصة.</string>
 </resources>

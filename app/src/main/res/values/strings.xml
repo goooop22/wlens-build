@@ -186,4 +186,9 @@
     <string name="copy_hint">Copies the full text in one tap</string>
     <string name="favorite">Favorite</string>
     <string name="unfavorite">Remove from favorites</string>
+    <string name="layout_cols">Shots per row: %1$s</string>
+    <string name="search_folder">Folder</string>
+    <string name="search_folder_all">All folders</string>
+    <string name="search_folder_pick">Search in a folder</string>
+    <string name="search_incomplete">Still reading shots: %1$s of %2$s done. Results may be incomplete.</string>
 </resources>

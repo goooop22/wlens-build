@@ -34,6 +34,8 @@ class WLensApp : Application() {
         queueScan()
     }
 
+    fun requestScan() = queueScan()
+
     private fun queueScan() {
         if (scanQueued) return
         scanQueued = true

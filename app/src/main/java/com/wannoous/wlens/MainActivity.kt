@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity() {
 
     // debug builds only: wlens://search?q=... opens the search tab with a preset query
     var pendingSearchQuery: String? = null
+    var pendingSearchFolder: String? = null
     // debug builds only: wlens://go?to=groups|settings|reorder|dups|section|detail&key=..&name=..
     var pendingNav: android.net.Uri? = null
 
@@ -87,6 +88,19 @@ class MainActivity : AppCompatActivity() {
         deleteLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
     }
 
+    private fun shareShots(list: List<Shot>) {
+        if (list.isEmpty()) return
+        if (list.size == 1) { shareShot(list[0]); return }
+        try {
+            val i = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                type = "image/*"
+                putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(list.map { Uri.parse(it.uri) }))
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(i, getString(R.string.share)))
+        } catch (e: Exception) { }
+    }
+
     private fun shareShot(shot: Shot) {
         try {
             val i = Intent(Intent.ACTION_SEND).apply {
@@ -100,10 +114,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // play the splash once per process start (also after the system restored a killed app), not on rotation
+        val playSplash = !splashPlayed
+        splashPlayed = true
         if (BuildConfig.DEBUG) {
             val d = intent?.data
             if (d != null && d.scheme == "wlens" && d.host == "search") {
                 pendingSearchQuery = d.getQueryParameter("q")
+                pendingSearchFolder = d.getQueryParameter("folder")
             }
             if (d != null && d.scheme == "wlens" && d.host == "go") pendingNav = d
         }
@@ -131,7 +149,7 @@ class MainActivity : AppCompatActivity() {
                 }
                 relock = { if (vm.prefs.value.appLock) locked = true }
 
-                var splash by remember { mutableStateOf(savedInstanceState == null) }
+                var splash by remember { mutableStateOf(playSplash) }
                 Box(Modifier.fillMaxSize()) {
                     if (locked) {
                         LockGate(onUnlocked = { locked = false })
@@ -145,6 +163,10 @@ class MainActivity : AppCompatActivity() {
 
         // re-lock when the app goes to background
         lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
+            override fun onStart(owner: androidx.lifecycle.LifecycleOwner) {
+                // every time the app comes to the front: one incremental scan (new shots only)
+                (application as? WLensApp)?.requestScan()
+            }
             override fun onStop(owner: androidx.lifecycle.LifecycleOwner) {
                 relock?.invoke()
                 vm.relockAll()
@@ -153,6 +175,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private var relock: (() -> Unit)? = null
+
+    companion object {
+        @Volatile private var splashPlayed = false
+    }
 
     private val anyAuth = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
@@ -306,6 +332,8 @@ class MainActivity : AppCompatActivity() {
             pendingSearchQuery?.let { q ->
                 pendingSearchQuery = null
                 tab = Tab.SEARCH
+                pendingSearchFolder?.let { vm.setSearchFolder(it) }
+                pendingSearchFolder = null
                 vm.query.value = q
             }
         }
@@ -349,9 +377,10 @@ class MainActivity : AppCompatActivity() {
                             onOpenShot = { overlay = Overlay.Detail(it) },
                             onGoSearch = { tab = Tab.SEARCH },
                             onTrash = { trashShots(it, true) },
+                            onShare = { shareShots(it) },
                             onRequestUnlock = requestUnlock
                         )
-                        Tab.SEARCH -> SearchScreen(vm, onOpenShot = { overlay = Overlay.Detail(it) })
+                        Tab.SEARCH -> SearchScreen(vm, onOpenShot = { overlay = Overlay.Detail(it) }, onShare = { shareShots(it) }, onTrash = { trashShots(it, true) })
                         Tab.GROUPS -> GroupsScreen(
                             vm,
                             onOpenSection = openSection,
@@ -390,6 +419,10 @@ class MainActivity : AppCompatActivity() {
                             title, list,
                             onOpenShot = { overlay = Overlay.Detail(it) },
                             onBack = { overlay = Overlay.None },
+                            cols = prefsS.layouts["list"] ?: 3,
+                            onCycleLayout = { vm.cycleLayout("list", prefsS.layouts["list"] ?: 3) },
+                            onShare = { shareShots(it) },
+                            onTrash = { trashShots(it, true) },
                             lockable = isCol,
                             lockOn = isCol && colKey in prefsS.lockedSections && prefsS.sectionLockOn,
                             onToggleLock = {

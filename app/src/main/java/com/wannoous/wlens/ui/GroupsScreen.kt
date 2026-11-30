@@ -2,6 +2,7 @@ package com.wannoous.wlens.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -254,15 +255,29 @@ fun SuggestionRow(title: String, action: String, onClick: () -> Unit) {
     }
 }
 
-/** Simple list of shots for a collection or a smart suggestion. */
+/** List of shots for a collection or a smart suggestion: multi-select (share, delete to trash) and a layout button. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ShotListScreen(
     title: String, shots: List<com.wannoous.wlens.data.Shot>, onOpenShot: (Long) -> Unit, onBack: () -> Unit,
+    cols: Int, onCycleLayout: () -> Unit,
+    onShare: (List<com.wannoous.wlens.data.Shot>) -> Unit, onTrash: (List<com.wannoous.wlens.data.Shot>) -> Unit,
     lockable: Boolean = false, lockOn: Boolean = false, onToggleLock: () -> Unit = {}
 ) {
+    val selected = remember { mutableStateListOf<Long>() }
+    var confirmDelete by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxSize()) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
+        if (selected.isNotEmpty()) {
+            SelectionBar(
+                count = selected.size,
+                onSelectAll = { selected.clear(); selected.addAll(shots.map { it.id }) },
+                onCancel = { selected.clear() },
+                onShare = { onShare(shots.filter { selected.contains(it.id) }) },
+                onDelete = { confirmDelete = true }
+            )
+        } else Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
             Text(title, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+            LayoutButton(cols, onCycleLayout)
             if (lockable) {
                 IconButton(onClick = onToggleLock) {
                     Icon(
@@ -275,22 +290,48 @@ fun ShotListScreen(
             TextButton(onClick = onBack) { Text("‹ " + stringResource(R.string.done)) }
         }
         LazyVerticalGrid(
-            columns = GridCells.Fixed(3),
+            columns = GridCells.Fixed(cols),
             contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.fillMaxSize()
         ) {
             items(shots.size, key = { shots[it].id }) { i ->
-                ShotThumb(
-                    shots[i],
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(0.52f)
-                        .clickable { onOpenShot(shots[i].id) },
-                    label = shortName(shots[i].name)
-                )
+                val sh = shots[i]
+                val isSel = selected.contains(sh.id)
+                Box {
+                    ShotThumb(
+                        sh,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .aspectRatio(thumbAspect(cols))
+                            .combinedClickable(
+                                onClick = {
+                                    if (selected.isNotEmpty()) { if (isSel) selected.remove(sh.id) else selected.add(sh.id) }
+                                    else onOpenShot(sh.id)
+                                },
+                                onLongClick = { if (isSel) selected.remove(sh.id) else selected.add(sh.id) }
+                            ),
+                        label = shortName(sh.name)
+                    )
+                    if (isSel) SelectedOverlay(Modifier.matchParentSize())
+                }
             }
         }
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(R.string.confirm_delete_title)) },
+            text = { Text(stringResource(R.string.confirm_delete_body, fmtNum(selected.size))) },
+            confirmButton = {
+                TextButton(onClick = {
+                    val list = shots.filter { selected.contains(it.id) }
+                    selected.clear(); confirmDelete = false
+                    onTrash(list)
+                }) { Text(stringResource(R.string.delete)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) } }
+        )
     }
 }

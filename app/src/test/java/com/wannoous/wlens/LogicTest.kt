@@ -84,4 +84,16 @@ class LogicTest {
         // content running to the bottom edge: not a bar
         assertFalse(com.wannoous.wlens.categorize.ScreenBars.navLooksLikeBar(content, w, h, 30))
     }
+
+    @Test fun layoutCyclesOneToFour() {
+        assertEquals(2, com.wannoous.wlens.ui.nextCols(1))
+        assertEquals(3, com.wannoous.wlens.ui.nextCols(2))
+        assertEquals(4, com.wannoous.wlens.ui.nextCols(3))
+        assertEquals(1, com.wannoous.wlens.ui.nextCols(4))
+        assertEquals(1, com.wannoous.wlens.ui.nextCols(0))
+    }
+    @Test fun folderLabelIsLastSegment() {
+        assertEquals("Screenshots", com.wannoous.wlens.ui.folderLabel("DCIM/Screenshots/"))
+        assertEquals("Download", com.wannoous.wlens.ui.folderLabel("Download/"))
+    }
 }

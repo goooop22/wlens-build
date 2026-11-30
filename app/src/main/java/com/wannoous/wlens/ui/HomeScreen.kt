@@ -36,6 +36,7 @@ fun HomeScreen(
     onOpenShot: (Long) -> Unit,
     onGoSearch: () -> Unit,
     onTrash: (List<Shot>) -> Unit,
+    onShare: (List<Shot>) -> Unit,
     onRequestUnlock: (String, () -> Unit) -> Unit
 ) {
     val shots by vm.visibleShots.collectAsState()
@@ -48,6 +49,7 @@ fun HomeScreen(
     val prefsNow by vm.prefs.collectAsState()
     val pending by vm.pendingCount.collectAsState()
     val total by vm.totalCount.collectAsState()
+    val cols = prefsNow.layouts["home"] ?: 3
     var filter by remember { mutableStateOf("all") }
     val selected = remember { mutableStateListOf<Long>() }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -76,25 +78,13 @@ fun HomeScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (selected.isNotEmpty()) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)
-            ) {
-                Text(
-                    "${selected.size}",
-                    fontSize = 24.sp,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.weight(1f)
-                )
-                TextButton(onClick = {
-                    selected.clear()
-                    selected.addAll(filtered.map { it.id })
-                }) { Text(stringResource(R.string.select_all)) }
-                TextButton(onClick = { selected.clear() }) { Text(stringResource(R.string.cancel)) }
-                Button(onClick = { confirmDelete = true }) {
-                    Text(stringResource(R.string.delete_selected, fmtNum(selected.size)))
-                }
-            }
+            SelectionBar(
+                count = selected.size,
+                onSelectAll = { selected.clear(); selected.addAll(filtered.map { it.id }) },
+                onCancel = { selected.clear() },
+                onShare = { onShare(filtered.filter { selected.contains(it.id) }) },
+                onDelete = { confirmDelete = true }
+            )
         } else if (filter == Sec.FAV) {
             BigTitle(stringResource(R.string.fav_title), stringResource(R.string.home_count, fmtNum(filtered.size)))
         } else {
@@ -105,10 +95,11 @@ fun HomeScreen(
         }
 
         // search bar (tap to go to search tab)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(end = 8.dp)) {
         if (filter != Sec.FAV) Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .fillMaxWidth()
+                .weight(1f)
                 .padding(horizontal = 16.dp, vertical = 4.dp)
                 .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(28.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -122,6 +113,8 @@ fun HomeScreen(
                 modifier = Modifier.weight(1f)
             )
             Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary)
+        } else Spacer(Modifier.weight(1f))
+        LayoutButton(cols) { vm.cycleLayout("home", cols) }
         }
 
         // section chips: All, favorites, apps, categories (in the user's order; only non-empty)
@@ -162,7 +155,7 @@ fun HomeScreen(
             }
         } else {
             LazyVerticalGrid(
-                columns = GridCells.Fixed(3),
+                columns = GridCells.Fixed(cols),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -171,7 +164,7 @@ fun HomeScreen(
                 items(
                     count = rows.size,
                     key = { i -> when (val r = rows[i]) { is Row.Header -> "h_" + r.label; is Row.Item -> r.shot.id } },
-                    span = { i -> if (rows[i] is Row.Header) GridItemSpan(3) else GridItemSpan(1) },
+                    span = { i -> if (rows[i] is Row.Header) GridItemSpan(cols) else GridItemSpan(1) },
                     contentType = { i -> if (rows[i] is Row.Header) "h" else "s" }
                 ) { i ->
                     when (val r = rows[i]) {
@@ -188,7 +181,7 @@ fun HomeScreen(
                                     r.shot,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .aspectRatio(0.52f)
+                                        .aspectRatio(thumbAspect(cols))
                                         .combinedClickable(
                                             onClick = {
                                                 if (selected.isNotEmpty()) {
@@ -201,14 +194,7 @@ fun HomeScreen(
                                         ),
                                     label = shortName(r.shot.name)
                                 )
-                                if (isSel) {
-                                    Box(
-                                        modifier = Modifier
-                                            .matchParentSize()
-                                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
-                                            .border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(18.dp))
-                                    )
-                                }
+                                if (isSel) SelectedOverlay(Modifier.matchParentSize())
                             }
                         }
                     }
