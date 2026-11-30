@@ -24,7 +24,6 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.positionChange
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.ui.draw.clip
@@ -454,10 +453,10 @@ private fun FullViewer(
                                     val ns = (scale * event.calculateZoom()).coerceIn(1f, 6f)
                                     scale = ns
                                     offset = if (ns > 1f) offset + event.calculatePan() else Offset.Zero
-                                    event.changes.forEach { if (it.positionChanged()) it.consume() }
+                                    event.changes.forEach { if (it.position != it.previousPosition) it.consume() }
                                 } else if (pressed == 1 && !pinching) {
                                     val ch = event.changes.first()
-                                    val d = ch.positionChange()
+                                    val d = ch.position - ch.previousPosition
                                     if (scale > 1f) {
                                         offset += d
                                         ch.consume()
