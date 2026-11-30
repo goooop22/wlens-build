@@ -383,8 +383,8 @@ class MainActivity : AppCompatActivity() {
             pendingNav?.let { d ->
                 pendingNav = null
                 when (d.getQueryParameter("to")) {
-                    "groups" -> tab = Tab.GROUPS
-                    "settings" -> tab = Tab.SETTINGS
+                    "groups" -> { overlay = Overlay.None; tab = Tab.GROUPS }
+                    "settings" -> { overlay = Overlay.None; tab = Tab.SETTINGS }
                     "reorder" -> { tab = Tab.GROUPS; overlay = Overlay.Reorder }
                     "dups" -> { tab = Tab.GROUPS; overlay = Overlay.Dups }
                     "section" -> { tab = Tab.GROUPS; openSection(d.getQueryParameter("key") ?: "chats") }
