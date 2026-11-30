@@ -265,4 +265,8 @@
     <string name="all_files_off">Off. Android asks "Allow W Lens to delete this photo?" on every delete. Tap to open the system page and grant W Lens "All files access" once; deletes then go straight through after your in-app confirm. The grant is broad - it covers all files, not only screenshots - and you can revoke it anytime from the same page.</string>
     <string name="all_files_on">On: deletes go straight through after your in-app confirm, no system prompt. Tap to open the system page if you want to turn it off.</string>
     <string name="delete_some_failed">Some files could not be deleted</string>
+    <string name="lock_none_yet">No locked sections yet</string>
+    <string name="lock_add_sub">Pick a section to lock</string>
+    <string name="lock_pick_hint">Search sections\u2026</string>
+    <string name="lock_all_locked">All sections are locked</string>
 </resources>

@@ -465,8 +465,19 @@ adb shell locksettings set-pin 1234 >> shots/snaplog.txt 2>&1
 go settings
 settap "Lock specific sections"
 dump lock1; snap s-33-lock-master
-settap "Receipts"
+grep -q 'text="Receipts"' shots/ui-lock1.xml && check "LOCK_FLAT_LIST_STILL_THERE_FAIL" || check "LOCK_FLAT_LIST_GONE_OK"
+grep -q 'text="Add"' shots/ui-lock1.xml && check "LOCK_ADD_ROW_SHOWN"
+grep -q "No locked sections yet" shots/ui-lock1.xml && check "LOCK_EMPTY_HINT_SHOWN"
+settap "Add"
+dump lockpick; snap s-33b-lock-picker
+grep -q "Search sections" shots/ui-lockpick.xml && check "LOCK_PICKER_SEARCH_SHOWN"
+grep -q 'text="Receipts"' shots/ui-lockpick.xml && check "LOCK_PICKER_LISTS_SECTIONS"
+settap "Receipts"; sleep 1
+dump lockpick2
+grep -q 'text="Receipts"' shots/ui-lockpick2.xml && check "LOCK_PICKER_ROW_STAYS_FAIL" || check "LOCK_PICKER_ADD_WORKS"
+adb shell input keyevent 4; sleep 2
 dump lock2; snap s-34-lock-receipts
+grep -q 'text="Receipts"' shots/ui-lock2.xml && check "LOCK_CHIP_SHOWN_OK"
 pulldb x; adb shell run-as $PKG cat files/datastore/wlens_settings.preferences_pb 2>/dev/null | grep -a -o "sec_locked[^a-z]*[a-z,]*" | head -2 >> shots/checks.txt
 adb shell run-as $PKG cat files/datastore/wlens_settings.preferences_pb 2>/dev/null | grep -aq "receipts" && check "LOCK_PREF_PERSISTED"
 go groups
