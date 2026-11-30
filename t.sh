@@ -313,7 +313,7 @@ python3 dbtool.py dump shots/now shots/now.json >> shots/snaplog.txt 2>&1
 python3 - >> shots/checks.txt 2>&1 <<'PY'
 import json,re
 a=json.load(open('shots/now.json'))
-exp={'Screenshot_app_wa.png':'whatsapp','Screenshot_app_tg.png':'telegram','Screenshot_app_ms.png':'messenger','Screenshot_app_fl.png':'fblite','Screenshot_app_other.png':'chats'}
+exp={'Screenshot_app_wa.png':'whatsapp','Screenshot_app_tg.png':'telegram','Screenshot_app_ms.png':'messenger','Screenshot_app_fl.png':'fblite','Screenshot_app_other.png':'chats','Screenshot_app_ms_kbd.png':'messenger'}
 for k,v in exp.items():
     got=a.get(k,{}).get('category')
     print(f"CHAT_APP {k} expected={v} got={got} {'OK' if got==v else 'FAIL'}")
@@ -338,6 +338,7 @@ for n in ('01025879077','+201112345678','0122'):
     print("OCR_PHONES_HAS", n, has('Screenshot_phones.png', n))
 print("PHASH_FILLED", sum(1 for v in a.values() if len(v.get('phash') or '')==64), "of", len(a))
 PY
+grep -q "CHAT_APP Screenshot_app_ms_kbd.png expected=messenger got=messenger OK" shots/checks.txt && check "CHAT_KBD_MESSENGER_OK"
 
 # --- groups: per-app sections + categories ---
 go groups
@@ -610,7 +611,7 @@ grep -q "الإعدادات" shots/ui-dark-set.xml && check "DARK_AR_SETTINGS_OK
 tapany "الرئيسية" >/dev/null 2>&1; sleep 3
 dump dark-home; snap s-81-dark-ar-home
 grep -q "لقطاتي" shots/ui-dark-home.xml && check "DARK_AR_HOME_OK"
-tapany "البحث" >/dev/null 2>&1; sleep 3
+tapany "ابحث" >/dev/null 2>&1; sleep 3
 dump dark-search; snap s-82-dark-ar-search
 grep -q "ابحث" shots/ui-dark-search.xml && check "DARK_AR_SEARCH_OK"
 tapany "المجموعات" >/dev/null 2>&1; sleep 3

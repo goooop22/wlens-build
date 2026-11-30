@@ -153,12 +153,14 @@ object Indexer {
         if (sp.getString("engineVer", "") != OCR_ENGINE_VER) {
             val n = dao.resetOcrAll()
             Log.i("WLensOCR", "engine $OCR_ENGINE_VER: queued full re-OCR of $n shots")
-            sp.edit().putString("engineVer", OCR_ENGINE_VER).putString("chatFix", "2").apply()
-        } else if (sp.getString("chatFix", "") != "2") {
-            // v1.2.1: chat sections were over-matched by app names in text; re-check only the shots filed as chats
+            sp.edit().putString("engineVer", OCR_ENGINE_VER).putString("chatFix", "3").apply()
+        } else if (sp.getString("chatFix", "") != "3") {
+            // v1.2.1: chat sections were over-matched by app names in text; re-check only the shots filed as chats.
+            // v1.3 (fix 3): keyboard-open chat screens put the composer mid-screen and were filed as generic
+            // chats; re-check chat-filed shots so the fixed detector refiles them (e.g. Messenger).
             val n = dao.resetChatShots()
             Log.i("WLensOCR", "chatFix: queued re-check of $n chat-filed shots")
-            sp.edit().putString("chatFix", "2").apply()
+            sp.edit().putString("chatFix", "3").apply()
         }
 
         // seed default collections
@@ -263,7 +265,7 @@ object Indexer {
                 fun sysDim(n: String): Int { val id = rs.getIdentifier(n, "dimen", "android"); return if (id > 0) rs.getDimensionPixelSize(id) else 0 }
                 val res = PaddleOcr.ocr(bmp, sysDim("status_bar_height"), sysDim("navigation_bar_height"), rs.displayMetrics.widthPixels)
                 text = res.text.trim()
-                chatApp = ChatUi.detect(res.lines.map { it.text to it.yFrac }, res.top, res.bottom)
+                chatApp = ChatUi.detect(res.lines.map { it.text to it.yFrac }, res.top, res.bottom, res.kbOpen)
                 if (chatApp != null) Log.i("WLensOCR", "chat UI $chatApp detected in ${shot.name}")
                 Log.i("WLensOCR", "paddle ${shot.name}: ${text.length} chars: ${text.take(120)}")
             }

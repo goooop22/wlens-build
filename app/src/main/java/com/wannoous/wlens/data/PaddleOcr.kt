@@ -67,7 +67,7 @@ object PaddleOcr {
     }
 
     class Line(val text: String, val yFrac: Float)
-    class Result(val text: String, val lines: List<Line>, val top: ChatUi.Bar? = null, val bottom: ChatUi.Bar? = null)
+    class Result(val text: String, val lines: List<Line>, val top: ChatUi.Bar? = null, val bottom: ChatUi.Bar? = null, val kbOpen: Boolean = false)
 
     /** Full OCR of one bitmap: lines top-to-bottom, plus each line's vertical position (0 top .. 1 bottom). */
     fun ocr(bmp: Bitmap, devStatusPx: Int = 0, devNavPx: Int = 0, devWidthPx: Int = 0): Result {
@@ -85,9 +85,11 @@ object PaddleOcr {
             val navPx = (devNavPx * (w0.toFloat() / devWidthPx)).toInt()
             if (com.wannoous.wlens.categorize.ScreenBars.navLooksLikeBar(all, w0, h0, navPx)) botPx = navPx
         }
+        val keptY = ArrayList<Float>()
         for (box in detect(d, all, w0, h0)) {
             val ycPx = (box[1] + box[3] + box[5] + box[7]) / 4f
             if (ycPx < topPx || (botPx > 0 && ycPx > h0 - botPx)) continue
+            keptY.add(ycPx / h0)
             val crop = cropQuad(all, w0, h0, box) ?: continue
             val t = recognizeLine(r, crop.first, crop.second, crop.third).trim()
             if (t.isNotEmpty()) {
@@ -95,7 +97,12 @@ object PaddleOcr {
                 lines.add(Line(t, yc))
             }
         }
-        return Result(lines.joinToString("\n") { it.text }, lines, ChatUi.bar(all, w0, h0, 0.04f, 0.11f), ChatUi.bar(all, w0, h0, 0.86f, 0.95f))
+        // A composer-shaped line riding mid-screen with a dense field of detector boxes below it means
+        // the on-screen keyboard is open: keys recognize poorly (tiny, low-contrast) but still detect,
+        // so the raw box count is a steadier keyboard signal than the recognized text of the keys.
+        val compY = ChatUi.midComposerY(lines.map { it.text to it.yFrac })
+        val kbOpen = compY != null && keptY.count { it > compY + 0.03f } >= 10
+        return Result(lines.joinToString("\n") { it.text }, lines, ChatUi.bar(all, w0, h0, 0.04f, 0.11f), ChatUi.bar(all, w0, h0, 0.86f, 0.95f), kbOpen)
     }
 
     /** ONNX Runtime JNI requires DIRECT buffers; FloatBuffer.wrap(array) aborts the process. */

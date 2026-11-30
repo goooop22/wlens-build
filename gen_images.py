@@ -266,6 +266,51 @@ appchat("Screenshot_app_ms.png", "رسالة", (80, 60, 240), (80, 60, 240), (0,
 appchat("Screenshot_app_fl.png", "رسالة", GREY, (24, 119, 242), (36, 37, 40), (36, 37, 40), (235, 235, 240), B1)
 appchat("Screenshot_app_other.png", "اكتب رسالة", GREY, GREY, (18, 18, 22), (30, 30, 36), (230, 230, 235), B1)
 
+def appchat_kbd(name, composer, top_icon, bg, bar, txt, bubbles):
+    """Chat app with the Arabic keyboard OPEN: the composer rides up mid-screen (above the bottom
+    band) and a dense key field sits below it. Regression for the keyboard-open composer path."""
+    im = Image.new("RGB", (W, H), bg)
+    d = ImageDraw.Draw(im)
+    d.text((60, 30), "11:01", font=F(EN_FONT, 32), fill=txt)
+    d.rectangle([0, 80, W, 260], fill=bar)
+    d.text((W-60, 120), ar("أحمد جلال"), font=F(AR_FONT, 52), fill=txt, anchor="ra")
+    d.text((W-60, 185), ar("نشط الآن"), font=F(AR_FONT, 34), fill=(150, 155, 165), anchor="ra")
+    for cx in (80, 200, 320):
+        d.ellipse([cx-34, 130-34, cx+34, 130+34], fill=top_icon)
+    y = 340
+    for i, t in enumerate(bubbles):
+        out = i % 2 == 1
+        tw = d.textbbox((0, 0), ar(t), font=F(AR_FONT, 44))
+        bw = tw[2] - tw[0] + 60
+        x1 = W - 40 if out else 40 + bw
+        d.rounded_rectangle([x1-bw, y, x1, y+110], radius=30, fill=(50, 90, 140) if out else (45, 48, 56))
+        d.text((x1-30, y+25), ar(t), font=F(AR_FONT, 44), fill=(240, 240, 245), anchor="ra")
+        y += 150
+    # composer riding above the keyboard at mid-screen
+    d.rounded_rectangle([140, 1050, 940, 1170], radius=60, fill=(42, 46, 54))
+    d.text((900, 1095), ar(composer), font=F(AR_FONT, 46), fill=(170, 175, 185), anchor="rm")
+    for cx in (80, 1010):
+        d.ellipse([cx-38, 1110-38, cx+38, 1110+38], fill=top_icon)
+    # keyboard slab: rows of small keys from just under the composer to the bottom
+    d.rectangle([0, 1230, W, H], fill=(16, 16, 20))
+    rows = [["ض","ص","ث","ق","ف","غ","ع","ه","خ","ح"],
+            ["ش","س","ي","ب","ل","ا","ت","ن","م","ك"],
+            ["ئ","ء","ؤ","ر","لا","ة","و","ز","ظ","ذ"],
+            ["?123","،","مسافة","⌫","↵"]]
+    ky = 1270
+    for row in rows:
+        kw = W // len(row)
+        for k, key in enumerate(row):
+            cx = k * kw + kw // 2
+            d.rounded_rectangle([cx-kw//2+8, ky, cx+kw//2-8, ky+120], radius=16, fill=(42, 46, 54))
+            d.text((cx, ky+34), ar(key), font=F(AR_FONT, 44), fill=txt, anchor="ma")
+        ky += 180
+    im.save(f"v/{name}"); print("made", name)
+
+# Messenger dark, Arabic keyboard open (real-phone miss: filed as generic Chats because the
+# composer leaves the bottom band when the keyboard is up)
+appchat_kbd("Screenshot_app_ms_kbd.png", "رسالة", (80, 60, 240), (0, 0, 0), (0, 0, 0), (235, 235, 240), B1)
+
 # ---- v1.2: phone numbers (valid Egyptian mobiles and decoys) ----
 simple("Screenshot_phones.png", [
     ("أرقام التواصل", True, 56),

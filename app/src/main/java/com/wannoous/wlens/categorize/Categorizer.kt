@@ -145,8 +145,20 @@ object ChatUi {
     /** Accent colour of a bar: share of strongly saturated pixels and their median hue (degrees). */
     class Bar(val sat: Float, val hue: Float)
 
-    /** Returns the app key ("whatsapp", "telegram", "messenger", "fblite") or null when not a chat screen. */
-    fun detect(lines: List<Pair<String, Float>>, top: Bar? = null, bottom: Bar? = null): String? {
+    /** yFrac of a composer-shaped line riding mid-screen (keyboard open), or null. */
+    fun midComposerY(lines: List<Pair<String, Float>>): Float? {
+        for ((raw, y) in lines) {
+            if (y !in 0.30f..0.80f) continue
+            val t = norm(raw)
+            if (t.isNotEmpty() && t.length <= 24 && t in composer) return y
+        }
+        return null
+    }
+
+    /** Returns the app key ("whatsapp", "telegram", "messenger", "fblite") or null when not a chat screen.
+     *  [kbOpen] tells it the keyboard is up (a dense key field under a mid-screen composer, verified by
+     *  the caller from raw detector boxes), so a composer line above the bottom band still counts. */
+    fun detect(lines: List<Pair<String, Float>>, top: Bar? = null, bottom: Bar? = null, kbOpen: Boolean = false): String? {
         var c: String? = null
         var cIdx = -1
         for ((i, p) in lines.withIndex()) {
@@ -161,6 +173,16 @@ object ChatUi {
             // a real composer bar sits alone at the bottom; a toolbar or a file list has many labels there
             val crowd = lines.withIndex().count { (i, p) -> i != cIdx && p.second >= 0.80f && norm(p.first).length > 1 }
             if (crowd > 4) c = null
+        }
+        if (c == null && kbOpen) {
+            // keyboard open: the composer rides up mid-screen above the keys instead of the bottom bar
+            for ((raw, y) in lines) {
+                if (y !in 0.30f..0.80f) continue
+                val t = norm(raw)
+                if (t.isEmpty() || t.length > 24 || t !in composer) continue
+                c = t
+                break
+            }
         }
         if (c == null) {
             // no composer: accept only a chat header status line ("online", "last seen ..."), alone in the top band
