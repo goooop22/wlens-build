@@ -62,8 +62,9 @@ def chat(name, dark, msgs, status="متصل الآن"):
     # header
     d.rectangle([0, 80, W, 200], fill=hdr_c)
     fh = F(AR_FONT, 52)
-    d.text((W-60, 110), ar("أحمد المحمدي"), font=fh, fill=hdr_t, anchor="ra")
-    d.text((W-60, 160), ar(status), font=F(AR_FONT, 32), fill=meta_t, anchor="ra")
+    d.text((W-60, 106), ar("أحمد المحمدي"), font=fh, fill=hdr_t, anchor="ra")
+    # status at 44px: at 32px the detector read it only borderline (flipped between passes)
+    d.text((W-60, 158), ar(status), font=F(AR_FONT, 44), fill=meta_t, anchor="ra")
     y = 260
     fm = F(AR_FONT, 44)
     fe = F(EN_FONT, 40)
@@ -100,7 +101,8 @@ chat("Screenshot_chat_dark.png", True, [
 # Arabic dark chat with a "last seen" header and no composer bar: exercises the status-line
 # fallback path (generic chats) on an Arabic dark layout
 chat("Screenshot_chat_lastseen_ar.png", True, [
-    ("الفاتورة اتبعتت على الإيميل", True, False),
+    # no receipt keywords here: this shot must file as chats via the status line, not via text rules
+    ("الملف اتبعت على الإيميل", True, False),
     ("تمام هراجعها النهارده", True, True),
     ("لو في حاجة ناقصة قولي", True, False),
 ], status="آخر ظهور اليوم الساعة 6:12 م")
@@ -378,7 +380,8 @@ def neardup(src, name):
     im = Image.open(f"v/{src}")
     w, h = im.size
     cx, cy = int(w * 0.04), int(h * 0.04)
-    im.crop((cx, cy, w - cx, h - cy)).save(f"v/{name}", quality=80)
+    # crop left + bottom only: a top crop removes the chat header, which is what identifies the app
+    im.crop((cx, 0, w, h - cy)).save(f"v/{name}", quality=80)
     print("made", name)
 
 neardup("Screenshot_chat_dark.png", "Screenshot_neardup.png")

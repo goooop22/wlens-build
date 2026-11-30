@@ -273,6 +273,8 @@ grep -q "My Shots\|لقطاتي" shots/ui-postdel.xml || { adb shell am start -n
 pulldb deldb; python3 dbtool.py q shots/deldb "SELECT COUNT(*) FROM screenshots WHERE name='Screenshot_small.png'" >> shots/checks.txt 2>&1
 python3 dbtool.py q shots/deldb "SELECT COUNT(*) FROM screenshots WHERE name='Screenshot_small.png'" | grep -q "(0,)" && check "DELETE_PERMANENT_GONE"
 adb shell ls /sdcard/Pictures/Screenshots/Screenshot_small.png >/dev/null 2>&1 || check "FILE_PERMANENTLY_DELETED"
+# the permanent delete removed a row: keep the poll target in sync (was counted before the delete)
+N=$((N-1))
 # Settings must have no Trash row anymore
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
 dump setnotrash; snap s-14-settings-notrash

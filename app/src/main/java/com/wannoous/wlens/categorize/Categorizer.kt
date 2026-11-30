@@ -126,10 +126,14 @@ object ChatUi {
             if (t.isEmpty() || t.length > 24) continue
             if (t in composer) return "chats"
         }
-        for (raw in text.split('\n')) {
-            val t = norm(raw)
-            if (t.length > 40) continue
-            if (statusExact.any { t == it } || statusPrefix.any { t.contains(it) }) return "chats"
+        val ls = text.split('\n').map { norm(it) }.filter { it.length <= 40 }
+        for (i in ls.indices) {
+            val t = ls[i]
+            if (statusExact.any { t == it } || statusPrefix.any { t.contains(it) || t.replace(" ", "").contains(it.replace(" ", "")) }) return "chats"
+            if (i + 1 < ls.size) {
+                val j = ls[i] + " " + ls[i + 1]
+                if (j.length <= 40 && statusPrefix.any { j.contains(it) || j.replace(" ", "").contains(it.replace(" ", "")) }) return "chats"
+            }
         }
         return null
     }
@@ -185,12 +189,18 @@ object ChatUi {
             }
         }
         if (c == null) {
-            // no composer: accept only a chat header status line ("online", "last seen ..."), alone in the top band
-            for ((raw, y) in lines) {
-                if (y > 0.22f) continue
-                val t = norm(raw)
-                if (t.length > 40) continue
-                if (statusExact.any { t == it } || statusPrefix.any { t.contains(it) }) return "chats"
+            // no composer: accept only a chat header status line ("online", "last seen ..."), alone in the top
+            // band. OCR sometimes drops the space inside the phrase or splits it into two boxes, so compare
+            // space-insensitively and try adjacent line pairs too.
+            val head = lines.filter { it.second <= 0.22f }.sortedBy { it.second }
+                .map { norm(it.first) }.filter { it.length <= 40 }
+            for (i in head.indices) {
+                val t = head[i]
+                if (statusExact.any { t == it } || statusPrefix.any { t.contains(it) || t.replace(" ", "").contains(it.replace(" ", "")) }) return "chats"
+                if (i + 1 < head.size) {
+                    val j = head[i] + " " + head[i + 1]
+                    if (j.length <= 40 && statusPrefix.any { j.contains(it) || j.replace(" ", "").contains(it.replace(" ", "")) }) return "chats"
+                }
             }
             return null
         }
