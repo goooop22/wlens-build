@@ -1,6 +1,9 @@
 package com.wannoous.wlens.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -134,6 +137,7 @@ fun ToggleRow(title: String, subtitle: String?, checked: Boolean, onChange: (Boo
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -155,6 +159,7 @@ fun ClickRow(title: String, subtitle: String?, action: String?, onClick: () -> U
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
             .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
+            .clickable(onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 14.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {

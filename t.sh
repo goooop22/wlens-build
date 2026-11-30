@@ -35,12 +35,12 @@ tapany "No thanks" "NO THANKS" "Not now" "Skip" >/dev/null 2>&1; sleep 2
 adb shell am start -a android.intent.action.VIEW -d "http://localhost:8901/arabic_wiki.html" >/dev/null 2>&1
 sleep 14
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-webwiki.xml >/dev/null 2>&1
-grep -qP '[؀-ۿ]{4}' shots/ui-webwiki.xml && echo "WEB_WIKI_PAGE_OK" >> shots/checks.txt || echo "WEB_WIKI_PAGE_FAILED" >> shots/checks.txt
+grep -qP '[؀-ۿ]{4}' shots/ui-webwiki.xml && echo "WEB_WIKI_PAGE_OK" >> shots/webchecks.txt || echo "WEB_WIKI_PAGE_FAILED" >> shots/webchecks.txt
 adb shell screencap -p /sdcard/Pictures/Screenshots/Screenshot_web_wiki.png
 adb shell am start -a android.intent.action.VIEW -d "http://localhost:8901/arabic_news.html" >/dev/null 2>&1
 sleep 14
 adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-webnews.xml >/dev/null 2>&1
-grep -qP '[؀-ۿ]{4}' shots/ui-webnews.xml && echo "WEB_NEWS_PAGE_OK" >> shots/checks.txt || echo "WEB_NEWS_PAGE_FAILED" >> shots/checks.txt
+grep -qP '[؀-ۿ]{4}' shots/ui-webnews.xml && echo "WEB_NEWS_PAGE_OK" >> shots/webchecks.txt || echo "WEB_NEWS_PAGE_FAILED" >> shots/webchecks.txt
 adb shell screencap -p /sdcard/Pictures/Screenshots/Screenshot_web_bbc.png
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
 
@@ -50,6 +50,7 @@ done
 sleep 8
 N=$(adb shell ls /sdcard/Pictures/Screenshots/ | wc -l | tr -d ' \r')
 echo "IMAGES_ON_DEVICE=$N" > shots/checks.txt
+cat shots/webchecks.txt >> shots/checks.txt 2>/dev/null || true
 adb shell content query --uri content://media/external/images/media --projection _id:_display_name > shots/ids.txt 2>&1
 
 # --- launch app, wait for full indexing ---
@@ -111,7 +112,11 @@ if grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextVi
 if grep -q "No matching results" shots/ui-search-ar.xml; then check "AR_SEARCH_ZERO_RESULTS"; else check "AR_SEARCH_HAS_RESULTS"; fi
 
 # --- open receipt detail: Arabic extraction evidence ---
-adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 4
+for i in 1 2 3; do
+  dump predetail
+  grep -q "My Shots\|لقطاتي" shots/ui-predetail.xml && break
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
+done
 tapany "receipt" >/dev/null 2>&1; sleep 4
 dump detail; snap s-04-detail
 grep -o "Account number\|4520\|Reference" shots/ui-detail.xml | sort -u >> shots/checks.txt 2>&1
@@ -163,13 +168,17 @@ tapany "اللغة" >/dev/null 2>&1; sleep 2
 tapany "English" >/dev/null 2>&1; sleep 3
 
 # --- trash flow: delete receipt from detail, restore from trash ---
-adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 4
+for i in 1 2 3; do
+  dump pretrash
+  grep -q "My Shots\|لقطاتي" shots/ui-pretrash.xml && break
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
+done
 tapany "receipt" >/dev/null 2>&1; sleep 3
 tapany "Delete" "حذف" >/dev/null 2>&1; sleep 2
-tapany "Move to trash" "نقل إلى سلة" "Delete" "حذف" >/dev/null 2>&1; sleep 3
+tapany "Move to trash" "نقل إلى سلة المحذوفات" "Delete" "حذف" >/dev/null 2>&1; sleep 3
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
 for i in 1 2 3; do adb shell input swipe 540 1600 540 600 >/dev/null 2>&1; sleep 1; done
-tapany "Trash" "سلة المهملات" >/dev/null 2>&1; sleep 3
+tapany "Trash" "سلة المحذوفات" >/dev/null 2>&1; sleep 3
 dump trash; snap s-14-trash
 grep -q "receipt" shots/ui-trash.xml && check "TRASH_HAS_ITEM"
 tapany "Restore" "استعادة" >/dev/null 2>&1 && check "RESTORE_TAPPED"; sleep 2
@@ -178,7 +187,7 @@ adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 # --- app lock: enable, relaunch, verify lock screen, then clear ---
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
 for i in 1 2; do adb shell input swipe 540 1600 540 700 >/dev/null 2>&1; sleep 1; done
-tapany "App lock" "قفل التطبيق" >/dev/null 2>&1; sleep 2
+tapany "Lock app with fingerprint" "قفل التطبيق ببصمة الإصبع" >/dev/null 2>&1; sleep 2
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 5
 dump lock; snap s-15-applock
