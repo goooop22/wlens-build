@@ -49,7 +49,7 @@ jobs:
           ram-size: 3072M
           cores: 3
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash t_fast.sh
+          script: bash t.sh
       - name: out
         if: always()
         run: |
