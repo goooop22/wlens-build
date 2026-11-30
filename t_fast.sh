@@ -115,7 +115,7 @@ tapany "Favorite" >/dev/null 2>&1; sleep 2
 snap s-22-detail-starred
 pulldb st; python3 dbtool.py q shots/st "SELECT name,starred FROM screenshots WHERE starred=1" >> shots/checks.txt 2>&1
 python3 dbtool.py q shots/st "SELECT COUNT(*) FROM screenshots WHERE starred=1" | grep -q "(1,)" && check "STAR_PERSISTED"
-tapany "Copy text" >/dev/null 2>&1; sleep 1; snap s-23-copied
+adb shell input swipe 270 1000 270 300 300; sleep 1; snap s-22b-detail-scrolled; tapany "Copy text" >/dev/null 2>&1 && check "COPY_TAPPED"; sleep 1; snap s-23-copied
 tapany "Share text" >/dev/null 2>&1; sleep 3
 dump sharetext; snap s-24-share-text
 grep -qiE "intentresolver|chooser|ShareSheet|android:id/resolver" shots/ui-sharetext.xml && check "SHARE_TEXT_CHOOSER_OK"
@@ -216,15 +216,15 @@ adb shell locksettings clear --old 1234 >> shots/snaplog.txt 2>&1
 adb shell settings put global animator_duration_scale 1
 adb shell settings put global transition_animation_scale 1
 adb shell am force-stop $PKG; sleep 1
-adb shell "screenrecord --time-limit 4 --size 540x1200 /sdcard/sp.mp4" >/dev/null 2>&1 &
+adb shell "screenrecord --time-limit 9 --size 540x1200 /sdcard/sp.mp4" >/dev/null 2>&1 &
 sleep 1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1
 wait
 adb pull /sdcard/sp.mp4 shots/splash.mp4 >/dev/null 2>&1
-for t in 0.2 0.45 0.7 0.95 1.2 1.45 1.8 2.3; do
+for t in 1.5 2.0 2.5 3.0 3.5 4.0 5.0 6.0; do
   ffmpeg -loglevel error -y -ss $t -i shots/splash.mp4 -frames:v 1 -vf scale=360:-1 shots/sp-$t.png </dev/null 2>>shots/snaplog.txt
 done
-ffmpeg -loglevel error -y -i shots/sp-0.2.png -i shots/sp-0.45.png -i shots/sp-0.7.png -i shots/sp-0.95.png -i shots/sp-1.2.png -i shots/sp-1.45.png -i shots/sp-1.8.png -i shots/sp-2.3.png -filter_complex "hstack=inputs=8" shots/s-50-splash-strip.png </dev/null 2>>shots/snaplog.txt
+ffmpeg -loglevel error -y -i shots/sp-1.5.png -i shots/sp-2.0.png -i shots/sp-2.5.png -i shots/sp-3.0.png -i shots/sp-3.5.png -i shots/sp-4.0.png -i shots/sp-5.0.png -i shots/sp-6.0.png -filter_complex "hstack=inputs=8" shots/s-50-splash-strip.png </dev/null 2>>shots/snaplog.txt
 adb shell settings put global animator_duration_scale 0
 adb shell settings put global transition_animation_scale 0
 
