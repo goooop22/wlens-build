@@ -58,7 +58,7 @@ fun SearchScreen(vm: MainViewModel, onOpenShot: (Long) -> Unit) {
         val prefsScope by vm.prefs.collectAsState()
         val scopeLabel = if (prefsScope.scope == 1) stringResource(R.string.search_scope_all) else stringResource(R.string.search_scope_specific)
         Text(
-            stringResource(R.string.searching_in) + scopeLabel,
+            stringResource(R.string.searching_in) + " " + scopeLabel,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 12.sp,
             maxLines = 1, softWrap = false,

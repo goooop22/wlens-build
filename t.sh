@@ -23,16 +23,24 @@ adb shell mkdir -p /sdcard/Pictures/Screenshots
 for f in v/Screenshot_*.png; do adb push "$f" /sdcard/Pictures/Screenshots/ >/dev/null; done
 
 # --- REAL Arabic screenshots: Chrome rendering local Arabic HTML via adb reverse (real HarfBuzz shaping) ---
-adb shell "echo 'chrome --no-first-run --disable-fre' > /data/local/tmp/chrome-command-line" 2>/dev/null
-adb shell chmod 644 /data/local/tmp/chrome-command-line 2>/dev/null
 (cd w && python3 -m http.server 8901 >/dev/null 2>&1 &)
 sleep 2
 adb reverse tcp:8901 tcp:8901
+# pass Chrome first-run once: launch, accept "Use without an account", dismiss sync/notifications
+adb shell am start -n com.android.chrome/com.google.android.apps.chrome.Main >/dev/null 2>&1
+sleep 10
+tapany "Use without an account" "Continue without an account" >/dev/null 2>&1; sleep 5
+tapany "No thanks" "NO THANKS" "Not now" "Skip" >/dev/null 2>&1; sleep 3
+tapany "No thanks" "NO THANKS" "Not now" "Skip" >/dev/null 2>&1; sleep 2
 adb shell am start -a android.intent.action.VIEW -d "http://localhost:8901/arabic_wiki.html" >/dev/null 2>&1
 sleep 14
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-webwiki.xml >/dev/null 2>&1
+grep -qP '[؀-ۿ]{4}' shots/ui-webwiki.xml && echo "WEB_WIKI_PAGE_OK" >> shots/checks.txt || echo "WEB_WIKI_PAGE_FAILED" >> shots/checks.txt
 adb shell screencap -p /sdcard/Pictures/Screenshots/Screenshot_web_wiki.png
 adb shell am start -a android.intent.action.VIEW -d "http://localhost:8901/arabic_news.html" >/dev/null 2>&1
 sleep 14
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-webnews.xml >/dev/null 2>&1
+grep -qP '[؀-ۿ]{4}' shots/ui-webnews.xml && echo "WEB_NEWS_PAGE_OK" >> shots/checks.txt || echo "WEB_NEWS_PAGE_FAILED" >> shots/checks.txt
 adb shell screencap -p /sdcard/Pictures/Screenshots/Screenshot_web_bbc.png
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
 
@@ -133,11 +141,12 @@ adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
 dump settings; snap s-08-settings
 grep -q "Appearance\|المظهر" shots/ui-settings.xml && check "SETTINGS_APPEARANCE_SECTION_OK"
-tapany "Appearance" "المظهر" >/dev/null 2>&1; sleep 2
+tapany "Theme" "السمة" >/dev/null 2>&1; sleep 2
 dump apper; snap s-09-appearance
 grep -q "Dark\|داكن\|Light\|فاتح" shots/ui-apper.xml && check "APPEARANCE_DIALOG_OK"
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
-# language switch to Arabic
+# language switch to Arabic (row is below Appearance; scroll a bit first)
+adb shell input swipe 540 1500 540 900 >/dev/null 2>&1; sleep 1
 tapany "Language" "اللغة" >/dev/null 2>&1; sleep 2
 dump lang; snap s-10-language
 tapany "العربية" >/dev/null 2>&1; sleep 3
@@ -154,15 +163,12 @@ tapany "اللغة" >/dev/null 2>&1; sleep 2
 tapany "English" >/dev/null 2>&1; sleep 3
 
 # --- trash flow: delete receipt from detail, restore from trash ---
-tapany "Search" "البحث" >/dev/null 2>&1; sleep 2
-tapany "Search shot text" "ابحث" >/dev/null 2>&1; sleep 1
-adb shell input keyevent KEYCODE_MOVE_END >/dev/null 2>&1
-for i in $(seq 1 40); do adb shell input keyevent 67 >/dev/null 2>&1; done
-adb shell input text "TRX"; sleep 4
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 4
 tapany "receipt" >/dev/null 2>&1; sleep 3
 tapany "Delete" "حذف" >/dev/null 2>&1; sleep 2
 tapany "Move to trash" "نقل إلى سلة" "Delete" "حذف" >/dev/null 2>&1; sleep 3
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
+for i in 1 2 3; do adb shell input swipe 540 1600 540 600 >/dev/null 2>&1; sleep 1; done
 tapany "Trash" "سلة المهملات" >/dev/null 2>&1; sleep 3
 dump trash; snap s-14-trash
 grep -q "receipt" shots/ui-trash.xml && check "TRASH_HAS_ITEM"
@@ -171,6 +177,7 @@ adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 
 # --- app lock: enable, relaunch, verify lock screen, then clear ---
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
+for i in 1 2; do adb shell input swipe 540 1600 540 700 >/dev/null 2>&1; sleep 1; done
 tapany "App lock" "قفل التطبيق" >/dev/null 2>&1; sleep 2
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 5
