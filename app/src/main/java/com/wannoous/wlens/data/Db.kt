@@ -16,7 +16,7 @@ interface ShotDao {
     @Query("SELECT * FROM screenshots WHERE id = :id")
     suspend fun byId(id: Long): Shot?
 
-    @Query("SELECT id, dateAdded FROM screenshots")
+    @Query("SELECT id, dateAdded, trashed FROM screenshots")
     suspend fun indexState(): List<ShotState>
 
     @Query("SELECT * FROM screenshots WHERE ocrDone = 0 AND trashed = 0 ORDER BY dateAdded DESC LIMIT :limit")
@@ -59,7 +59,7 @@ interface ShotDao {
     fun countFlow(): Flow<Int>
 }
 
-data class ShotState(val id: Long, val dateAdded: Long)
+data class ShotState(val id: Long, val dateAdded: Long, val trashed: Boolean)
 data class CatCount(val category: String?, val c: Int)
 
 @Dao

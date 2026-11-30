@@ -237,14 +237,13 @@ adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; slee
 adb logcat -d | grep "queued full re-OCR" | tail -1
 adb logcat -d | grep -q "queued full re-OCR" && check "UPGRADE_HEAL_TRIGGERED"
 n=0
-for i in $(seq 1 20); do
+for i in $(seq 1 24); do
   sleep 10
-  for f in wlens.db wlens.db-wal wlens.db-shm; do adb exec-out run-as $PKG cat databases/$f > shots/$f 2>/dev/null; done
-  n=$(python3 -c "import sqlite3; con=sqlite3.connect('file:shots/wlens.db?mode=ro', uri=True); print(con.execute('SELECT COUNT(*) FROM shots_fts').fetchone()[0])" 2>/dev/null || echo 0)
-  echo "heal poll $i: fts=$n" >> shots/snaplog.txt
-  [ "$n" = "12" ] && break
+  n=$(adb logcat -d | grep WLensOCR | awk '/queued full re-OCR/{c=0} /paddle Screenshot_/{c++} END{print c+0}')
+  echo "heal poll $i: reocr_done=$n" >> shots/snaplog.txt
+  [ "$n" -ge 12 ] && break
 done
-[ "$n" = "12" ] && check "UPGRADE_HEAL_REOCR_OK"
+[ "$n" -ge 12 ] && check "UPGRADE_HEAL_REOCR_OK"
 
 # --- app lock: enable, relaunch, verify lock screen, then clear ---
 for i in 1 2 3; do

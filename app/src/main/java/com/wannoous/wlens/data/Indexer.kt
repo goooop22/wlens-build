@@ -12,6 +12,7 @@ import com.wannoous.wlens.categorize.Categorizer
 import com.wannoous.wlens.settings.Prefs
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.text.Normalizer
 
@@ -135,7 +136,9 @@ object Indexer {
     }
 
     /** Full incremental pass: reconcile MediaStore with DB, then OCR up to [ocrLimit] new shots. */
-    suspend fun incremental(context: Context, prefs: Prefs, ocrLimit: Int = 40): Int = withContext(Dispatchers.IO) {
+    private val syncLock = kotlinx.coroutines.sync.Mutex()
+
+    suspend fun incremental(context: Context, prefs: Prefs, ocrLimit: Int = 40): Int = withContext(Dispatchers.IO) { syncLock.withLock {
         val db = AppDb.get(context)
         val dao = db.shots()
 
@@ -157,7 +160,10 @@ object Indexer {
         // drop rows that vanished from the store (unless the user trashed them from the app)
         val known = dao.indexState()
         for (st in known) {
-            if (st.id !in foundIds) {
+            if (st.trashed) {
+                // MediaStore hides trashed items; keep the row. If it reappeared, it was restored elsewhere.
+                if (st.id in foundIds) dao.setTrashed(listOf(st.id), false)
+            } else if (st.id !in foundIds) {
                 dao.delete(st.id)
                 AppDb.ftsDelete(db, st.id)
                 db.tags().clearShot(st.id)
@@ -194,7 +200,7 @@ object Indexer {
             }
         }
         newCount
-    }
+    } }
 
     /** Bump when the OCR engine or its models change; forces a one-time re-OCR of the whole library. */
     private const val OCR_ENGINE_VER = "paddle1"
