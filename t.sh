@@ -184,6 +184,19 @@ settap "لغة التطبيق"
 tapany "English" >/dev/null 2>&1; sleep 3
 
 # --- trash flow: delete receipt from detail (immediate, no dialog), restore from trash ---
+# MediaStore trash/untrash raises a SYSTEM dialog (android.providers.media.module) that must
+# be accepted with Allow, and whose window steals uiautomator dumps (false greps via content-desc).
+# allowdlg accepts it whenever present; app-state greps are package-guarded to the app window only.
+allowdlg() {
+  for i in 1 2 3 4 5; do
+    adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-dlg.xml >/dev/null 2>&1
+    if grep -q "providers.media.module" shots/ui-dlg.xml 2>/dev/null; then
+      tapany "Allow" "سماح" "السماح" >/dev/null 2>&1; sleep 2
+    else
+      return 0
+    fi
+  done
+}
 for i in 1 2 3; do
   dump pretrash
   grep -q "My Shots\|لقطاتي" shots/ui-pretrash.xml && break
@@ -191,19 +204,37 @@ for i in 1 2 3; do
 done
 tapany "receipt" >/dev/null 2>&1; sleep 3
 settap "Delete" "حذف"
-sleep 2
-adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
+sleep 2; allowdlg; sleep 2
+# back to home (app may stay on detail or pop to home after delete)
+for i in 1 2 3; do
+  dump postdel
+  grep -q "My Shots\|لقطاتي" shots/ui-postdel.xml && break
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
+done
+grep -q "My Shots\|لقطاتي" shots/ui-postdel.xml || { adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 4; }
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
 settap "Trash" "سلة المحذوفات"
 dump trash; snap s-14-trash
-grep -q "receipt" shots/ui-trash.xml && check "TRASH_HAS_ITEM"
+grep -q 'package="com.Wannoous.wlens"' shots/ui-trash.xml && grep -q 'text="receipt\|text="Receipt\|text="Screenshot_receipt' shots/ui-trash.xml && check "TRASH_HAS_ITEM"
 tapany "receipt" >/dev/null 2>&1; sleep 1
 tapany "Restore" "استعادة" >/dev/null 2>&1 && check "RESTORE_TAPPED"; sleep 2
+allowdlg; sleep 2
 dump trash2
-grep -q "Trash is empty\|فارغة" shots/ui-trash2.xml && check "RESTORE_VERIFIED"
+if ! grep -q "Trash is empty\|فارغة" shots/ui-trash2.xml; then
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
+  settap "Trash" "سلة المحذوفات"
+  dump trash2
+fi
+grep -q 'package="com.Wannoous.wlens"' shots/ui-trash2.xml && grep -q "Trash is empty\|فارغة" shots/ui-trash2.xml && check "RESTORE_VERIFIED"
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
+allowdlg
 
 # --- app lock: enable, relaunch, verify lock screen, then clear ---
+for i in 1 2 3; do
+  dump prelock
+  grep -q "My Shots\|لقطاتي" shots/ui-prelock.xml && break
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
+done
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
 settap "Lock app with fingerprint" "قفل التطبيق ببصمة الإصبع"
 adb shell am force-stop $PKG; sleep 1
