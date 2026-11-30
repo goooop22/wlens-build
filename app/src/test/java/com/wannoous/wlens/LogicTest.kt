@@ -44,4 +44,27 @@ class LogicTest {
         assertFalse(Fuzzy.matchesAll(listOf("cat"), "cut"))   // 3 chars: exact only
         assertFalse(Fuzzy.matchesAll(listOf("بنك", "حساب"), "بنك فقط"))
     }
+
+    private fun lines(vararg p: Pair<String, Float>) = p.toList()
+
+    @Test fun chatUiNeedsRealStructure() {
+        // a file manager grid: folder names that mention apps, a selection toolbar, no composer
+        val fm = lines("Messenger" to 0.30f, "facebook" to 0.25f, ".DownloadWhatsAppStatus" to 0.55f, "40 / 1" to 0.05f,
+            "نسخ" to 0.93f, "نقل" to 0.93f, "حذف" to 0.93f, "مشاركة" to 0.93f, "المزيد" to 0.93f, "تحديد" to 0.93f)
+        assertEquals(null, com.wannoous.wlens.categorize.ChatUi.detect(fm))
+        // a notification banner naming WhatsApp is not a chat either
+        assertEquals(null, com.wannoous.wlens.categorize.ChatUi.detect(lines("واتساب" to 0.05f, "تم إرسال صورة" to 0.07f)))
+        assertEquals("whatsapp", com.wannoous.wlens.categorize.ChatUi.detect(lines("مراسلة" to 0.93f)))
+        assertEquals("telegram", com.wannoous.wlens.categorize.ChatUi.detect(lines("الرسالة" to 0.93f)))
+        assertEquals("chats", com.wannoous.wlens.categorize.ChatUi.detect(lines("اكتب رسالة" to 0.93f)))
+        assertEquals("chats", com.wannoous.wlens.categorize.ChatUi.detect(lines("أحمد المحمدي الآن متصل" to 0.06f)))
+    }
+    @Test fun appNamesInTextDoNotMakeChats() {
+        val txt = "Messenger\nfacebook\n.DownloadWhatsAppStatus\nwhatsapp\nرسائل\nmessages\nchat"
+        assertEquals(null, com.wannoous.wlens.categorize.Categorizer.categorize("shot.png", "", txt))
+        assertEquals("whatsapp", com.wannoous.wlens.categorize.Categorizer.categorize("shot.png", "", txt, "whatsapp"))
+    }
+    @Test fun sectionOrder() {
+        assertEquals(listOf("b", "a", "c"), com.wannoous.wlens.ui.Sec.order(listOf("b", "x"), listOf("a", "b", "c")))
+    }
 }

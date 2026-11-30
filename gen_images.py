@@ -276,3 +276,46 @@ _r = Image.open("v/Screenshot_receipt.png").convert("RGB")
 ImageDraw.Draw(_r).rectangle([20, 20, 44, 44], fill=(255, 255, 255))
 _r.save("v/Screenshot_receipt_copy.png")
 print("made dup copies")
+
+# ---- v1.2.1: NEGATIVES, file-manager screens that mention chat apps but are not chats ----
+def fm_grid(name, select=False, banner=False):
+    im = Image.new("RGB", (W, H), (22, 24, 28)); d = ImageDraw.Draw(im)
+    d.text((60, 30), "11:01", font=F(EN_FONT, 32), fill=(230, 230, 235))
+    if select:
+        d.text((60, 110), "40 / 1", font=F(EN_FONT, 48), fill=(230, 230, 235))
+        d.text((W-60, 110), ar("محدد"), font=F(AR_FONT, 48), fill=(230, 230, 235), anchor="ra")
+    names = ["1408", "1DM PRO", "Camera", "Collage", "Download", "facebook", "fblite_videos", "Messenger",
+             "Peaky Blinders", "Part 2", "Picsart", "Screenshots", ".DownloadWhatsAppStatus", "Telegram", "Movies"]
+    fn = F(EN_FONT, 34)
+    for i, n in enumerate(names):
+        cx = 60 + (i % 3) * 340; cy = 300 + (i // 3) * 300
+        d.rounded_rectangle([cx, cy, cx+250, cy+190], radius=24, fill=(120, 130, 160))
+        d.text((cx+125, cy+215), n[:16], font=fn, fill=(220, 220, 225), anchor="mm")
+        d.text((cx+125, cy+255), ar("1 فيديو"), font=F(AR_FONT, 26), fill=(150, 155, 165), anchor="mm")
+    if banner:
+        d.rounded_rectangle([40, 60, W-40, 230], radius=30, fill=(60, 64, 74))
+        d.text((W-80, 90), ar("واتساب"), font=F(AR_FONT, 40), fill=(235, 235, 240), anchor="ra")
+        d.text((W-80, 150), ar("تم إرسال صورة"), font=F(AR_FONT, 36), fill=(200, 205, 215), anchor="ra")
+    # bottom toolbar of labels (copy / move / rename / tag / delete / more)
+    for i, t in enumerate(["نسخ", "نقل", "إعادة تسمية", "علامة", "حذف", "المزيد"]):
+        d.text((90 + i*180, 2180), ar(t), font=F(AR_FONT, 30), fill=(210, 212, 220), anchor="mm")
+    im.save(f"v/{name}"); print("made", name)
+
+def fm_list(name):
+    im = Image.new("RGB", (W, H), (30, 32, 36)); d = ImageDraw.Draw(im)
+    d.text((60, 30), "11:01", font=F(EN_FONT, 32), fill=(230, 230, 235))
+    rows = [".mixplorer", ".FileManagerRecycler", "Download", "My Music", ".recycle", "Pictures",
+            ".DownloadWhatsAppStatus", ".fileMOShare", "Movies", "WhatsApp Messenger", "Messages", "Chats backup"]
+    for i, n in enumerate(rows):
+        y = 200 + i * 150
+        d.rounded_rectangle([50, y, 130, y+70], radius=10, fill=(110, 120, 150))
+        d.text((170, y+35), n, font=F(EN_FONT, 40), fill=(225, 225, 230), anchor="lm")
+        d.text((W-60, y+35), "(" + str(i * 3 + 1) + ")", font=F(EN_FONT, 34), fill=(150, 155, 165), anchor="rm")
+    d.text((W-60, 2060), ar("مسلسلات"), font=F(AR_FONT, 40), fill=(225, 225, 230), anchor="rm")
+    d.text((W-60, 2140), ar("أفلام"), font=F(AR_FONT, 40), fill=(225, 225, 230), anchor="rm")
+    im.save(f"v/{name}"); print("made", name)
+
+fm_grid("Screenshot_neg_fm_grid.png")
+fm_grid("Screenshot_neg_fm_select.png", select=True)
+fm_grid("Screenshot_neg_fm_banner.png", banner=True)
+fm_list("Screenshot_neg_fm_list.png")

@@ -6,7 +6,6 @@ object Categorizer {
 
     private val rules = listOf(
         Rule("codes", listOf("كود", "رمز التحقق", "رمز التفعيل", "كلمة السر", "كلمة المرور", "otp", "verification code", "password", "passcode", "2fa", "login code")),
-        Rule("chats", listOf("واتساب", "whatsapp", "telegram", "تيليجرام", "messenger", "ماسنجر", "رسائل", "messages", "signal", "viber", "chat")),
         Rule("tickets", listOf("تذكرة", "حجز", "رحلة", "بوابة", "مقعد", "ticket", "booking", "boarding", "flight", "reservation", "pnr")),
         Rule("receipts", listOf("إيصال", "فاتورة", "رصيد", "تحويل", "جنيه", "مدفوع", "المبلغ", "فودافون كاش", "انستاباي", "instapay", "vodafone cash", "receipt", "invoice", "payment", "paid", "total", "egp", "amount")),
         Rule("maps", listOf("خرائط", "خريطة", "عنوان", "شارع", "maps.google", "google maps", "directions", "الاتجاهات")),
@@ -88,6 +87,9 @@ object ChatUi {
         "online", "last seen", "active now", "active", "typing", "recording"
     )
 
+    private val statusExact = setOf("يكتب", "تكتب", "online", "typing", "recording", "يسجل")
+    private val statusPrefix = listOf("متصل الان", "الان متصل", "نشط الان", "الان نشط", "اخر ظهور", "last seen", "نشط منذ", "active now")
+
     fun norm(s: String): String {
         var t = s.lowercase()
         t = t.replace(Regex("[\\u064B-\\u065F\\u0670\\u0640]"), "")
@@ -102,14 +104,30 @@ object ChatUi {
     /** Returns the app key ("whatsapp", "telegram", "messenger", "fblite") or null when not a chat screen. */
     fun detect(lines: List<Pair<String, Float>>, top: Bar? = null, bottom: Bar? = null): String? {
         var c: String? = null
-        for ((raw, y) in lines) {
+        var cIdx = -1
+        for ((i, p) in lines.withIndex()) {
+            val (raw, y) = p
             if (y !in 0.80f..0.965f) continue
             val t = norm(raw)
             if (t.isEmpty() || t.length > 24 || t !in composer) continue
-            c = t
+            c = t; cIdx = i
             break
         }
-        if (c == null) return null
+        if (c != null) {
+            // a real composer bar sits alone at the bottom; a toolbar or a file list has many labels there
+            val crowd = lines.withIndex().count { (i, p) -> i != cIdx && p.second >= 0.80f && norm(p.first).length > 1 }
+            if (crowd > 4) c = null
+        }
+        if (c == null) {
+            // no composer: accept only a chat header status line ("online", "last seen ..."), alone in the top band
+            for ((raw, y) in lines) {
+                if (y > 0.22f) continue
+                val t = norm(raw)
+                if (t.length > 40) continue
+                if (statusExact.any { t == it } || statusPrefix.any { t.contains(it) }) return "chats"
+            }
+            return null
+        }
         val green = bottom != null && bottom.sat > 0.02f && bottom.hue in 60f..170f
         val blueTop = top != null && top.sat > 0.02f && top.hue in 200f..275f
         return when {
