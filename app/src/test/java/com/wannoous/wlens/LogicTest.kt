@@ -75,11 +75,11 @@ class LogicTest {
         assertEquals(48, com.wannoous.wlens.categorize.ScreenBars.statusPx(720, 1600, 0, 0))
     }
     @Test fun navBarDetection() {
-        val w = 90; val h = 200
+        val w = 90; val h = 400
         val content = IntArray(w * h) { 0xFF0B0B10.toInt() }
         // plain different-colour strip at the bottom: looks like a bar
         val withBar = content.copyOf()
-        for (y in 170 until 200) for (x in 0 until w) withBar[y * w + x] = 0xFF2A2A30.toInt()
+        for (y in 370 until 400) for (x in 0 until w) withBar[y * w + x] = 0xFF2A2A30.toInt()
         assertTrue(com.wannoous.wlens.categorize.ScreenBars.navLooksLikeBar(withBar, w, h, 30))
         // content running to the bottom edge: not a bar
         assertFalse(com.wannoous.wlens.categorize.ScreenBars.navLooksLikeBar(content, w, h, 30))

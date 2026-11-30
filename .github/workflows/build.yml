@@ -31,7 +31,9 @@ jobs:
         run: set -o pipefail && gradle --no-daemon :app:testDebugUnitTest 2>&1 | tee unit.log; mkdir -p shots; (grep -E "tests completed|FAILED|BUILD" unit.log; ls app/build/test-results/testDebugUnitTest/*.xml >/dev/null 2>&1 && grep -ho 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' app/build/test-results/testDebugUnitTest/*.xml) > shots/unit.txt 2>&1 || true
       - name: early apk
         if: always()
+        continue-on-error: true
         run: |
+          set -x
           if [ -f app/build/outputs/apk/debug/app-arm64-v8a-debug.apk ]; then
             git config user.name ci; git config user.email ci@example.invalid
             git checkout -q -b early; mkdir -p e; cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk e/WLens-arm64.apk
