@@ -25,6 +25,9 @@ interface ShotDao {
     @Query("SELECT COUNT(*) FROM screenshots WHERE ocrDone = 0 AND trashed = 0")
     fun pendingCountFlow(): Flow<Int>
 
+    @Query("UPDATE screenshots SET ocrDone = 0, text = '', textSig = ''")
+    suspend fun resetOcrAll(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(s: Shot)
 

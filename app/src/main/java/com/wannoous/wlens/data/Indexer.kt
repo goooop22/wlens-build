@@ -35,9 +35,9 @@ object Indexer {
             td.mkdirs()
             // bump when bundled models change; wipes stale extracted copies on upgrade
             val ver = File(td, ".modelver")
-            if (!ver.exists() || ver.readText().trim() != "4") {
+            if (!ver.exists() || ver.readText().trim() != "5") {
                 td.listFiles()?.forEach { it.delete() }
-                ver.writeText("4")
+                ver.writeText("5")
             }
             for (name in listOf("ara.traineddata", "eng.traineddata")) {
                 val model = File(td, name)
@@ -139,6 +139,15 @@ object Indexer {
         val db = AppDb.get(context)
         val dao = db.shots()
 
+        // OCR engine or models changed since the last run: re-OCR the whole library once.
+        // Heals upgrades from builds whose engine failed and marked shots done with no text.
+        val sp = context.getSharedPreferences("wlens_ocr", Context.MODE_PRIVATE)
+        if (sp.getString("engineVer", "") != OCR_ENGINE_VER) {
+            val n = dao.resetOcrAll()
+            Log.i("WLensOCR", "engine $OCR_ENGINE_VER: queued full re-OCR of $n shots")
+            sp.edit().putString("engineVer", OCR_ENGINE_VER).apply()
+        }
+
         // seed default collections
         for (col in AppDb.DEFAULT_COLLECTIONS) db.collections().insertIgnore(col)
 
@@ -164,75 +173,79 @@ object Indexer {
             if (inserted != -1L) newCount++
         }
 
-        // OCR the pending ones, newest first
+        // OCR the pending ones, newest first; drain the backlog in batches so an engine
+        // upgrade (full reset) completes in one background pass instead of 40-per-open.
         if (prefs.ocrArabic || prefs.ocrEnglish) {
-            val pending = dao.pendingOcr(ocrLimit)
-            for (shot in pending) {
-                try {
-                    ocrOne(context, db, shot, prefs)
-                } catch (e: Exception) {
-                    dao.upsert(shot.copy(ocrDone = true, text = ""))
+            var processed = 0
+            while (processed < 1000) {
+                val batch = dao.pendingOcr(ocrLimit)
+                if (batch.isEmpty()) break
+                for (shot in batch) {
+                    try {
+                        ocrOne(context, db, shot, prefs)
+                    } catch (e: Exception) {
+                        // Leave pending: a failed shot must never be marked done-empty.
+                        Log.e("WLensOCR", "ocrOne threw for ${shot.name}: ${e.javaClass.simpleName}: ${e.message}")
+                    }
                 }
+                processed += batch.size
+                val doneNow = batch.count { dao.byId(it.id)?.ocrDone == true }
+                if (doneNow == 0) break // whole batch failed (engine down): stop, retry next pass
             }
         }
         newCount
     }
 
+    /** Bump when the OCR engine or its models change; forces a one-time re-OCR of the whole library. */
+    private const val OCR_ENGINE_VER = "paddle1"
+
     private suspend fun ocrOne(context: Context, db: AppDb, shot: Shot, prefs: Prefs) = withContext(Dispatchers.IO) {
         val bmp = loadBitmap(context, shot.uri)
         if (bmp == null) {
-            db.shots().upsert(shot.copy(ocrDone = true))
+            // Leave pending so a later pass retries (permission racing, transient IO).
+            Log.w("WLensOCR", "bitmap load failed for ${shot.name}; leaving pending")
             return@withContext
         }
-        var flags = 0
+        var text: String? = null
         // v1.1: PaddleOCR PP-OCRv5 (Arabic-specialized, on-device ONNX) is the primary engine.
         try {
             if (PaddleOcr.init(context)) {
-                val t = PaddleOcr.ocr(bmp).trim()
-                Log.i("WLensOCR", "paddle ${shot.name}: ${t.length} chars: ${t.take(120)}")
-                if (arabicRe.containsMatchIn(t)) flags = flags or 1
-                if (latinRe.containsMatchIn(t)) flags = flags or 2
-                val text = t
-                val sig = if (text.isBlank()) "" else normalize(text).take(160)
-                val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, text)
-                db.shots().upsert(shot.copy(text = text, ocrDone = true, langFlags = flags, category = cat, textSig = sig))
-                AppDb.ftsUpsert(db, shot.id, normalize(shot.name), normalize(text))
-                bmp.recycle()
-                return@withContext
+                text = PaddleOcr.ocr(bmp).trim()
+                Log.i("WLensOCR", "paddle ${shot.name}: ${text.length} chars: ${text.take(120)}")
             }
         } catch (e: Exception) {
             Log.e("WLensOCR", "paddle error ${shot.name}: ${e.javaClass.simpleName}: ${e.message}")
         }
         // Fallback: Tesseract 5 LSTM (tessdata_fast ara+eng).
-        try {
-            val api = tesseract(context, prefs.ocrArabic, prefs.ocrEnglish)
-            if (api == null) {
-                Log.w("WLensOCR", "tesseract init FAILED for ${shot.name}")
-            } else {
-                api.setImage(bmp)
-                val t = (api.utF8Text ?: "").trim()
-                api.clear()
-                Log.i("WLensOCR", "tess ${shot.name}: ${t.length} chars: ${t.take(120)}")
-                if (arabicRe.containsMatchIn(t)) flags = flags or 1
-                if (latinRe.containsMatchIn(t)) flags = flags or 2
-                val text = t
-                val sig = if (text.isBlank()) "" else normalize(text).take(160)
-                val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, text)
-                db.shots().upsert(shot.copy(text = text, ocrDone = true, langFlags = flags, category = cat, textSig = sig))
-                AppDb.ftsUpsert(db, shot.id, normalize(shot.name), normalize(text))
-                bmp.recycle()
-                return@withContext
+        if (text == null) {
+            try {
+                val api = tesseract(context, prefs.ocrArabic, prefs.ocrEnglish)
+                if (api == null) {
+                    Log.w("WLensOCR", "tesseract init FAILED for ${shot.name}")
+                } else {
+                    api.setImage(bmp)
+                    text = (api.utF8Text ?: "").trim()
+                    api.clear()
+                    Log.i("WLensOCR", "tess ${shot.name}: ${text.length} chars: ${text.take(120)}")
+                }
+            } catch (e: Exception) {
+                Log.e("WLensOCR", "tess error ${shot.name}: ${e.javaClass.simpleName}: ${e.message}")
             }
-        } catch (e: Exception) {
-            Log.e("WLensOCR", "tess error ${shot.name}: ${e.javaClass.simpleName}: ${e.message}")
         }
-        val text = ""
-
-        val sig = if (text.isBlank()) "" else normalize(text).take(160)
-        val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, text)
-        db.shots().upsert(shot.copy(text = text, ocrDone = true, langFlags = flags, category = cat, textSig = sig))
-        AppDb.ftsUpsert(db, shot.id, normalize(shot.name), normalize(text))
         bmp.recycle()
+        val t = text
+        if (t == null) {
+            // No engine produced a result: leave pending, never mark a failed shot as done.
+            Log.w("WLensOCR", "no OCR engine produced text for ${shot.name}; leaving pending")
+            return@withContext
+        }
+        var flags = 0
+        if (arabicRe.containsMatchIn(t)) flags = flags or 1
+        if (latinRe.containsMatchIn(t)) flags = flags or 2
+        val sig = if (t.isBlank()) "" else normalize(t).take(160)
+        val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, t)
+        db.shots().upsert(shot.copy(text = t, ocrDone = true, langFlags = flags, category = cat, textSig = sig))
+        AppDb.ftsUpsert(db, shot.id, normalize(shot.name), normalize(t))
     }
 
     fun buildMatchQuery(raw: String): String? {
