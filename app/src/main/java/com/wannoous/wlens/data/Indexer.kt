@@ -210,7 +210,7 @@ object Indexer {
     } }
 
     /** Bump when the OCR engine or its models change; forces a one-time re-OCR of the whole library. */
-    private const val OCR_ENGINE_VER = "paddle2"
+    private const val OCR_ENGINE_VER = "paddle3"
 
     private suspend fun ocrOne(context: Context, db: AppDb, shot: Shot, prefs: Prefs) = withContext(Dispatchers.IO) {
         val bmp = loadBitmap(context, shot.uri)
@@ -224,7 +224,9 @@ object Indexer {
         // v1.1: PaddleOCR PP-OCRv5 (Arabic-specialized, on-device ONNX) is the primary engine.
         try {
             if (PaddleOcr.init(context)) {
-                val res = PaddleOcr.ocr(bmp)
+                val rs = context.resources
+                fun sysDim(n: String): Int { val id = rs.getIdentifier(n, "dimen", "android"); return if (id > 0) rs.getDimensionPixelSize(id) else 0 }
+                val res = PaddleOcr.ocr(bmp, sysDim("status_bar_height"), sysDim("navigation_bar_height"), rs.displayMetrics.widthPixels)
                 text = res.text.trim()
                 chatApp = ChatUi.detect(res.lines.map { it.text to it.yFrac }, res.top, res.bottom)
                 if (chatApp != null) Log.i("WLensOCR", "chat UI $chatApp detected in ${shot.name}")

@@ -312,6 +312,8 @@ print("CHAT_APP_FALSE_POSITIVES=",others)
 negs=[k for k in a if k.startswith('Screenshot_neg_')]
 bad=[(k,a[k]['category']) for k in negs if a[k]['category'] in ('whatsapp','telegram','messenger','fblite','chats')]
 print("NEG_FILEMANAGER_COUNT=",len(negs),"WRONGLY_CHATS=",bad, "NEG_OK" if negs and not bad else "NEG_FAIL")
+withclock=[k for k,v in a.items() if "11:01" in (v.get('text') or '')]
+print("STATUSBAR_CLOCK_IN_TEXT=",withclock,"STATUSBAR_EXCLUDED" if not withclock else "STATUSBAR_FAIL")
 print("CHATS_FOUND=",sorted(k for k,v in a.items() if v['category'] in ('whatsapp','telegram','messenger','fblite','chats')))
 def has(f,s): return s in (a.get(f,{}).get('text') or '')
 print("OCR_RECEIPT_ACCOUNT", has('Screenshot_receipt.png','4520 8831') or has('Screenshot_receipt.png','4520'))

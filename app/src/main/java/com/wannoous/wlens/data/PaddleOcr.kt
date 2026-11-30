@@ -70,7 +70,7 @@ object PaddleOcr {
     class Result(val text: String, val lines: List<Line>, val top: ChatUi.Bar? = null, val bottom: ChatUi.Bar? = null)
 
     /** Full OCR of one bitmap: lines top-to-bottom, plus each line's vertical position (0 top .. 1 bottom). */
-    fun ocr(bmp: Bitmap): Result {
+    fun ocr(bmp: Bitmap, devStatusPx: Int = 0, devNavPx: Int = 0, devWidthPx: Int = 0): Result {
         val d = det ?: return Result("", emptyList())
         val r = rec ?: return Result("", emptyList())
         val w0 = bmp.width
@@ -78,7 +78,16 @@ object PaddleOcr {
         val all = IntArray(w0 * h0)
         bmp.getPixels(all, 0, w0, 0, 0, w0, h0)
         val lines = ArrayList<Line>()
+        // keep the phone's status bar and (plain) navigation bar out of the text
+        val topPx = com.wannoous.wlens.categorize.ScreenBars.statusPx(w0, h0, devStatusPx, devWidthPx)
+        var botPx = 0
+        if (devNavPx > 0 && devWidthPx > 0) {
+            val navPx = (devNavPx * (w0.toFloat() / devWidthPx)).toInt()
+            if (com.wannoous.wlens.categorize.ScreenBars.navLooksLikeBar(all, w0, h0, navPx)) botPx = navPx
+        }
         for (box in detect(d, all, w0, h0)) {
+            val ycPx = (box[1] + box[3] + box[5] + box[7]) / 4f
+            if (ycPx < topPx || (botPx > 0 && ycPx > h0 - botPx)) continue
             val crop = cropQuad(all, w0, h0, box) ?: continue
             val t = recognizeLine(r, crop.first, crop.second, crop.third).trim()
             if (t.isNotEmpty()) {

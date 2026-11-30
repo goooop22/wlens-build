@@ -67,4 +67,21 @@ class LogicTest {
     @Test fun sectionOrder() {
         assertEquals(listOf("b", "a", "c"), com.wannoous.wlens.ui.Sec.order(listOf("b", "x"), listOf("a", "b", "c")))
     }
+
+    @Test fun statusBarHeight() {
+        // same device: 720 wide image, device bar 63px of a 1080 wide screen
+        assertEquals(42, com.wannoous.wlens.categorize.ScreenBars.statusPx(720, 1600, 63, 1080))
+        // unknown device values fall back to 24dp at 360dp wide
+        assertEquals(48, com.wannoous.wlens.categorize.ScreenBars.statusPx(720, 1600, 0, 0))
+    }
+    @Test fun navBarDetection() {
+        val w = 90; val h = 200
+        val content = IntArray(w * h) { 0xFF0B0B10.toInt() }
+        // plain different-colour strip at the bottom: looks like a bar
+        val withBar = content.copyOf()
+        for (y in 170 until 200) for (x in 0 until w) withBar[y * w + x] = 0xFF2A2A30.toInt()
+        assertTrue(com.wannoous.wlens.categorize.ScreenBars.navLooksLikeBar(withBar, w, h, 30))
+        // content running to the bottom edge: not a bar
+        assertFalse(com.wannoous.wlens.categorize.ScreenBars.navLooksLikeBar(content, w, h, 30))
+    }
 }
