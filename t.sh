@@ -71,13 +71,54 @@ echo "IMAGES_ON_DEVICE=$N" > shots/checks.txt
 cat shots/webchecks.txt >> shots/checks.txt 2>/dev/null || true
 adb shell content query --uri content://media/external/images/media --projection _id:_display_name > shots/ids.txt 2>&1
 
-# --- launch app, wait for full indexing ---
-adb shell pm clear $PKG >/dev/null 2>&1
-sleep 4
-adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES
-adb logcat -c
+# --- upgrade test: install v1.1, let it index everything, then install v1.2 over it ---
+pulldb() { mkdir -p shots/$1; for f in wlens.db wlens.db-wal wlens.db-shm; do adb exec-out run-as $PKG cat databases/$f > shots/$1/$f 2>/dev/null; done; }
+OLD=old/app/build/outputs/apk/debug/app-x86_64-debug.apk
+HAS_OLD=0
+if [ -f "$OLD" ]; then
+  HAS_OLD=1
+  adb uninstall $PKG >/dev/null 2>&1
+  adb install -r $OLD >/dev/null 2>&1 && check "V11_INSTALLED"
+  adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES
+  adb logcat -c
+  adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1
+  for i in $(seq 1 120); do
+    sleep 10
+    pulldb v11
+    c=$(python3 dbtool.py count shots/v11 2>/dev/null | tr -d '(),' | awk '{print $1}')
+    echo "v1.1 index poll $i: ocrDone=$c of $N" >> shots/snaplog.txt
+    [ "${c:-0}" -ge "$N" ] && break
+  done
+  sleep 3; pulldb v11
+  python3 dbtool.py dump shots/v11 shots/before.json >> shots/snaplog.txt 2>&1
+  python3 dbtool.py cols shots/v11 > shots/v11-cols.txt 2>&1
+  adb shell am force-stop $PKG
+  adb logcat -c
+  adb install -r $APK >/dev/null 2>&1 && check "V12_INSTALLED_OVER_V11"
+  adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES
+  adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1
+  for i in $(seq 1 150); do
+    sleep 10
+    pulldb v12
+    c=$(python3 dbtool.py count shots/v12 2>/dev/null | tr -d '(),' | awk '{print $1}')
+    r=$(adb logcat -d | grep -c "queued full re-OCR")
+    echo "v1.2 upgrade poll $i: ocrDone=$c requeued=$r" >> shots/snaplog.txt
+    [ "$r" -ge 1 ] && [ "${c:-0}" -ge "$N" ] && break
+  done
+  sleep 3; pulldb v12
+  python3 dbtool.py dump shots/v12 shots/after.json >> shots/snaplog.txt 2>&1
+  python3 dbtool.py cols shots/v12 > shots/v12-cols.txt 2>&1
+  adb logcat -d | grep -q "queued full re-OCR" && check "UPGRADE_HEAL_TRIGGERED"
+  grep -q "starred" shots/v12-cols.txt && grep -q "phash" shots/v12-cols.txt && check "UPGRADE_MIGRATION_COLUMNS_OK"
+  adb logcat -d | grep -E "FATAL|AndroidRuntime" | head -5 >> shots/crash-upgrade.txt
+else
+  adb shell pm clear $PKG >/dev/null 2>&1
+  sleep 4
+  adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES
+  adb logcat -c
+fi
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1
-for i in $(seq 1 55); do
+for i in $(seq 1 100); do
   sleep 6
   dump wait
   if ! grep -q "package=\"$PKG\"" shots/ui-wait.xml 2>/dev/null; then
@@ -229,21 +270,155 @@ grep -q 'package="com.Wannoous.wlens"' shots/ui-trash2.xml && grep -q "Trash is 
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 allowdlg
 
-# --- upgrade-heal test: drop the engine-version pref, relaunch, expect one-time full re-OCR ---
-# Simulates his phone: v1.0 DB rows marked done(-empty), v1.1 detects engine change, re-OCRs all.
-adb shell run-as $PKG rm -f shared_prefs/wlens_ocr.xml 2>/dev/null
-adb shell am force-stop $PKG; sleep 1
-adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 25
-adb logcat -d | grep "queued full re-OCR" | tail -1
-adb logcat -d | grep -q "queued full re-OCR" && check "UPGRADE_HEAL_TRIGGERED"
-n=0
-for i in $(seq 1 24); do
-  sleep 10
-  n=$(adb logcat -d | grep WLensOCR | awk '/queued full re-OCR/{c=0} /paddle Screenshot_/{c++} END{print c+0}')
-  echo "heal poll $i: reocr_done=$n" >> shots/snaplog.txt
-  [ "$n" -ge 12 ] && break
+# ================= v1.2 feature tests =================
+go() { adb shell am start --activity-clear-task --activity-new-task -n $PKG/com.wannoous.wlens.MainActivity -d "wlens://go?to=$1${2:+&$2}" >/dev/null 2>&1; sleep ${3:-6}; }
+pulldb now
+python3 dbtool.py dump shots/now shots/now.json >> shots/snaplog.txt 2>&1
+python3 - >> shots/checks.txt 2>&1 <<'PY'
+import json,re
+a=json.load(open('shots/now.json'))
+exp={'Screenshot_app_wa.png':'whatsapp','Screenshot_app_tg.png':'telegram','Screenshot_app_ms.png':'messenger','Screenshot_app_fl.png':'fblite','Screenshot_app_other.png':'chats'}
+for k,v in exp.items():
+    got=a.get(k,{}).get('category')
+    print(f"CHAT_APP {k} expected={v} got={got} {'OK' if got==v else 'FAIL'}")
+others=[k for k,v in a.items() if v['category'] in ('whatsapp','telegram','messenger','fblite') and k not in exp]
+print("CHAT_APP_FALSE_POSITIVES=",others)
+def has(f,s): return s in (a.get(f,{}).get('text') or '')
+print("OCR_RECEIPT_ACCOUNT", has('Screenshot_receipt.png','4520 8831') or has('Screenshot_receipt.png','4520'))
+print("OCR_RECEIPT_AMOUNT", has('Screenshot_receipt.png','450'))
+print("OCR_SMALL_250", has('Screenshot_small.png','250'))
+print("OCR_CHATDARK_PHONE", has('Screenshot_chat_dark.png','01077881234'))
+for n in ('01025879077','+201112345678','0122'):
+    print("OCR_PHONES_HAS", n, has('Screenshot_phones.png', n))
+print("PHASH_FILLED", sum(1 for v in a.values() if len(v.get('phash') or '')==64), "of", len(a))
+PY
+
+# --- groups: per-app sections + categories ---
+go groups
+dump groups2; snap s-20-groups
+for w in "WhatsApp" "Telegram" "Messenger" "Facebook Lite" "Chats" "Favorites" "Apps" "Categories"; do
+  grep -q "text=\"$w\"" shots/ui-groups2.xml && check "GROUPS_HAS_$w" || check "GROUPS_MISSING_$w"
 done
-[ "$n" -ge 12 ] && check "UPGRADE_HEAL_REOCR_OK"
+
+# --- favorites: star a shot, share text, favorites view ---
+go detail "name=Screenshot_receipt.png"
+dump detail2; snap s-21-detail
+tapany "Favorite" >/dev/null 2>&1; sleep 2
+snap s-22-detail-starred
+pulldb st; python3 dbtool.py q shots/st "SELECT name,starred FROM screenshots WHERE starred=1" >> shots/checks.txt 2>&1
+python3 dbtool.py q shots/st "SELECT COUNT(*) FROM screenshots WHERE starred=1" | grep -q "(1,)" && check "STAR_PERSISTED"
+tapany "Copy text" >/dev/null 2>&1; sleep 1; snap s-23-copied
+tapany "Share text" >/dev/null 2>&1; sleep 3
+dump sharetext; snap s-24-share-text
+grep -qiE "intentresolver|chooser|ShareSheet|android:id/resolver" shots/ui-sharetext.xml && check "SHARE_TEXT_CHOOSER_OK"
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
+go groups
+tapany "Home" >/dev/null 2>&1; sleep 3
+dump home-fav; snap s-25-home-chips
+grep -q "★ Favorites" shots/ui-home-fav.xml && check "HOME_FAV_CHIP_OK"
+tapany "★ Favorites" >/dev/null 2>&1; sleep 3
+dump fav; snap s-26-favorites
+grep -q 'text="Favorites"' shots/ui-fav.xml && grep -q "receipt" shots/ui-fav.xml && check "FAVORITES_VIEW_OK"
+
+# --- duplicates review ---
+go dups
+dump dups; snap s-27-dups
+grep -qE "Group 1 of" shots/ui-dups.xml && check "DUPS_GROUPS_SHOWN"
+grep -oE "Group 1 of [0-9]+|Move [0-9]+ shots to trash|[0-9]+ shots · [0-9]+ MB" shots/ui-dups.xml | sort -u >> shots/checks.txt
+grep -q "Original · kept" shots/ui-dups.xml && grep -q "Duplicate · to delete" shots/ui-dups.xml && check "DUPS_LABELS_OK"
+DN=$(grep -oE "Move [0-9]+ shots" shots/ui-dups.xml | grep -oE "[0-9]+" | head -1)
+tapany "Move $DN shots to trash" >/dev/null 2>&1; sleep 3; allowdlg; sleep 3
+dump dups-after; snap s-28-dups-after
+pulldb dt; python3 dbtool.py q shots/dt "SELECT COUNT(*) FROM screenshots WHERE trashed=1" >> shots/checks.txt 2>&1
+python3 dbtool.py q shots/dt "SELECT COUNT(*) FROM screenshots WHERE trashed=1" | grep -q "($DN,)" && check "DUPS_TRASHED_OK"
+grep -q "No duplicate shots found" shots/ui-dups-after.xml && check "DUPS_EMPTY_AFTER"
+go settings
+dump settings-v12; snap s-29-settings-top
+grep -q "Duplicate shots" shots/ui-settings-v12.xml && check "SETTINGS_DUPS_ROW"
+
+# --- reorder sections (real drag) ---
+go reorder
+dump reorder1; snap s-30-reorder
+python3 - > shots/reorder-plan.txt 2>&1 <<'PY'
+import re
+import xml.etree.ElementTree as ET
+ns=list(ET.parse('shots/ui-reorder1.xml').iter('node'))
+hs=[]
+for n in ns:
+    if n.get('content-desc')=='drag':
+        x1,y1,x2,y2=map(int,re.findall(r'\d+',n.get('bounds'))); hs.append(((x1+x2)//2,(y1+y2)//2))
+names=[n.get('text') for n in ns if n.get('text') in ('WhatsApp','Telegram','Messenger','Facebook Lite')]
+print(hs[0][0],hs[0][1],hs[1][1]-hs[0][1],'|'.join(names))
+PY
+cat shots/reorder-plan.txt >> shots/checks.txt
+read HX HY STEP ORDER1 <<< "$(cat shots/reorder-plan.txt)"
+adb shell input swipe $HX $HY $HX $((HY + STEP*2 + STEP/3)) 1500 >/dev/null 2>&1; sleep 2
+dump reorder2; snap s-31-reordered
+python3 - >> shots/checks.txt 2>&1 <<'PY'
+import xml.etree.ElementTree as ET
+ns=list(ET.parse('shots/ui-reorder2.xml').iter('node'))
+names=[n.get('text') for n in ns if n.get('text') in ('WhatsApp','Telegram','Messenger','Facebook Lite')]
+print("REORDER_AFTER_DRAG", '|'.join(names))
+PY
+tapany "Done" >/dev/null 2>&1; sleep 2
+adb shell am force-stop $PKG; sleep 1
+go groups
+dump groups3; snap s-32-groups-reordered
+python3 - >> shots/checks.txt 2>&1 <<'PY'
+import xml.etree.ElementTree as ET
+ns=list(ET.parse('shots/ui-groups3.xml').iter('node'))
+names=[n.get('text') for n in ns if n.get('text') in ('WhatsApp','Telegram','Messenger','Facebook Lite')]
+print("GROUPS_ORDER_AFTER_RESTART", '|'.join(names))
+PY
+adb shell run-as $PKG cat files/datastore/wlens_settings.preferences_pb 2>/dev/null | grep -a -o "sec_order.*" | head -c 120 >> shots/checks.txt; echo >> shots/checks.txt
+
+# --- section locks with a real device PIN ---
+adb shell locksettings set-pin 1234 >> shots/snaplog.txt 2>&1
+go settings
+settap "Lock specific sections"
+dump lock1; snap s-33-lock-master
+settap "Receipts"
+dump lock2; snap s-34-lock-receipts
+pulldb x; adb shell run-as $PKG cat files/datastore/wlens_settings.preferences_pb 2>/dev/null | grep -a -o "sec_locked[^a-z]*[a-z,]*" | head -2 >> shots/checks.txt
+adb shell run-as $PKG cat files/datastore/wlens_settings.preferences_pb 2>/dev/null | grep -aq "receipts" && check "LOCK_PREF_PERSISTED"
+go groups
+dump groups-locked; snap s-35-groups-locked
+grep -q 'text="Locked"' shots/ui-groups-locked.xml && check "GROUPS_SHOWS_LOCKED"
+tapany "Home" >/dev/null 2>&1; sleep 3
+dump home-locked; snap s-36-home-locked
+grep -q 'text="receipt"' shots/ui-home-locked.xml && check "LOCKED_SHOT_VISIBLE_ON_HOME_FAIL" || check "LOCKED_HIDDEN_ON_HOME"
+adb shell am start --activity-clear-task --activity-new-task -n $PKG/com.wannoous.wlens.MainActivity -d "wlens://search?q=Account" >/dev/null 2>&1; sleep 8
+dump search-locked; snap s-37-search-locked
+grep -q "TRX-99120" shots/ui-search-locked.xml && check "LOCKED_LEAKS_IN_SEARCH_FAIL" || check "LOCKED_HIDDEN_IN_SEARCH"
+go section "key=receipts"
+dump sheet; snap s-38-lock-sheet
+grep -q "Receipts is locked" shots/ui-sheet.xml && check "LOCK_SHEET_SHOWN"
+tapany "Use device code" >/dev/null 2>&1; sleep 4
+dump pin; snap s-39-pin-prompt
+adb shell input text 1234; sleep 1; adb shell input keyevent KEYCODE_ENTER; sleep 5
+dump unlocked; snap s-40-unlocked-section
+grep -q 'text="receipt' shots/ui-unlocked.xml && check "UNLOCK_WITH_PIN_OK"
+adb shell am force-stop $PKG; sleep 1
+go section "key=receipts"
+dump relocked; snap s-41-relocked
+grep -q "Receipts is locked" shots/ui-relocked.xml && check "RELOCK_AFTER_RESTART_OK"
+adb shell locksettings clear --old 1234 >> shots/snaplog.txt 2>&1
+
+# --- splash: record the cold start ---
+adb shell settings put global animator_duration_scale 1
+adb shell settings put global transition_animation_scale 1
+adb shell am force-stop $PKG; sleep 1
+adb shell "screenrecord --time-limit 4 --size 540x1200 /sdcard/sp.mp4" >/dev/null 2>&1 &
+sleep 1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1
+wait
+adb pull /sdcard/sp.mp4 shots/splash.mp4 >/dev/null 2>&1
+for t in 0.2 0.45 0.7 0.95 1.2 1.45 1.8 2.3; do
+  ffmpeg -loglevel error -y -ss $t -i shots/splash.mp4 -frames:v 1 -vf scale=360:-1 shots/sp-$t.png </dev/null 2>>shots/snaplog.txt
+done
+ffmpeg -loglevel error -y -i shots/sp-0.2.png -i shots/sp-0.45.png -i shots/sp-0.7.png -i shots/sp-0.95.png -i shots/sp-1.2.png -i shots/sp-1.45.png -i shots/sp-1.8.png -i shots/sp-2.3.png -filter_complex "hstack=inputs=8" shots/s-50-splash-strip.png </dev/null 2>>shots/snaplog.txt
+adb shell settings put global animator_duration_scale 0
+adb shell settings put global transition_animation_scale 0
 
 # --- app lock: enable, relaunch, verify lock screen, then clear ---
 for i in 1 2 3; do
@@ -252,12 +427,14 @@ for i in 1 2 3; do
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 done
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
-settap "Lock app with fingerprint" "قفل التطبيق ببصمة الإصبع"
+adb shell locksettings set-pin 1234 >/dev/null 2>&1
+settap "Lock the whole app" "قفل التطبيق بالكامل"
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 5
 dump lock; snap s-15-applock
 grep -q "Unlock\|فتح القفل\|افتح\|بصمة" shots/ui-lock.xml && check "APPLOCK_SCREEN_OK"
 adb shell pm clear $PKG >/dev/null 2>&1
+adb shell locksettings clear --old 1234 >/dev/null 2>&1
 
 # --- OCR + crash logs ---
 adb logcat -d | grep -iE "WLensOCR|WLensSearch|tesseract|traineddata|leptonica|paddle|Error opening" > shots/ocrlog.txt 2>&1

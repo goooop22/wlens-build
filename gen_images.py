@@ -226,3 +226,53 @@ li{font-size:26px;line-height:1.8}
 open("w/arabic_news.html", "w", encoding="utf-8").write(news_html)
 open("w/arabic_wiki.html", "w", encoding="utf-8").write(wiki_html)
 print("made arabic_news.html arabic_wiki.html")
+
+# ---- v1.2: chat-app screens (layout cues only; synthetic, no real content) ----
+def appchat(name, composer, top_icon, bot_icon, bg, bar, txt, bubbles):
+    im = Image.new("RGB", (W, H), bg)
+    d = ImageDraw.Draw(im)
+    d.text((60, 30), "11:01", font=F(EN_FONT, 32), fill=txt)
+    d.rectangle([0, 80, W, 260], fill=bar)
+    d.text((W-60, 120), ar("سارة علي"), font=F(AR_FONT, 52), fill=txt, anchor="ra")
+    for cx in (80, 200, 320):
+        d.ellipse([cx-34, 170-34, cx+34, 170+34], fill=top_icon)
+    y = 340
+    for i, t in enumerate(bubbles):
+        out = i % 2 == 1
+        tw = d.textbbox((0, 0), ar(t), font=F(AR_FONT, 44))
+        bw = tw[2] - tw[0] + 60
+        x1 = W - 40 if out else 40 + bw
+        d.rounded_rectangle([x1-bw, y, x1, y+110], radius=30, fill=(50, 90, 140) if out else (45, 48, 56))
+        d.text((x1-30, y+25), ar(t), font=F(AR_FONT, 44), fill=(240, 240, 245), anchor="ra")
+        y += 150
+    d.rounded_rectangle([140, 2140, 940, 2260], radius=60, fill=(42, 46, 54))
+    d.text((900, 2200), ar(composer), font=F(AR_FONT, 46), fill=(170, 175, 185), anchor="rm")
+    for cx in (80, 1010):
+        d.ellipse([cx-38, 2200-38, cx+38, 2200+38], fill=bot_icon)
+    im.save(f"v/{name}"); print("made", name)
+
+GREY = (190, 195, 205)
+B1 = ["مرحبا كيف حالك", "الحمد لله تمام", "هنتقابل بكرة الساعة خمسة", "ماشي اتفقنا"]
+appchat("Screenshot_app_wa.png", "مراسلة", GREY, (37, 211, 102), (14, 22, 24), (30, 40, 44), (230, 235, 238), B1)
+appchat("Screenshot_app_tg.png", "الرسالة", GREY, GREY, (20, 28, 38), (30, 40, 54), (230, 235, 240), B1)
+appchat("Screenshot_app_ms.png", "رسالة", (80, 60, 240), (80, 60, 240), (0, 0, 0), (0, 0, 0), (235, 235, 240), B1)
+appchat("Screenshot_app_fl.png", "رسالة", GREY, (24, 119, 242), (36, 37, 40), (36, 37, 40), (235, 235, 240), B1)
+appchat("Screenshot_app_other.png", "اكتب رسالة", GREY, GREY, (18, 18, 22), (30, 30, 36), (230, 230, 235), B1)
+
+# ---- v1.2: phone numbers (valid Egyptian mobiles and decoys) ----
+simple("Screenshot_phones.png", [
+    ("أرقام التواصل", True, 56),
+    ("Sales: 01025879077", False, 52),
+    ("Cairo: +201112345678", False, 52),
+    ("Support: 0122-333-4455", False, 52),
+    ("Order no: 123456789012", False, 48),
+    ("Postal code 71511", False, 48),
+])
+
+# ---- v1.2: duplicates (exact copy and a copy with a tiny change) ----
+import shutil
+shutil.copy("v/Screenshot_chat_light.png", "v/Screenshot_chat_light_copy.png")
+_r = Image.open("v/Screenshot_receipt.png").convert("RGB")
+ImageDraw.Draw(_r).rectangle([20, 20, 44, 44], fill=(255, 255, 255))
+_r.save("v/Screenshot_receipt_copy.png")
+print("made dup copies")
