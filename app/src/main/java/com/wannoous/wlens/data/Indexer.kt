@@ -190,7 +190,7 @@ object Indexer {
         // upgrade (full reset) completes in one background pass instead of 40-per-open.
         if (prefs.ocrArabic || prefs.ocrEnglish) {
             var processed = 0
-            while (processed < 1000) {
+            while (processed < 100000) {
                 val batch = dao.pendingOcr(ocrLimit)
                 if (batch.isEmpty()) break
                 for (shot in batch) {
@@ -218,6 +218,20 @@ object Indexer {
             // Leave pending so a later pass retries (permission racing, transient IO).
             Log.w("WLensOCR", "bitmap load failed for ${shot.name}; leaving pending")
             return@withContext
+        }
+        // an exact copy (same fingerprint, byte size and dimensions) that was already read: reuse its result
+        val hash0 = try { Dup.dhash(bmp) } catch (e: Exception) { "" }
+        if (hash0.length == 64 && shot.sizeBytes > 0) {
+            val twin = db.shots().exactCopyOf(hash0, shot.sizeBytes, shot.width, shot.height, shot.id)
+            if (twin != null && twin.text.isNotBlank()) {
+                bmp.recycle()
+                db.shots().upsert((db.shots().byId(shot.id) ?: shot).copy(
+                    text = twin.text, ocrDone = true, langFlags = twin.langFlags,
+                    category = if (shot.catManual) shot.category else twin.category, textSig = twin.textSig, phash = hash0))
+                AppDb.ftsUpsert(db, shot.id, normalize(shot.name), normalize(twin.text))
+                Log.i("WLensOCR", "reused text of exact copy for ${shot.name} (from ${twin.name})")
+                return@withContext
+            }
         }
         var text: String? = null
         var chatApp: String? = null

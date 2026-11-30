@@ -25,6 +25,10 @@ interface ShotDao {
     @Query("SELECT COUNT(*) FROM screenshots WHERE ocrDone = 0 AND trashed = 0")
     fun pendingCountFlow(): Flow<Int>
 
+    /** An already-read shot with the same fingerprint, size and dimensions (an exact copy), if any. */
+    @Query("SELECT * FROM screenshots WHERE phash = :ph AND sizeBytes = :sz AND width = :w AND height = :h AND ocrDone = 1 AND catManual = 0 AND id != :id AND trashed = 0 LIMIT 1")
+    suspend fun exactCopyOf(ph: String, sz: Long, w: Int, h: Int, id: Long): Shot?
+
     @Query("UPDATE screenshots SET ocrDone = 0, text = '', textSig = '', phash = ''")
     suspend fun resetOcrAll(): Int
 

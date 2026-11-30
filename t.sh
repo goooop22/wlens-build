@@ -109,6 +109,13 @@ if [ -f "$OLD" ]; then
   python3 dbtool.py dump shots/v12 shots/after.json >> shots/snaplog.txt 2>&1
   python3 dbtool.py cols shots/v12 > shots/v12-cols.txt 2>&1
   adb logcat -d | grep -q "queued full re-OCR" && check "UPGRADE_HEAL_TRIGGERED"
+  adb logcat -d | grep -q "reused text of exact copy" && check "EXACT_COPY_REUSED"
+  python3 - >> shots/checks.txt 2>&1 <<'EOFPY'
+import json
+a=json.load(open('shots/after.json'))
+x=a.get('Screenshot_chat_light.png',{}); y=a.get('Screenshot_chat_light_copy.png',{})
+print("EXACT_COPY_TEXT_EQUAL", bool(x.get('text')) and x.get('text')==y.get('text') and x.get('category')==y.get('category'))
+EOFPY
   grep -q "starred" shots/v12-cols.txt && grep -q "phash" shots/v12-cols.txt && check "UPGRADE_MIGRATION_COLUMNS_OK"
   adb logcat -d | grep -E "FATAL|AndroidRuntime" | head -5 >> shots/crash-upgrade.txt
 else
