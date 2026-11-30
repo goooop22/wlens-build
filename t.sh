@@ -166,7 +166,7 @@ grep -q "Unlock\|فتح القفل\|افتح\|بصمة" shots/ui-lock.xml && che
 adb shell pm clear $PKG >/dev/null 2>&1
 
 # --- OCR + crash logs ---
-adb logcat -d | grep -iE "WLensOCR|tesseract|traineddata|leptonica|Error opening" > shots/ocrlog.txt 2>&1
+adb logcat -d | grep -iE "WLensOCR|WLensSearch|tesseract|traineddata|leptonica|Error opening" > shots/ocrlog.txt 2>&1
 adb logcat -d | grep -E "FATAL|AndroidRuntime" -A15 | head -80 > shots/crash.txt 2>&1
 adb shell am force-stop $PKG
 echo DONE > shots/done.txt

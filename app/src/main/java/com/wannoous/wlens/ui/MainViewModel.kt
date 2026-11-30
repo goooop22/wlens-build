@@ -56,16 +56,23 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         combine(rawQuery, filterLang, filterWeek) { q, lang, week -> Triple(q, lang, week) }
             .mapLatest { (q, lang, week) ->
                 if (q.isBlank()) return@mapLatest emptyList()
-                val match = Indexer.buildMatchQuery(q) ?: return@mapLatest emptyList()
-                val sql = "SELECT s.* FROM screenshots s JOIN shots_fts f ON s.id = f.rowid " +
-                        "WHERE shots_fts MATCH ? AND s.trashed = 0 ORDER BY s.dateAdded DESC LIMIT 400"
-                val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
-                dao.rawSearch(SimpleSQLiteQuery(sql, arrayOf(match)))
-                    .filter { s ->
-                        (lang == 0 || (s.langFlags and lang) != 0) &&
-                        (!week || s.dateAdded >= weekAgo)
-                    }
-                    .map { s -> toResult(s, q) }
+                try {
+                    val match = Indexer.buildMatchQuery(q) ?: return@mapLatest emptyList()
+                    val sql = "SELECT s.* FROM screenshots s JOIN shots_fts f ON s.id = f.rowid " +
+                            "WHERE shots_fts MATCH ? AND s.trashed = 0 ORDER BY s.dateAdded DESC LIMIT 400"
+                    val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
+                    val raw = dao.rawSearch(SimpleSQLiteQuery(sql, arrayOf(match)))
+                    android.util.Log.i("WLensSearch", "q='$q' match='$match' rawRows=${raw.size}")
+                    raw
+                        .filter { s ->
+                            (lang == 0 || (s.langFlags and lang) != 0) &&
+                            (!week || s.dateAdded >= weekAgo)
+                        }
+                        .map { s -> toResult(s, q) }
+                } catch (e: Exception) {
+                    android.util.Log.e("WLensSearch", "search failed for '$q': ${e.javaClass.simpleName}: ${e.message}")
+                    emptyList()
+                }
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
