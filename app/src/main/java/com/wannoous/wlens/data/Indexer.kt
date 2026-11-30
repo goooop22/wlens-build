@@ -185,6 +185,25 @@ object Indexer {
             return@withContext
         }
         var flags = 0
+        // v1.1: PaddleOCR PP-OCRv5 (Arabic-specialized, on-device ONNX) is the primary engine.
+        try {
+            if (PaddleOcr.init(context)) {
+                val t = PaddleOcr.ocr(bmp).trim()
+                Log.i("WLensOCR", "paddle ${shot.name}: ${t.length} chars: ${t.take(120)}")
+                if (arabicRe.containsMatchIn(t)) flags = flags or 1
+                if (latinRe.containsMatchIn(t)) flags = flags or 2
+                val text = t
+                val sig = if (text.isBlank()) "" else normalize(text).take(160)
+                val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, text)
+                db.shots().upsert(shot.copy(text = text, ocrDone = true, langFlags = flags, category = cat, textSig = sig))
+                AppDb.ftsUpsert(db, shot.id, normalize(shot.name), normalize(text))
+                bmp.recycle()
+                return@withContext
+            }
+        } catch (e: Exception) {
+            Log.e("WLensOCR", "paddle error ${shot.name}: ${e.javaClass.simpleName}: ${e.message}")
+        }
+        // Fallback: Tesseract 5 LSTM (tessdata_fast ara+eng).
         try {
             val api = tesseract(context, prefs.ocrArabic, prefs.ocrEnglish)
             if (api == null) {

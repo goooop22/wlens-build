@@ -244,7 +244,10 @@ grep -q "Unlock\|فتح القفل\|افتح\|بصمة" shots/ui-lock.xml && che
 adb shell pm clear $PKG >/dev/null 2>&1
 
 # --- OCR + crash logs ---
-adb logcat -d | grep -iE "WLensOCR|WLensSearch|tesseract|traineddata|leptonica|Error opening" > shots/ocrlog.txt 2>&1
+adb logcat -d | grep -iE "WLensOCR|WLensSearch|tesseract|traineddata|leptonica|paddle|Error opening" > shots/ocrlog.txt 2>&1
+grep -q "paddle ready" shots/ocrlog.txt && check "PADDLE_INIT_OK"
+grep -qi "paddle screenshot" shots/ocrlog.txt && check "PADDLE_OCR_USED"
+grep -q "paddle error\|paddle init failed" shots/ocrlog.txt && check "PADDLE_HAD_ERRORS"
 adb logcat -d | grep -E "FATAL|AndroidRuntime" -A15 | head -80 > shots/crash.txt 2>&1
 adb shell am force-stop $PKG
 echo DONE > shots/done.txt

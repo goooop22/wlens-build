@@ -13,8 +13,8 @@ android {
         applicationId = "com.Wannoous.wlens"
         minSdk = 30
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1"
         resConfigs("ar", "en")
     }
 
@@ -71,6 +71,10 @@ android {
             excludes += "META-INF/DEPENDENCIES"
         }
     }
+
+    aaptOptions {
+        noCompress += "onnx"
+    }
 }
 
 dependencies {
@@ -95,6 +99,7 @@ dependencies {
     implementation("androidx.work:work-runtime-ktx:2.9.1")
 
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.20.1")
 
     implementation("io.coil-kt:coil-compose:2.6.0")
     implementation("androidx.datastore:datastore-preferences:1.1.1")
