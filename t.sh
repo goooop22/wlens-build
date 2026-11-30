@@ -22,16 +22,17 @@ python3 gen_images.py >> shots/gen.log 2>&1
 adb shell mkdir -p /sdcard/Pictures/Screenshots
 for f in v/Screenshot_*.png; do adb push "$f" /sdcard/Pictures/Screenshots/ >/dev/null; done
 
-# --- REAL Arabic screenshots: Chrome rendering local Arabic HTML (real HarfBuzz shaping) ---
+# --- REAL Arabic screenshots: Chrome rendering local Arabic HTML via adb reverse (real HarfBuzz shaping) ---
 adb shell "echo 'chrome --no-first-run --disable-fre' > /data/local/tmp/chrome-command-line" 2>/dev/null
 adb shell chmod 644 /data/local/tmp/chrome-command-line 2>/dev/null
-adb shell mkdir -p /sdcard/wlens-test
-for f in w/*.html; do adb push "$f" /sdcard/wlens-test/ >/dev/null; done
-adb shell am start -a android.intent.action.VIEW -d "file:///sdcard/wlens-test/arabic_wiki.html" >/dev/null 2>&1
-sleep 12
+(cd w && python3 -m http.server 8901 >/dev/null 2>&1 &)
+sleep 2
+adb reverse tcp:8901 tcp:8901
+adb shell am start -a android.intent.action.VIEW -d "http://localhost:8901/arabic_wiki.html" >/dev/null 2>&1
+sleep 14
 adb shell screencap -p /sdcard/Pictures/Screenshots/Screenshot_web_wiki.png
-adb shell am start -a android.intent.action.VIEW -d "file:///sdcard/wlens-test/arabic_news.html" >/dev/null 2>&1
-sleep 12
+adb shell am start -a android.intent.action.VIEW -d "http://localhost:8901/arabic_news.html" >/dev/null 2>&1
+sleep 14
 adb shell screencap -p /sdcard/Pictures/Screenshots/Screenshot_web_bbc.png
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1
 
@@ -45,12 +46,18 @@ adb shell content query --uri content://media/external/images/media --projection
 
 # --- launch app, wait for full indexing ---
 adb shell pm clear $PKG >/dev/null 2>&1
+sleep 4
 adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES
 adb logcat -c
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1
 for i in $(seq 1 55); do
   sleep 6
   dump wait
+  if ! grep -q "package=\"$PKG\"" shots/ui-wait.xml 2>/dev/null; then
+    echo "app not foreground at poll $i, relaunching" >> shots/wait.log
+    adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1
+    continue
+  fi
   if grep -q "جاري فهرسة\|Indexing" shots/ui-wait.xml 2>/dev/null; then echo "still indexing $i" >> shots/wait.log; fi
   if grep -qE "$N (لقطة|shots)" shots/ui-wait.xml 2>/dev/null; then
     if ! grep -q "جاري فهرسة\|Indexing" shots/ui-wait.xml 2>/dev/null; then echo "indexed at $i" >> shots/wait.log; break; fi
@@ -78,8 +85,11 @@ except Exception as e:
 PY
 
 # --- English search via typed query ---
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 4
 tapany "Search" "البحث" >/dev/null 2>&1; sleep 2
 tapany "Search shot text" "ابحث" >/dev/null 2>&1; sleep 1
+adb shell input keyevent KEYCODE_MOVE_END >/dev/null 2>&1
+for i in $(seq 1 40); do adb shell input keyevent 67 >/dev/null 2>&1; done
 adb shell input text "Account"; sleep 5
 dump search-en; snap s-02-search-en
 if grep -q "TRX-99120" shots/ui-search-en.xml; then check "EN_SEARCH_OK"; else check "EN_SEARCH_FAILED"; fi
@@ -93,6 +103,7 @@ if grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextVi
 if grep -q "No matching results" shots/ui-search-ar.xml; then check "AR_SEARCH_ZERO_RESULTS"; else check "AR_SEARCH_HAS_RESULTS"; fi
 
 # --- open receipt detail: Arabic extraction evidence ---
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 4
 tapany "receipt" >/dev/null 2>&1; sleep 4
 dump detail; snap s-04-detail
 grep -o "Account number\|4520\|Reference" shots/ui-detail.xml | sort -u >> shots/checks.txt 2>&1
@@ -145,6 +156,8 @@ tapany "English" >/dev/null 2>&1; sleep 3
 # --- trash flow: delete receipt from detail, restore from trash ---
 tapany "Search" "البحث" >/dev/null 2>&1; sleep 2
 tapany "Search shot text" "ابحث" >/dev/null 2>&1; sleep 1
+adb shell input keyevent KEYCODE_MOVE_END >/dev/null 2>&1
+for i in $(seq 1 40); do adb shell input keyevent 67 >/dev/null 2>&1; done
 adb shell input text "TRX"; sleep 4
 tapany "receipt" >/dev/null 2>&1; sleep 3
 tapany "Delete" "حذف" >/dev/null 2>&1; sleep 2

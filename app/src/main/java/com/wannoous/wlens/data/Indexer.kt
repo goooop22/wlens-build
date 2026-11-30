@@ -200,7 +200,7 @@ object Indexer {
                 val sig = if (text.isBlank()) "" else normalize(text).take(160)
                 val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, text)
                 db.shots().upsert(shot.copy(text = text, ocrDone = true, langFlags = flags, category = cat, textSig = sig))
-                AppDb.ftsUpsert(db, shot.id, shot.name, text)
+                AppDb.ftsUpsert(db, shot.id, normalize(shot.name), normalize(text))
                 bmp.recycle()
                 return@withContext
             }
@@ -212,7 +212,7 @@ object Indexer {
         val sig = if (text.isBlank()) "" else normalize(text).take(160)
         val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, text)
         db.shots().upsert(shot.copy(text = text, ocrDone = true, langFlags = flags, category = cat, textSig = sig))
-        AppDb.ftsUpsert(db, shot.id, shot.name, text)
+        AppDb.ftsUpsert(db, shot.id, normalize(shot.name), normalize(text))
         bmp.recycle()
     }
 
