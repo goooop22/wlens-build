@@ -244,6 +244,7 @@ object Indexer {
                 Log.e("WLensOCR", "tess error ${shot.name}: ${e.javaClass.simpleName}: ${e.message}")
             }
         }
+        val hash = try { Dup.dhash(bmp) } catch (e: Exception) { "" }
         bmp.recycle()
         val t = text
         if (t == null) {
@@ -256,7 +257,7 @@ object Indexer {
         if (latinRe.containsMatchIn(t)) flags = flags or 2
         val sig = if (t.isBlank()) "" else normalize(t).take(160)
         val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, t, chatApp)
-        db.shots().upsert(shot.copy(text = t, ocrDone = true, langFlags = flags, category = cat, textSig = sig))
+        db.shots().upsert((db.shots().byId(shot.id) ?: shot).copy(text = t, ocrDone = true, langFlags = flags, category = cat, textSig = sig, phash = hash))
         AppDb.ftsUpsert(db, shot.id, normalize(shot.name), normalize(t))
     }
 

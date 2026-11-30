@@ -28,7 +28,6 @@ private sealed class Row {
     data class Item(val shot: Shot) : Row()
 }
 
-private val homeFilters = listOf("all", "receipts", "chats", "links", "codes")
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -36,9 +35,17 @@ fun HomeScreen(
     vm: MainViewModel,
     onOpenShot: (Long) -> Unit,
     onGoSearch: () -> Unit,
-    onTrash: (List<Shot>) -> Unit
+    onTrash: (List<Shot>) -> Unit,
+    onRequestUnlock: (String, () -> Unit) -> Unit
 ) {
-    val shots by vm.shots.collectAsState()
+    val shots by vm.visibleShots.collectAsState()
+    val counts by vm.categoryCounts.collectAsState()
+    val starredN by vm.starredCount.collectAsState()
+    val appKeys by vm.appKeys.collectAsState()
+    val catKeys by vm.catKeys.collectAsState()
+    val lockedNow by vm.lockedNow.collectAsState()
+    val collections by vm.collections.collectAsState()
+    val prefsNow by vm.prefs.collectAsState()
     val pending by vm.pendingCount.collectAsState()
     val total by vm.totalCount.collectAsState()
     var filter by remember { mutableStateOf("all") }
@@ -47,8 +54,13 @@ fun HomeScreen(
 
     val strToday = stringResource(R.string.today)
     val strYesterday = stringResource(R.string.yesterday)
+    LaunchedEffect(lockedNow) { if (filter != "all" && filter in lockedNow) filter = "all" }
     val filtered = remember(shots, filter) {
-        if (filter == "all") shots else shots.filter { it.category == filter }
+        when (filter) {
+            "all" -> shots
+            Sec.FAV -> shots.filter { it.starred }
+            else -> shots.filter { it.category == filter }
+        }
     }
 
     val rows = remember(filtered, strToday, strYesterday) {
@@ -83,15 +95,17 @@ fun HomeScreen(
                     Text(stringResource(R.string.delete_selected, fmtNum(selected.size)))
                 }
             }
+        } else if (filter == Sec.FAV) {
+            BigTitle(stringResource(R.string.fav_title), stringResource(R.string.home_count, fmtNum(filtered.size)))
         } else {
             BigTitle(
                 stringResource(R.string.home_title),
-                stringResource(R.string.home_count, fmtNum(total))
+                stringResource(R.string.home_count, fmtNum(if (filter == "all") shots.size else filtered.size))
             )
         }
 
         // search bar (tap to go to search tab)
-        Row(
+        if (filter != Sec.FAV) Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
@@ -110,22 +124,20 @@ fun HomeScreen(
             Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary)
         }
 
-        // category chips
+        // section chips: All, favorites, apps, categories (in the user's order; only non-empty)
         Row(
             modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            for (f in homeFilters) {
-                val label = when (f) {
-                    "all" -> stringResource(R.string.filter_all)
-                    "receipts" -> stringResource(R.string.cat_receipts)
-                    "chats" -> stringResource(R.string.cat_chats)
-                    "links" -> stringResource(R.string.cat_links)
-                    else -> stringResource(R.string.cat_codes)
-                }
+            FilterChip(selected = filter == "all", onClick = { filter = "all" }, label = { Text(stringResource(R.string.filter_all)) })
+            val chipKeys = listOf(Sec.FAV) + appKeys.filter { (counts[it] ?: 0) > 0 } + catKeys.filter { (counts[it] ?: 0) > 0 }
+            for (k in chipKeys) {
+                if (k == Sec.FAV && starredN == 0 && filter != Sec.FAV) continue
+                val isLocked = k in lockedNow
+                val label = (if (k == Sec.FAV) "★ " else "") + sectionName(k, collections) + (if (isLocked) " 🔒" else "")
                 FilterChip(
-                    selected = filter == f,
-                    onClick = { filter = f },
+                    selected = filter == k,
+                    onClick = { if (isLocked) onRequestUnlock(k) { filter = k } else filter = k },
                     label = { Text(label) }
                 )
             }

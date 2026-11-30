@@ -41,6 +41,8 @@ private sealed class Overlay {
     data class Detail(val id: Long) : Overlay()
     data class ShotList(val title: String, val key: String) : Overlay()
     object Trash : Overlay()
+    object Reorder : Overlay()
+    object Dups : Overlay()
 }
 
 class MainActivity : AppCompatActivity() {
@@ -52,6 +54,8 @@ class MainActivity : AppCompatActivity() {
 
     // debug builds only: wlens://search?q=... opens the search tab with a preset query
     var pendingSearchQuery: String? = null
+    // debug builds only: wlens://go?to=groups|settings|reorder|dups|section|detail&key=..&name=..
+    var pendingNav: android.net.Uri? = null
 
     private val trashLauncher: ActivityResultLauncher<IntentSenderRequest> =
         registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
@@ -101,6 +105,7 @@ class MainActivity : AppCompatActivity() {
             if (d != null && d.scheme == "wlens" && d.host == "search") {
                 pendingSearchQuery = d.getQueryParameter("q")
             }
+            if (d != null && d.scheme == "wlens" && d.host == "go") pendingNav = d
         }
         enableEdgeToEdge()
         vm = androidx.lifecycle.ViewModelProvider(this)[MainViewModel::class.java]
@@ -142,11 +147,54 @@ class MainActivity : AppCompatActivity() {
         lifecycle.addObserver(object : androidx.lifecycle.DefaultLifecycleObserver {
             override fun onStop(owner: androidx.lifecycle.LifecycleOwner) {
                 relock?.invoke()
+                vm.relockAll()
             }
         })
     }
 
     private var relock: (() -> Unit)? = null
+
+    private val anyAuth = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+
+    private fun canAuth(a: Int): Boolean = BiometricManager.from(this).canAuthenticate(a) == BiometricManager.BIOMETRIC_SUCCESS
+
+    private fun authenticate(credentialOnly: Boolean, onOk: () -> Unit) {
+        val executor = androidx.core.content.ContextCompat.getMainExecutor(this)
+        val cb = object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) { onOk() }
+        }
+        val b = BiometricPrompt.PromptInfo.Builder()
+            .setTitle(getString(R.string.unlock))
+            .setSubtitle(getString(R.string.unlock_sub))
+        if (credentialOnly) b.setAllowedAuthenticators(BiometricManager.Authenticators.DEVICE_CREDENTIAL)
+        else b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK).setNegativeButtonText(getString(R.string.cancel))
+        BiometricPrompt(this, executor, cb).authenticate(b.build())
+    }
+
+    private fun needCredentialToast() = Toast.makeText(this, getString(R.string.lock_need_credential), Toast.LENGTH_LONG).show()
+
+    private fun setAppLockPref(v: Boolean) {
+        if (v && !canAuth(anyAuth)) { needCredentialToast(); return }
+        lifecycleScope.launch { vm.settings.setAppLock(v) }
+    }
+
+    private fun setSectionMaster(v: Boolean) {
+        if (v) {
+            if (!canAuth(anyAuth)) { needCredentialToast(); return }
+            lifecycleScope.launch { vm.settings.setSectionLockOn(true) }
+        } else if (vm.lockedNow.value.isEmpty()) {
+            lifecycleScope.launch { vm.settings.setSectionLockOn(false) }
+        } else authenticate(true) { lifecycleScope.launch { vm.settings.setSectionLockOn(false) } }
+    }
+
+    private fun setSectionLock(key: String, on: Boolean) {
+        if (on) {
+            if (!canAuth(anyAuth)) { needCredentialToast(); return }
+            vm.setSectionLocked(key, true)
+        } else if (key in vm.unlocked.value || key !in vm.lockedNow.value) {
+            vm.setSectionLocked(key, false)
+        } else authenticate(true) { vm.setSectionLocked(key, false) }
+    }
 
     @Composable
     private fun LockGate(onUnlocked: () -> Unit) {
@@ -210,12 +258,51 @@ class MainActivity : AppCompatActivity() {
         val context = LocalContext.current
         var tab by remember { mutableStateOf(Tab.HOME) }
         var overlay by remember { mutableStateOf<Overlay>(Overlay.None) }
+        val visible by vm.visibleShots.collectAsState()
+        val lockedNow by vm.lockedNow.collectAsState()
+        val prefsS by vm.prefs.collectAsState()
+        val collectionsNow by vm.collections.collectAsState()
+        var sheetKey by remember { mutableStateOf<String?>(null) }
+        var sheetThen by remember { mutableStateOf<(() -> Unit)?>(null) }
+        val requestUnlock: (String, () -> Unit) -> Unit = { key, then ->
+            if (key !in vm.lockedNow.value) then() else { sheetKey = key; sheetThen = then }
+        }
+        val openSection: (String) -> Unit = { k -> requestUnlock(k) { overlay = Overlay.ShotList("", "col:" + k) } }
+
+        // a relocked section closes anything that shows its content
+        LaunchedEffect(lockedNow, overlay) {
+            val ov = overlay
+            if (ov is Overlay.ShotList && ov.key.startsWith("col:") && ov.key.removePrefix("col:") in lockedNow) overlay = Overlay.None
+            if (ov is Overlay.Detail) {
+                val sh = vm.shots.value.firstOrNull { it.id == ov.id }
+                if (sh != null && Sec.hidden(sh, lockedNow)) overlay = Overlay.None
+            }
+        }
 
         // system back: close overlay first, then return to home tab; exit only from home
         BackHandler(enabled = overlay !is Overlay.None) { overlay = Overlay.None }
         BackHandler(enabled = overlay is Overlay.None && tab != Tab.HOME) { tab = Tab.HOME }
 
         LaunchedEffect(Unit) {
+            pendingNav?.let { d ->
+                pendingNav = null
+                when (d.getQueryParameter("to")) {
+                    "groups" -> tab = Tab.GROUPS
+                    "settings" -> tab = Tab.SETTINGS
+                    "reorder" -> { tab = Tab.GROUPS; overlay = Overlay.Reorder }
+                    "dups" -> { tab = Tab.GROUPS; overlay = Overlay.Dups }
+                    "section" -> { tab = Tab.GROUPS; openSection(d.getQueryParameter("key") ?: "chats") }
+                    "detail" -> {
+                        val nm = d.getQueryParameter("name") ?: ""
+                        // wait for the index to contain the shot
+                        repeat(20) {
+                            val sh = vm.shots.value.firstOrNull { it.name.contains(nm) }
+                            if (sh != null) { overlay = Overlay.Detail(sh.id); return@LaunchedEffect }
+                            kotlinx.coroutines.delay(500)
+                        }
+                    }
+                }
+            }
             pendingSearchQuery?.let { q ->
                 pendingSearchQuery = null
                 tab = Tab.SEARCH
@@ -261,17 +348,23 @@ class MainActivity : AppCompatActivity() {
                             vm,
                             onOpenShot = { overlay = Overlay.Detail(it) },
                             onGoSearch = { tab = Tab.SEARCH },
-                            onTrash = { trashShots(it, true) }
+                            onTrash = { trashShots(it, true) },
+                            onRequestUnlock = requestUnlock
                         )
                         Tab.SEARCH -> SearchScreen(vm, onOpenShot = { overlay = Overlay.Detail(it) })
                         Tab.GROUPS -> GroupsScreen(
                             vm,
-                            onOpenCollection = { overlay = Overlay.ShotList("", "col:" + it) },
-                            onOpenSpecial = { overlay = Overlay.ShotList("", it) }
+                            onOpenSection = openSection,
+                            onOpenSpecial = { overlay = if (it == "dups") Overlay.Dups else Overlay.ShotList("", it) },
+                            onReorder = { overlay = Overlay.Reorder }
                         )
                         Tab.SETTINGS -> SettingsScreen(
                             vm,
                             onOpenTrash = { overlay = Overlay.Trash },
+                            onOpenDups = { overlay = Overlay.Dups },
+                            onSetAppLock = { setAppLockPref(it) },
+                            onSetSectionMaster = { setSectionMaster(it) },
+                            onSetSectionLock = { k, v -> setSectionLock(k, v) },
                             onCleanOld = { age ->
                                 val old = vm.oldShots(age)
                                 if (old.isEmpty()) {
@@ -287,26 +380,27 @@ class MainActivity : AppCompatActivity() {
                         onTrash = { trashShots(listOf(it), true); overlay = Overlay.None }
                     )
                     is Overlay.ShotList -> {
-                        val (title, list) = when {
-                            o.key.startsWith("col:") -> {
-                                val k = o.key.removePrefix("col:")
-                                val name = vm.collections.value.firstOrNull { it.key == k }?.let {
-                                    if (it.custom) it.nameAr else k
-                                } ?: ""
-                                name to vm.shotsInCollection(k)
-                            }
-                            o.key == "dups" -> "" to vm.duplicateShots()
-                            else -> "" to vm.phoneShots()
-                        }
-                        val dupT = stringResource(R.string.suggest_duplicates, fmtNum(vm.duplicateCount.value))
-                        val phoneT = stringResource(R.string.suggest_phones, fmtNum(vm.phoneCount.value))
+                        val isCol = o.key.startsWith("col:")
+                        val colKey = o.key.removePrefix("col:")
+                        val list = if (isCol) {
+                            if (colKey == Sec.FAV) visible.filter { it.starred } else visible.filter { it.category == colKey }
+                        } else vm.phoneShots()
+                        val title = if (isCol) sectionName(colKey, collectionsNow) else stringResource(R.string.suggest_phones, fmtNum(vm.phoneCount.value))
                         ShotListScreen(
-                            if (o.key.startsWith("col:")) title else if (o.key == "dups") dupT else phoneT,
-                            list,
+                            title, list,
                             onOpenShot = { overlay = Overlay.Detail(it) },
-                            onBack = { overlay = Overlay.None }
+                            onBack = { overlay = Overlay.None },
+                            lockable = isCol,
+                            lockOn = isCol && colKey in prefsS.lockedSections && prefsS.sectionLockOn,
+                            onToggleLock = {
+                                val p = vm.prefs.value
+                                val on = colKey in p.lockedSections && p.sectionLockOn
+                                setSectionLock(colKey, !on)
+                            }
                         )
                     }
+                    is Overlay.Reorder -> ReorderScreen(vm, onDone = { overlay = Overlay.None })
+                    is Overlay.Dups -> DuplicatesScreen(vm, onBack = { overlay = Overlay.None }, onTrash = { trashShots(it, true) })
                     is Overlay.Trash -> TrashScreen(
                         vm,
                         onBack = { overlay = Overlay.None },
@@ -315,6 +409,17 @@ class MainActivity : AppCompatActivity() {
                     )
                 }
             }
+        }
+
+        val sk = sheetKey
+        if (sk != null) {
+            LockSheet(
+                name = sectionName(sk, collectionsNow),
+                fingerprintAvailable = canAuth(BiometricManager.Authenticators.BIOMETRIC_WEAK),
+                onFingerprint = { authenticate(false) { vm.unlockSection(sk); sheetKey = null; sheetThen?.invoke(); sheetThen = null } },
+                onPin = { authenticate(true) { vm.unlockSection(sk); sheetKey = null; sheetThen?.invoke(); sheetThen = null } },
+                onCancel = { sheetKey = null; sheetThen = null }
+            )
         }
 
         val cc = cleanConfirm

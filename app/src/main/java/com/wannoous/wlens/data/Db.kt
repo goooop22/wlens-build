@@ -25,7 +25,7 @@ interface ShotDao {
     @Query("SELECT COUNT(*) FROM screenshots WHERE ocrDone = 0 AND trashed = 0")
     fun pendingCountFlow(): Flow<Int>
 
-    @Query("UPDATE screenshots SET ocrDone = 0, text = '', textSig = ''")
+    @Query("UPDATE screenshots SET ocrDone = 0, text = '', textSig = '', phash = ''")
     suspend fun resetOcrAll(): Int
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -39,6 +39,9 @@ interface ShotDao {
 
     @Query("UPDATE screenshots SET trashed = :trashed WHERE id IN (:ids)")
     suspend fun setTrashed(ids: List<Long>, trashed: Boolean)
+
+    @Query("UPDATE screenshots SET starred = :v WHERE id = :id")
+    suspend fun setStarred(id: Long, v: Boolean)
 
     @Query("UPDATE screenshots SET category = :cat, catManual = :manual WHERE id = :id")
     suspend fun setCategory(id: Long, cat: String?, manual: Boolean)
@@ -89,7 +92,7 @@ interface TagDao {
     suspend fun clearShot(shotId: Long)
 }
 
-@Database(entities = [Shot::class, Collection::class, Tag::class], version = 1, exportSchema = false)
+@Database(entities = [Shot::class, Collection::class, Tag::class], version = 2, exportSchema = false)
 abstract class AppDb : RoomDatabase() {
     abstract fun shots(): ShotDao
     abstract fun collections(): CollectionDao
@@ -108,8 +111,16 @@ abstract class AppDb : RoomDatabase() {
             Collection("tickets", "تذاكر وحجوزات", "Tickets & bookings")
         )
 
+        val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE screenshots ADD COLUMN starred INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE screenshots ADD COLUMN phash TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun get(c: Context): AppDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(c.applicationContext, AppDb::class.java, "wlens.db")
+                .addMigrations(MIGRATION_1_2)
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS shots_fts USING fts4(name, text)")

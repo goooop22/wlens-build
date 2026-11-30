@@ -134,4 +134,47 @@
     <string name="searching_in">البحث في: </string>
     <string name="search_scope_all">كل المجلدات</string>
     <string name="search_scope_specific">مجلد لقطات الشاشة</string>
+
+    <!-- v1.2 -->
+    <string name="app_whatsapp">واتساب</string>
+    <string name="app_telegram">تيليجرام</string>
+    <string name="app_messenger">ماسنجر</string>
+    <string name="app_fblite">فيسبوك لايت</string>
+    <string name="fav_title">المفضلة</string>
+    <string name="sections_apps">التطبيقات</string>
+    <string name="sections_cats">الفئات</string>
+    <string name="sections_count">%1$s أقسام</string>
+    <string name="reorder">ترتيب</string>
+    <string name="reorder_title">ترتيب الأقسام</string>
+    <string name="reorder_hint">اسحب المقابض لإعادة الترتيب</string>
+    <string name="sec_locked">مقفل</string>
+    <string name="sec_locked_title">قسم %1$s مقفل</string>
+    <string name="sec_locked_sub">استخدم بصمة الإصبع أو رمز الجهاز لفتح هذا القسم</string>
+    <string name="unlock_fp">فتح بالبصمة</string>
+    <string name="unlock_pin">استخدام رمز الجهاز</string>
+    <string name="section_lock">القفل</string>
+    <string name="lock_whole">قفل التطبيق بالكامل</string>
+    <string name="lock_whole_sub">يُطلب البصمة أو رمز الجهاز عند الفتح</string>
+    <string name="lock_some">قفل أقسام محددة</string>
+    <string name="lock_some_sub">اختر الأقسام التي تريد قفلها</string>
+    <string name="locked_sections">الأقسام المقفلة</string>
+    <string name="lock_need_credential">فعّل قفل الشاشة أو البصمة على هذا الهاتف أولًا</string>
+    <string name="lock_this">قفل هذا القسم</string>
+    <string name="unlock_this">إزالة القفل</string>
+    <string name="dups_title">اللقطات المكررة</string>
+    <string name="dups_summary">%1$s لقطة · %2$s ميغابايت</string>
+    <string name="dups_group">المجموعة %1$d من %2$d</string>
+    <string name="dups_match">تطابق %1$d%%</string>
+    <string name="dups_size">%1$s ميغابايت</string>
+    <string name="dups_keep">الأصلية · تبقى</string>
+    <string name="dups_del">مكررة · للحذف</string>
+    <string name="dups_none">لا توجد لقطات مكررة</string>
+    <string name="dups_move">نقل %1$s لقطة إلى سلة المحذوفات</string>
+    <string name="dups_move_sub">يمكن مراجعتها واستعادتها من السلة</string>
+    <string name="dups_row_sub">اعثر على اللقطات المتشابهة وامسح النسخ الزائدة</string>
+    <string name="share_text">مشاركة النص</string>
+    <string name="share_image">مشاركة الصورة</string>
+    <string name="copy_hint">يُنسخ النص كاملًا بنقرة واحدة</string>
+    <string name="favorite">إضافة للمفضلة</string>
+    <string name="unfavorite">إزالة من المفضلة</string>
 </resources>

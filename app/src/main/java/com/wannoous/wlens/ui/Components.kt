@@ -11,6 +11,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -115,6 +116,18 @@ fun ShotThumb(shot: Shot, modifier: Modifier = Modifier, label: String? = null) 
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )
+        if (shot.starred) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(8.dp)
+                    .size(28.dp)
+                    .background(androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.55f), androidx.compose.foundation.shape.CircleShape)
+            ) {
+                Icon(Icons.Filled.Star, null, tint = androidx.compose.ui.graphics.Color(0xFFFFC94D), modifier = Modifier.size(17.dp))
+            }
+        }
         if (label != null) {
             Box(
                 modifier = Modifier

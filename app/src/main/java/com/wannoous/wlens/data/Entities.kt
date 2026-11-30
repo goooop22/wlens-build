@@ -1,5 +1,6 @@
 package com.wannoous.wlens.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -19,7 +20,9 @@ data class Shot(
     val category: String? = null,       // collection key, auto or manual
     val catManual: Boolean = false,     // user changed it: do not re-auto-assign
     val trashed: Boolean = false,
-    val textSig: String = ""            // normalized text prefix for duplicate detection
+    val textSig: String = "",           // normalized text prefix (legacy)
+    @ColumnInfo(defaultValue = "0") val starred: Boolean = false,
+    @ColumnInfo(defaultValue = "") val phash: String = ""   // 256-bit difference hash, hex, for duplicate detection
 )
 
 @Entity(tableName = "collections")

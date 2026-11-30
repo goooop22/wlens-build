@@ -21,8 +21,14 @@ data class Prefs(
     val pureBlack: Boolean = true,
     val scheme: Int = -1,             // -1 dynamic (wallpaper), else seed index
     val uiLang: String = "",          // "" system, "ar", "en"
-    val appLock: Boolean = false
-)
+    val appLock: Boolean = false,
+    val sectionLockOn: Boolean = false,        // master switch for per-section locks
+    val lockedSections: Set<String> = emptySet(),
+    val sectionOrder: List<String> = emptyList()
+) {
+    /** Sections that currently need unlocking (empty when the master switch is off). */
+    val activeLocks: Set<String> get() = if (sectionLockOn) lockedSections else emptySet()
+}
 
 class SettingsRepository(private val context: Context) {
     private object K {
@@ -36,6 +42,9 @@ class SettingsRepository(private val context: Context) {
         val SCHEME = intPreferencesKey("scheme")
         val LANG = stringPreferencesKey("ui_lang")
         val LOCK = booleanPreferencesKey("app_lock")
+        val SEC_LOCK_ON = booleanPreferencesKey("sec_lock_on")
+        val SEC_LOCKED = stringPreferencesKey("sec_locked")
+        val SEC_ORDER = stringPreferencesKey("sec_order")
     }
 
     val prefs: Flow<Prefs> = context.ds.data.map { p ->
@@ -49,7 +58,10 @@ class SettingsRepository(private val context: Context) {
             pureBlack = p[K.PURE] ?: true,
             scheme = p[K.SCHEME] ?: -1,
             uiLang = p[K.LANG] ?: "",
-            appLock = p[K.LOCK] ?: false
+            appLock = p[K.LOCK] ?: false,
+            sectionLockOn = p[K.SEC_LOCK_ON] ?: false,
+            lockedSections = (p[K.SEC_LOCKED] ?: "").split(',').filter { it.isNotBlank() }.toSet(),
+            sectionOrder = (p[K.SEC_ORDER] ?: "").split(',').filter { it.isNotBlank() }
         )
     }
 
@@ -62,4 +74,11 @@ class SettingsRepository(private val context: Context) {
     suspend fun setScheme(v: Int) = context.ds.edit { it[K.SCHEME] = v }
     suspend fun setUiLang(v: String) = context.ds.edit { it[K.LANG] = v }
     suspend fun setAppLock(v: Boolean) = context.ds.edit { it[K.LOCK] = v }
+    suspend fun setSectionLockOn(v: Boolean) = context.ds.edit { it[K.SEC_LOCK_ON] = v }
+    suspend fun setSectionLocked(key: String, v: Boolean) = context.ds.edit {
+        val cur = (it[K.SEC_LOCKED] ?: "").split(',').filter { s -> s.isNotBlank() }.toMutableSet()
+        if (v) { cur.add(key); it[K.SEC_LOCK_ON] = true } else cur.remove(key)
+        it[K.SEC_LOCKED] = cur.joinToString(",")
+    }
+    suspend fun setSectionOrder(keys: List<String>) = context.ds.edit { it[K.SEC_ORDER] = keys.joinToString(",") }
 }

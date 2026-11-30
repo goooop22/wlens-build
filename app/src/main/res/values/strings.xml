@@ -143,4 +143,47 @@
     <string name="searching_in">Searching in: </string>
     <string name="search_scope_all">All folders</string>
     <string name="search_scope_specific">Screenshots folder</string>
+
+    <!-- v1.2 -->
+    <string name="app_whatsapp">WhatsApp</string>
+    <string name="app_telegram">Telegram</string>
+    <string name="app_messenger">Messenger</string>
+    <string name="app_fblite">Facebook Lite</string>
+    <string name="fav_title">Favorites</string>
+    <string name="sections_apps">Apps</string>
+    <string name="sections_cats">Categories</string>
+    <string name="sections_count">%1$s sections</string>
+    <string name="reorder">Reorder</string>
+    <string name="reorder_title">Reorder sections</string>
+    <string name="reorder_hint">Drag the handles to reorder</string>
+    <string name="sec_locked">Locked</string>
+    <string name="sec_locked_title">%1$s is locked</string>
+    <string name="sec_locked_sub">Use your fingerprint or device code to open this section</string>
+    <string name="unlock_fp">Unlock with fingerprint</string>
+    <string name="unlock_pin">Use device code</string>
+    <string name="section_lock">Lock</string>
+    <string name="lock_whole">Lock the whole app</string>
+    <string name="lock_whole_sub">Fingerprint or device code needed to open</string>
+    <string name="lock_some">Lock specific sections</string>
+    <string name="lock_some_sub">Choose which sections to lock</string>
+    <string name="locked_sections">Locked sections</string>
+    <string name="lock_need_credential">Set a screen lock or fingerprint on this phone first</string>
+    <string name="lock_this">Lock this section</string>
+    <string name="unlock_this">Remove lock</string>
+    <string name="dups_title">Duplicate shots</string>
+    <string name="dups_summary">%1$s shots · %2$s MB</string>
+    <string name="dups_group">Group %1$d of %2$d</string>
+    <string name="dups_match">%1$d%% match</string>
+    <string name="dups_size">%1$s MB</string>
+    <string name="dups_keep">Original · kept</string>
+    <string name="dups_del">Duplicate · to delete</string>
+    <string name="dups_none">No duplicate shots found</string>
+    <string name="dups_move">Move %1$s shots to trash</string>
+    <string name="dups_move_sub">You can review and restore them from the trash</string>
+    <string name="dups_row_sub">Find similar shots and clear the extras</string>
+    <string name="share_text">Share text</string>
+    <string name="share_image">Share image</string>
+    <string name="copy_hint">Copies the full text in one tap</string>
+    <string name="favorite">Favorite</string>
+    <string name="unfavorite">Remove from favorites</string>
 </resources>

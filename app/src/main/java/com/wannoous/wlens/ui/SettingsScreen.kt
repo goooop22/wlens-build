@@ -27,8 +27,16 @@ import kotlinx.coroutines.launch
 fun SettingsScreen(
     vm: MainViewModel,
     onOpenTrash: () -> Unit,
-    onCleanOld: (Long) -> Unit
+    onCleanOld: (Long) -> Unit,
+    onOpenDups: () -> Unit,
+    onSetAppLock: (Boolean) -> Unit,
+    onSetSectionMaster: (Boolean) -> Unit,
+    onSetSectionLock: (String, Boolean) -> Unit
 ) {
+    val collections by vm.collections.collectAsState()
+    val appKeys by vm.appKeys.collectAsState()
+    val catKeys by vm.catKeys.collectAsState()
+    val dupCount by vm.duplicateCount.collectAsState()
     val prefs by vm.prefs.collectAsState()
     val scope = rememberCoroutineScope()
     var themeDialog by remember { mutableStateOf(false) }
@@ -106,12 +114,21 @@ fun SettingsScreen(
                 Text(stringResource(R.string.on_device_sub), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        ToggleRow(stringResource(R.string.app_lock), null, prefs.appLock) { v ->
-            scope.launch { vm.settings.setAppLock(v) }
+
+        // ---- locks ----
+        SectionLabel(stringResource(R.string.section_lock))
+        ToggleRow(stringResource(R.string.lock_whole), stringResource(R.string.lock_whole_sub), prefs.appLock) { v -> onSetAppLock(v) }
+        ToggleRow(stringResource(R.string.lock_some), stringResource(R.string.lock_some_sub), prefs.sectionLockOn) { v -> onSetSectionMaster(v) }
+        if (prefs.sectionLockOn) {
+            SectionLabel(stringResource(R.string.locked_sections))
+            for (k in catKeys + appKeys + Sec.FAV) {
+                ToggleRow(sectionName(k, collections), null, k in prefs.lockedSections) { v -> onSetSectionLock(k, v) }
+            }
         }
 
         // ---- manage ----
         SectionLabel(stringResource(R.string.section_manage))
+        ClickRow(stringResource(R.string.dups_title) + (if (dupCount > 0) " (" + fmtNum(dupCount) + ")" else ""), stringResource(R.string.dups_row_sub), null) { onOpenDups() }
         ClickRow(stringResource(R.string.trash), stringResource(R.string.trash_sub), null) { onOpenTrash() }
         ClickRow(stringResource(R.string.clean_old), stringResource(R.string.clean_old_sub), null) { cleanDialog = true }
 

@@ -8,6 +8,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.StarBorder
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,6 +33,18 @@ import com.wannoous.wlens.data.Shot
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+fun shareText(context: Context, text: String) {
+    if (text.isBlank()) return
+    try {
+        val i = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, text)
+        }
+        val ch = android.content.Intent.createChooser(i, null).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(ch)
+    } catch (e: Exception) { }
+}
 
 fun copyText(context: Context, cm: androidx.compose.ui.platform.ClipboardManager, text: String, msg: String) {
     cm.setText(AnnotatedString(text))
@@ -65,6 +82,16 @@ fun DetailScreen(
                 Text(
                     SimpleDateFormat("d MMMM yyyy - h:mm a", Locale.getDefault()).format(Date(s.dateAdded)),
                     fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(
+                onClick = { vm.toggleStar(s.id, !s.starred) },
+                modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, androidx.compose.foundation.shape.CircleShape)
+            ) {
+                Icon(
+                    if (s.starred) Icons.Filled.Star else Icons.Filled.StarBorder,
+                    contentDescription = stringResource(if (s.starred) R.string.unfavorite else R.string.favorite),
+                    tint = if (s.starred) androidx.compose.ui.graphics.Color(0xFFFFC94D) else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             TextButton(onClick = onBack) { Text("‹ " + stringResource(R.string.done)) }
@@ -107,33 +134,50 @@ fun DetailScreen(
             }
         }
 
-        // action buttons: two rows so Arabic labels never wrap mid-word
+        // full text: share or copy in one tap
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(
+                    onClick = { shareText(context, s.text) },
+                    enabled = s.text.isNotBlank(),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Icon(Icons.Filled.Share, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.share_text), fontSize = 14.sp, maxLines = 1, softWrap = false)
+                }
                 Button(
                     onClick = { copyText(context, cm, s.text, textCopiedMsg) },
                     enabled = s.text.isNotBlank(),
                     modifier = Modifier.weight(1f)
-                ) { Text(stringResource(R.string.copy_text), fontSize = 13.sp, maxLines = 1, softWrap = false) }
-                OutlinedButton(onClick = { onShare(s) }, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.share), fontSize = 13.sp, maxLines = 1, softWrap = false)
+                ) {
+                    Icon(Icons.Filled.ContentCopy, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.copy_text), fontSize = 14.sp, maxLines = 1, softWrap = false)
                 }
             }
+            Text(
+                stringResource(R.string.copy_hint),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
+            )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { onShare(s) }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.share_image), fontSize = 13.sp, maxLines = 1, softWrap = false)
+                }
                 OutlinedButton(onClick = { pickGroup = true }, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.add_to_group), fontSize = 13.sp, maxLines = 1, softWrap = false)
                 }
-                OutlinedButton(onClick = { onTrash(s) }, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.delete), fontSize = 13.sp, maxLines = 1, softWrap = false)
-                }
+            }
+            OutlinedButton(onClick = { onTrash(s) }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.delete), fontSize = 13.sp, maxLines = 1, softWrap = false)
             }
         }
 
         // collection
         SectionLabel(stringResource(R.string.the_group))
-        val colName = collections.firstOrNull { it.key == s.category }?.let {
-            if (it.custom) it.nameAr else collectionLabel(it.key)
-        } ?: stringResource(R.string.no_group)
+        val colName = if (s.category != null) sectionName(s.category, collections) else stringResource(R.string.no_group)
         ClickRow(colName, null, stringResource(R.string.change)) { pickGroup = true }
 
         // tags
@@ -155,6 +199,9 @@ fun DetailScreen(
                 Column {
                     TextButton(onClick = { vm.setCategory(shotId, null); pickGroup = false }) {
                         Text(stringResource(R.string.no_group))
+                    }
+                    for (k in Sec.APPS) {
+                        TextButton(onClick = { vm.setCategory(shotId, k); pickGroup = false }) { Text(collectionLabel(k)) }
                     }
                     for (c in collections) {
                         TextButton(onClick = { vm.setCategory(shotId, c.key); pickGroup = false }) {
@@ -207,6 +254,11 @@ fun collectionLabel(key: String): String = when (key) {
     "maps" -> stringResource(R.string.cat_maps)
     "study" -> stringResource(R.string.cat_study)
     "tickets" -> stringResource(R.string.cat_tickets)
+    "whatsapp" -> stringResource(R.string.app_whatsapp)
+    "telegram" -> stringResource(R.string.app_telegram)
+    "messenger" -> stringResource(R.string.app_messenger)
+    "fblite" -> stringResource(R.string.app_fblite)
+    "favorites" -> stringResource(R.string.fav_title)
     else -> key
 }
 

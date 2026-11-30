@@ -8,7 +8,16 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.*
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -21,48 +30,103 @@ import com.wannoous.wlens.R
 @Composable
 fun GroupsScreen(
     vm: MainViewModel,
-    onOpenCollection: (String) -> Unit,
-    onOpenSpecial: (String) -> Unit   // "dups" or "phones"
+    onOpenSection: (String) -> Unit,   // the host checks locks
+    onOpenSpecial: (String) -> Unit,   // "dups" or "phones"
+    onReorder: () -> Unit
 ) {
     val collections by vm.collections.collectAsState()
     val counts by vm.categoryCounts.collectAsState()
     val dupCount by vm.duplicateCount.collectAsState()
     val phoneCount by vm.phoneCount.collectAsState()
+    val appKeys by vm.appKeys.collectAsState()
+    val catKeys by vm.catKeys.collectAsState()
+    val visible by vm.visibleShots.collectAsState()
+    val locked by vm.lockedNow.collectAsState()
+    val starred by vm.starredCount.collectAsState()
     var newGroup by remember { mutableStateOf(false) }
 
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        BigTitle(stringResource(R.string.groups_title), stringResource(R.string.groups_auto))
+    val shownApps = appKeys.filter { (counts[it] ?: 0) > 0 }
+    val lockedLabel = stringResource(R.string.sec_locked)
 
-        val cols = collections
-        val rows = (cols.size + 1 + 1) / 2
-        Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-            var i = 0
-            val all = cols + null // last cell = new group
-            while (i < all.size) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    for (j in 0..1) {
-                        val idx = i + j
-                        if (idx < all.size) {
-                            val c = all[idx]
-                            if (c != null) {
-                                GroupCard(
-                                    name = if (c.custom) c.nameAr else collectionLabel(c.key),
-                                    count = counts[c.key] ?: 0,
-                                    modifier = Modifier.weight(1f)
-                                ) { onOpenCollection(c.key) }
-                            } else {
-                                GroupCard(
-                                    name = stringResource(R.string.new_group),
-                                    count = 0,
-                                    modifier = Modifier.weight(1f)
-                                ) { newGroup = true }
-                            }
-                        } else {
-                            Spacer(Modifier.weight(1f))
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(end = 16.dp)) {
+            Box(modifier = Modifier.weight(1f)) {
+                BigTitle(stringResource(R.string.groups_title), stringResource(R.string.sections_count, fmtNum(shownApps.size + catKeys.size)))
+            }
+            OutlinedButton(onClick = onReorder) {
+                Icon(Icons.Filled.SwapVert, null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.reorder))
+            }
+        }
+
+        // favorites
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 5.dp)
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
+                .clickable { onOpenSection(Sec.FAV) }
+                .padding(16.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(stringResource(R.string.fav_title), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                Text(
+                    if (Sec.FAV in locked) lockedLabel else stringResource(R.string.group_items, fmtNum(starred)),
+                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Icon(
+                if (Sec.FAV in locked) Icons.Filled.Lock else Icons.Filled.Star, null,
+                tint = if (Sec.FAV in locked) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFFFFC94D)
+            )
+        }
+
+        if (shownApps.isNotEmpty()) {
+            SectionLabel(stringResource(R.string.sections_apps))
+            Column(modifier = Modifier.padding(horizontal = 11.dp)) {
+                for (pair in shownApps.chunked(2)) {
+                    Row(modifier = Modifier.fillMaxWidth()) {
+                        for (k in pair) {
+                            AppCard(
+                                name = sectionName(k, collections),
+                                count = counts[k] ?: 0,
+                                key = k,
+                                locked = k in locked,
+                                lockedLabel = lockedLabel,
+                                preview = visible.firstOrNull { it.category == k },
+                                modifier = Modifier.weight(1f)
+                            ) { onOpenSection(k) }
                         }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
-                i += 2
+            }
+        }
+
+        SectionLabel(stringResource(R.string.sections_cats))
+        Column(modifier = Modifier.padding(horizontal = 11.dp)) {
+            val all: List<String?> = catKeys + null
+            for (pair in all.chunked(2)) {
+                Row(modifier = Modifier.fillMaxWidth()) {
+                    for (k in pair) {
+                        if (k != null) {
+                            CategoryCard(
+                                name = sectionName(k, collections),
+                                countText = if (k in locked) lockedLabel else stringResource(R.string.group_items, fmtNum(counts[k] ?: 0)),
+                                locked = k in locked,
+                                modifier = Modifier.weight(1f)
+                            ) { onOpenSection(k) }
+                        } else {
+                            CategoryCard(
+                                name = stringResource(R.string.new_group), countText = "", locked = false,
+                                modifier = Modifier.weight(1f)
+                            ) { newGroup = true }
+                        }
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
             }
         }
 
@@ -104,6 +168,58 @@ fun GroupsScreen(
 }
 
 @Composable
+fun AppCard(
+    name: String, count: Int, key: String, locked: Boolean, lockedLabel: String,
+    preview: com.wannoous.wlens.data.Shot?, modifier: Modifier = Modifier, onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .padding(5.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick)
+    ) {
+        Box(modifier = Modifier.fillMaxWidth().height(96.dp).background(Sec.tint(key)), contentAlignment = Alignment.Center) {
+            if (locked) {
+                Icon(Icons.Filled.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(30.dp))
+            } else if (preview != null) {
+                AsyncImage(preview.uri, null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
+            }
+        }
+        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+            Text(name, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            Text(
+                if (locked) lockedLabel else stringResource(R.string.group_items, fmtNum(count)),
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+fun CategoryCard(name: String, countText: String, locked: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .padding(5.dp)
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(20.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            if (countText.isNotEmpty()) Text(countText, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.size(34.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+        ) {
+            if (locked) Icon(Icons.Filled.Lock, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+@Composable
 fun GroupCard(name: String, count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Column(
         modifier = modifier
@@ -140,10 +256,22 @@ fun SuggestionRow(title: String, action: String, onClick: () -> Unit) {
 
 /** Simple list of shots for a collection or a smart suggestion. */
 @Composable
-fun ShotListScreen(title: String, shots: List<com.wannoous.wlens.data.Shot>, onOpenShot: (Long) -> Unit, onBack: () -> Unit) {
+fun ShotListScreen(
+    title: String, shots: List<com.wannoous.wlens.data.Shot>, onOpenShot: (Long) -> Unit, onBack: () -> Unit,
+    lockable: Boolean = false, lockOn: Boolean = false, onToggleLock: () -> Unit = {}
+) {
     Column(modifier = Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
             Text(title, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
+            if (lockable) {
+                IconButton(onClick = onToggleLock) {
+                    Icon(
+                        if (lockOn) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                        contentDescription = stringResource(if (lockOn) R.string.unlock_this else R.string.lock_this),
+                        tint = if (lockOn) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
             TextButton(onClick = onBack) { Text("‹ " + stringResource(R.string.done)) }
         }
         LazyVerticalGrid(

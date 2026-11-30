@@ -45,6 +45,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val totalCount: StateFlow<Int> = dao.countFlow()
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
+    // ------- sections: order, locks, favorites -------
+    /** Sections unlocked in this session (cleared when the app goes to the background). */
+    val unlocked = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Locked sections whose content is hidden right now. */
+    val lockedNow: StateFlow<Set<String>> = combine(prefs, unlocked) { p, u -> p.activeLocks - u }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    /** Shots that may be shown: everything except locked sections (and favorites when that is locked). */
+    val visibleShots: StateFlow<List<Shot>> = combine(shots, lockedNow) { list, lk ->
+        if (lk.isEmpty()) list else list.filter { !Sec.hidden(it, lk) }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val appKeys: StateFlow<List<String>> = prefs.map { Sec.order(it.sectionOrder, Sec.APPS) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, Sec.APPS)
+
+    val catKeys: StateFlow<List<String>> = combine(prefs, collections) { p, cols ->
+        Sec.order(p.sectionOrder, cols.map { it.key })
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val starredCount: StateFlow<Int> = shots.map { l -> l.count { it.starred } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    fun unlockSection(key: String) { unlocked.value = unlocked.value + key }
+    fun relockAll() { unlocked.value = emptySet() }
+    fun toggleStar(id: Long, v: Boolean) = viewModelScope.launch { dao.setStarred(id, v) }
+    fun setSectionOrder(keys: List<String>) = viewModelScope.launch { settings.setSectionOrder(keys) }
+    fun setSectionLocked(key: String, v: Boolean) = viewModelScope.launch {
+        settings.setSectionLocked(key, v)
+        if (v) unlocked.value = unlocked.value - key
+    }
+
     // ------- search -------
     val query = MutableStateFlow("")
     val filterLang = MutableStateFlow(0)   // 0 all, 1 arabic, 2 english
@@ -53,8 +85,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val rawQuery = query.debounce(250).distinctUntilChanged()
 
     val results: StateFlow<List<SearchResult>> =
-        combine(rawQuery, filterLang, filterWeek) { q, lang, week -> Triple(q, lang, week) }
-            .mapLatest { (q, lang, week) ->
+        combine(rawQuery, filterLang, filterWeek, lockedNow) { q, lang, week, lk -> listOf(q, lang, week, lk) }
+            .mapLatest { args ->
+                val q = args[0] as String
+                val lang = args[1] as Int
+                val week = args[2] as Boolean
+                @Suppress("UNCHECKED_CAST") val lk = args[3] as Set<String>
                 if (q.isBlank()) return@mapLatest emptyList()
                 try {
                     val match = Indexer.buildMatchQuery(q) ?: return@mapLatest emptyList()
@@ -63,12 +99,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
                     val raw = dao.rawSearch(SimpleSQLiteQuery(sql, arrayOf(match)))
                     android.util.Log.i("WLensSearch", "q='$q' match='$match' rawRows=${raw.size}")
-                    val ok = { s: Shot -> (lang == 0 || (s.langFlags and lang) != 0) && (!week || s.dateAdded >= weekAgo) }
+                    val ok = { s: Shot -> !Sec.hidden(s, lk) && (lang == 0 || (s.langFlags and lang) != 0) && (!week || s.dateAdded >= weekAgo) }
                     val exact = raw.filter(ok).map { s -> toResult(s, q) }
                     // typo-tolerant pass: shots whose text has near matches for every query word
                     val seen = exact.map { it.shot.id }.toHashSet()
                     val toks = Indexer.normalize(q).split(' ').filter { it.isNotBlank() }
-                    val fuzzy = shots.value.asSequence()
+                    val fuzzy = visibleShots.value.asSequence()
                         .filter { it.id !in seen && it.text.isNotBlank() && ok(it) }
                         .filter { Fuzzy.matchesAll(toks, Indexer.normalize(it.text)) }
                         .take(100)
@@ -104,26 +140,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ------- smart suggestions -------
-    val duplicateCount: StateFlow<Int> = shots.map { list ->
-        list.filter { it.textSig.isNotEmpty() }
-            .groupBy { it.textSig }
-            .filter { it.value.size > 1 }
-            .values.sumOf { it.size - 1 }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    val dupGroups: StateFlow<List<Dup.Group>> = visibleShots.debounce(400)
+        .mapLatest { list -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Dup.groups(list) } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val phoneCount: StateFlow<Int> = shots.map { list ->
+    val duplicateCount: StateFlow<Int> = dupGroups.map { g -> g.sumOf { it.dups.size } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    val phoneCount: StateFlow<Int> = visibleShots.map { list ->
         list.count { it.text.isNotBlank() && EntityExtractor.hasPhone(it.text) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
-    fun duplicateShots(): List<Shot> {
-        val list = shots.value
-        return list.filter { it.textSig.isNotEmpty() }
-            .groupBy { it.textSig }
-            .filter { it.value.size > 1 }
-            .values.flatten()
-    }
-
-    fun phoneShots(): List<Shot> = shots.value.filter { it.text.isNotBlank() && EntityExtractor.hasPhone(it.text) }
+    fun phoneShots(): List<Shot> = visibleShots.value.filter { it.text.isNotBlank() && EntityExtractor.hasPhone(it.text) }
 
     // ------- mutations -------
     fun setCategory(id: Long, cat: String?) = viewModelScope.launch { dao.setCategory(id, cat, true) }
@@ -162,10 +190,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         Indexer.incremental(getApplication(), prefs.value, ocrLimit = 60)
     }
 
-    fun shotsInCollection(key: String): List<Shot> = shots.value.filter { it.category == key }
+    fun shotsInCollection(key: String): List<Shot> =
+        if (key == Sec.FAV) visibleShots.value.filter { it.starred } else visibleShots.value.filter { it.category == key }
 
     fun oldShots(olderThanMillis: Long): List<Shot> {
         val cutoff = System.currentTimeMillis() - olderThanMillis
-        return shots.value.filter { it.dateAdded < cutoff }
+        return visibleShots.value.filter { it.dateAdded < cutoff }
     }
 }
