@@ -112,6 +112,7 @@
     <string name="app_lock">قفل التطبيق ببصمة الإصبع</string>
     <string name="unlock">افتح W Lens</string>
     <string name="unlock_sub">استخدم بصمتك أو قفل الشاشة</string>
+    <string name="lock_unavailable">تطبيق W Lens مقفل. أعدّ بصمة الإصبع أو قفل الشاشة على هذا الجهاز لفتحه.</string>
 
     <string name="section_manage">إدارة</string>
     <string name="trash">سلة المحذوفات</string>

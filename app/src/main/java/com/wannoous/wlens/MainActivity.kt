@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
@@ -148,6 +149,7 @@ class MainActivity : AppCompatActivity() {
         val context = LocalContext.current
         val activity = context as AppCompatActivity
         var failed by remember { mutableStateOf(false) }
+        var unavailable by remember { mutableStateOf(false) }
 
         fun prompt() {
             val executor = androidx.core.content.ContextCompat.getMainExecutor(activity)
@@ -171,15 +173,30 @@ class MainActivity : AppCompatActivity() {
         LaunchedEffect(Unit) {
             val bm = BiometricManager.from(activity)
             val can = bm.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL)
-            if (can == BiometricManager.BIOMETRIC_SUCCESS) prompt() else onUnlocked()
+            if (can == BiometricManager.BIOMETRIC_SUCCESS) prompt() else unavailable = true
         }
 
         Box(
             modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
             contentAlignment = Alignment.Center
         ) {
-            if (failed) {
-                Button(onClick = { failed = false; prompt() }) { Text(stringResource(R.string.unlock)) }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(stringResource(R.string.unlock), fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
+                Spacer(Modifier.height(8.dp))
+                if (unavailable) {
+                    Text(
+                        stringResource(R.string.lock_unavailable),
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 32.dp)
+                    )
+                } else {
+                    Text(stringResource(R.string.unlock_sub), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (failed) {
+                        Spacer(Modifier.height(16.dp))
+                        Button(onClick = { failed = false; prompt() }) { Text(stringResource(R.string.unlock)) }
+                    }
+                }
             }
         }
     }
