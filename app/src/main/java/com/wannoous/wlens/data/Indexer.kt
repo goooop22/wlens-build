@@ -128,10 +128,11 @@ object Indexer {
         } catch (e: Exception) { null }
     }
 
-    private fun normalize(s: String): String {
-        var t = Normalizer.normalize(s, Normalizer.Form.NFKC)
+    fun normalize(s: String): String {
+        var t = com.wannoous.wlens.categorize.EntityExtractor.asciiDigits(Normalizer.normalize(s, Normalizer.Form.NFKC))
         t = t.replace("[\\u064B-\\u065F\\u0670]".toRegex(), "") // Arabic diacritics
-        t = t.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي').replace('ة', 'ه')
+        t = t.replace("ـ", "") // tatweel
+        t = t.replace('أ', 'ا').replace('إ', 'ا').replace('آ', 'ا').replace('ى', 'ي').replace('ة', 'ه').replace('ؤ', 'و').replace('ئ', 'ي')
         return t.lowercase().replace("\\s+".toRegex(), " ").trim()
     }
 
@@ -203,7 +204,7 @@ object Indexer {
     } }
 
     /** Bump when the OCR engine or its models change; forces a one-time re-OCR of the whole library. */
-    private const val OCR_ENGINE_VER = "paddle1"
+    private const val OCR_ENGINE_VER = "paddle2"
 
     private suspend fun ocrOne(context: Context, db: AppDb, shot: Shot, prefs: Prefs) = withContext(Dispatchers.IO) {
         val bmp = loadBitmap(context, shot.uri)

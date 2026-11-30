@@ -30,15 +30,35 @@ data class Entity(val kind: Kind, val value: String, val start: Int, val end: In
 object EntityExtractor {
     private val urlRe = Regex("""(https?://[^\s<>"'،]+|www\.[^\s<>"'،]+)""")
     private val emailRe = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}""")
-    private val phoneRe = Regex("""(?:\+?\d[\d\s\-().]{6,}\d)""")
+    // Egyptian mobile numbers only: 01[0125] + 8 digits (11 digits), or +20 1[0125] + 8 digits (13 chars).
+    private val phoneRe = Regex("""(?<![\d+])(?:(?:\+|00)20[\s\-]?|0)1[0125](?:[\s\-.]?\d){8}(?!\d)""")
+
+    /** Arabic-Indic and Persian digits to ASCII, 1:1 so string offsets stay valid. */
+    fun asciiDigits(s: String): String {
+        val sb = StringBuilder(s.length)
+        for (c in s) sb.append(
+            when (c) {
+                in '\u0660'..'\u0669' -> '0' + (c - '\u0660')
+                in '\u06F0'..'\u06F9' -> '0' + (c - '\u06F0')
+                else -> c
+            }
+        )
+        return sb.toString()
+    }
+
+    /** Canonical form: 01xxxxxxxxx for local numbers, +201xxxxxxxxx for international ones. */
+    private fun canonical(raw: String): String {
+        val d = raw.filter { it in '0'..'9' }
+        val intl = raw.trimStart().startsWith("+") || raw.trimStart().startsWith("00")
+        return if (intl) "+" + d.removePrefix("00") else d
+    }
 
     fun extract(text: String): List<Entity> {
         val out = ArrayList<Entity>()
         for (m in urlRe.findAll(text)) out.add(Entity(Entity.Kind.URL, m.value, m.range.first, m.range.last + 1))
         for (m in emailRe.findAll(text)) out.add(Entity(Entity.Kind.EMAIL, m.value, m.range.first, m.range.last + 1))
-        for (m in phoneRe.findAll(text)) {
-            val digits = m.value.filter { it.isDigit() }
-            if (digits.length in 8..15) out.add(Entity(Entity.Kind.PHONE, m.value.trim(), m.range.first, m.range.last + 1))
+        for (m in phoneRe.findAll(asciiDigits(text))) {
+            out.add(Entity(Entity.Kind.PHONE, canonical(m.value), m.range.first, m.range.last + 1))
         }
         val res = ArrayList<Entity>()
         var lastEnd = -1

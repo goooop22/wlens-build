@@ -27,6 +27,10 @@ import kotlin.math.sin
  */
 object PaddleOcr {
     private const val TAG = "WLensOCR"
+    /** Detector max side. 1280 (was 960) so small text in tall screenshots stays readable. */
+    private const val DET_LIMIT = 1280f
+    /** Min blank CTC steps (about one line height) that counts as a gap with unread ink. */
+    private const val GAP_STEPS = 5
 
     @Volatile private var env: OrtEnvironment? = null
     @Volatile private var det: OrtSession? = null
@@ -71,7 +75,7 @@ object PaddleOcr {
         val lines = ArrayList<String>()
         for (box in detect(d, all, w0, h0)) {
             val crop = cropQuad(all, w0, h0, box) ?: continue
-            val t = recognize(r, crop.first, crop.second, crop.third).trim()
+            val t = recognizeLine(r, crop.first, crop.second, crop.third).trim()
             if (t.isNotEmpty()) lines.add(t)
         }
         return lines.joinToString("\n")
@@ -90,7 +94,7 @@ object PaddleOcr {
     /** Returns up to 1000 boxes, each 8 floats (x1,y1..x4,y4) in original image coords. */
     private fun detect(sess: OrtSession, pix: IntArray, w0: Int, h0: Int): List<FloatArray> {
         val e = env ?: return emptyList()
-        val scale = 960f / max(w0, h0)
+        val scale = DET_LIMIT / max(w0, h0)
         val sw: Int
         val sh: Int
         val small: IntArray
@@ -358,10 +362,13 @@ object PaddleOcr {
 
     // ---------- recognition ----------
 
-    private fun recognize(sess: OrtSession, crop: IntArray, cw: Int, ch: Int): String {
-        val e = env ?: return ""
+    private class Raw(val t: Int, val classes: Int, val probs: FloatArray)
+    private class Tok(val t: Int, val ch: String, val conf: Float)
+
+    private fun recRaw(sess: OrtSession, crop: IntArray, cw: Int, ch: Int): Raw? {
+        val e = env ?: return null
         val nw = max(8, (cw * 48f / ch).roundToInt()).coerceAtMost(3200)
-        val resized = resizeBilinear(crop, cw, ch, nw, 48)
+        val resized = if (ch > 48) resizeArea(crop, cw, ch, nw, 48) else resizeBilinear(crop, cw, ch, nw, 48)
         val input = FloatArray(3 * 48 * nw)
         for (y in 0 until 48) {
             val off = y * nw
@@ -373,36 +380,36 @@ object PaddleOcr {
                 input[2 * 48 * nw + idx] = (((c shr 16) and 0xFF) - 127.5f) / 127.5f // R
             }
         }
-        var shape: LongArray
         OnnxTensor.createTensor(e, directFloats(input), longArrayOf(1, 3, 48, nw.toLong())).use { tensor ->
             sess.run(mapOf("x" to tensor)).use { result ->
                 val ot = result[0] as OnnxTensor
-                shape = ot.info.shape
+                val shape = ot.info.shape
                 val fb = ot.floatBuffer
                 val arr = FloatArray(fb.remaining())
                 fb.get(arr)
-                return ctcDecode(arr, shape[1].toInt(), shape[2].toInt())
+                return Raw(shape[1].toInt(), shape[2].toInt(), arr)
             }
         }
     }
 
-    private val arRe = Regex("[؀-ۿﭐ-﷼]")
-
-    private fun ctcDecode(out: FloatArray, t: Int, classes: Int): String {
-        val sb = StringBuilder()
+    private fun tokens(r: Raw): List<Tok> {
+        val out = ArrayList<Tok>()
         var prev = -1
-        for (i in 0 until t) {
-            val off = i * classes
-            var best = 0; var bestV = out[off]
-            for (j in 1 until classes) if (out[off + j] > bestV) { bestV = out[off + j]; best = j }
-            if (best != 0 && best != prev) {
-                sb.append(if (best - 1 >= dict.size) ' ' else dict[best - 1])
-            }
+        for (i in 0 until r.t) {
+            val off = i * r.classes
+            var best = 0; var bestV = r.probs[off]
+            for (j in 1 until r.classes) if (r.probs[off + j] > bestV) { bestV = r.probs[off + j]; best = j }
+            if (best != 0 && best != prev) out.add(Tok(i, if (best - 1 >= dict.size) " " else dict[best - 1], bestV))
             prev = best
         }
-        val s = sb.toString()
+        return out
+    }
+
+    private val arRe = Regex("[؀-ۿﭐ-﷼]")
+
+    /** Visual-order text -> logical order: Arabic reads right to left, digit/Latin runs keep left-to-right. */
+    private fun toLogical(s: String): String {
         if (!arRe.containsMatchIn(s)) return s
-        // Arabic lines come out in visual order: reverse the whole string, then re-reverse each non-Arabic run
         val rev = s.reversed()
         val res = StringBuilder()
         var i = 0
@@ -421,7 +428,150 @@ object PaddleOcr {
         return res.toString()
     }
 
+    private fun recVisual(sess: OrtSession, crop: IntArray, cw: Int, ch: Int): String {
+        val r = recRaw(sess, crop, cw, ch) ?: return ""
+        return tokens(r).filter { it.conf >= 0.5f }.joinToString("") { it.ch }
+    }
+
+    private fun gray(c: Int): Int = ((c shr 16 and 0xFF) * 299 + (c shr 8 and 0xFF) * 587 + (c and 0xFF) * 114) / 1000
+
+    /** True for columns with no ink (relative to the border background colour). */
+    private fun blankCols(crop: IntArray, cw: Int, ch: Int): BooleanArray {
+        val border = ArrayList<Int>(2 * (cw + ch))
+        for (y in 0 until ch) { border.add(gray(crop[y * cw])); border.add(gray(crop[y * cw + cw - 1])) }
+        for (x in 0 until cw) { border.add(gray(crop[x])); border.add(gray(crop[(ch - 1) * cw + x])) }
+        border.sort()
+        val bg = border[border.size / 2]
+        return BooleanArray(cw) { x ->
+            var ink = false
+            for (y in 0 until ch) if (kotlin.math.abs(gray(crop[y * cw + x]) - bg) > 50) { ink = true; break }
+            !ink
+        }
+    }
+
+    private fun inkIn(crop: IntArray, cw: Int, ch: Int, x0: Int, x1: Int): Boolean {
+        val a = x0.coerceAtLeast(0); val b = x1.coerceAtMost(cw)
+        if (b <= a) return false
+        var mn = 255; var mx = 0; var sum = 0.0; var sum2 = 0.0; var n = 0
+        for (y in 0 until ch) for (x in a until b) {
+            val g = gray(crop[y * cw + x]); if (g < mn) mn = g; if (g > mx) mx = g
+            sum += g; sum2 += g.toDouble() * g; n++
+        }
+        val mean = sum / n
+        val sd = kotlin.math.sqrt((sum2 / n - mean * mean).coerceAtLeast(0.0))
+        return (mx - mn) > 60 && sd > 20
+    }
+
+    /** Blank run centre in [lo,hi]: rightmost when right=true, else leftmost; fallback to x. */
+    private fun snap(blank: BooleanArray, x: Int, lo: Int, hi: Int, right: Boolean): Int {
+        val l = lo.coerceAtLeast(0); val h = hi.coerceAtMost(blank.size - 1)
+        var best = -1.0
+        var i = l
+        while (i <= h) {
+            if (blank[i]) {
+                var j = i
+                while (j <= h && blank[j]) j++
+                val c = (i + j - 1) / 2.0
+                if (best < 0 || (right && c > best) || (!right && c < best)) best = c
+                i = j
+            } else i++
+        }
+        return if (best >= 0) best.toInt() else x
+    }
+
+    /** Sub-crop columns [x0,x1) with replicated border padding (4 top/bottom, 8 left/right). */
+    private fun subCrop(crop: IntArray, cw: Int, ch: Int, x0: Int, x1: Int): Triple<IntArray, Int, Int> {
+        val w = (x1 - x0).coerceAtLeast(1)
+        val pw = w + 16; val ph = ch + 8
+        val out = IntArray(pw * ph)
+        for (y in 0 until ph) {
+            val sy = (y - 4).coerceIn(0, ch - 1)
+            for (x in 0 until pw) {
+                val sx = (x0 + x - 8).coerceIn(0, cw - 1).coerceIn(x0.coerceIn(0, cw - 1), (x1 - 1).coerceIn(0, cw - 1))
+                out[y * pw + x] = crop[sy * cw + sx]
+            }
+        }
+        return Triple(out, pw, ph)
+    }
+
+    /**
+     * One text line. The Arabic recognizer often drops digits and Latin words that sit inside an
+     * Arabic line (it emits nothing for them). Find stretches of the line with ink but no output,
+     * re-read just those stretches on their own, then merge everything in visual order.
+     */
+    private fun recognizeLine(sess: OrtSession, crop: IntArray, cw: Int, ch: Int): String {
+        val r = recRaw(sess, crop, cw, ch) ?: return ""
+        val toks = tokens(r)
+        val t = r.t
+        val iso = HashSet<Int>()
+        for (i in toks.indices) {
+            val pg = if (i > 0) toks[i].t - toks[i - 1].t - 1 else 99
+            val ng = if (i + 1 < toks.size) toks[i + 1].t - toks[i].t - 1 else 99
+            if (pg >= GAP_STEPS && ng >= GAP_STEPS) iso.add(i)
+        }
+        val keep = toks.filterIndexed { i, _ -> i !in iso }
+        // pieces: position -> visual text
+        val pos = ArrayList<Double>(); val txt = ArrayList<String>(); val gap = HashSet<Int>()
+        for (k in keep) { pos.add(k.t.toDouble()); txt.add(k.ch) }
+        val pts = ArrayList<Int>(); pts.add(-1); for (k in keep) pts.add(k.t); pts.add(t)
+        var blank: BooleanArray? = null
+        val sw = cw.toFloat() / t
+        for (p in 0 until pts.size - 1) {
+            val a = pts[p]; val b = pts[p + 1]
+            if (b - a - 1 < GAP_STEPS) continue
+            if (blank == null) blank = blankCols(crop, cw, ch)
+            val x0 = if (a < 0) 0 else snap(blank, ((a + 1.5f) * sw).toInt(), ((a + 1.0f) * sw).toInt(), ((a + 2.5f) * sw).toInt(), false)
+            val x1 = if (b >= t) cw else snap(blank, ((b - 0.5f) * sw).toInt(), ((b - 2.0f) * sw).toInt(), ((b - 0.2f) * sw).toInt(), true)
+            var done = false
+            if (x1 > x0 && inkIn(crop, cw, ch, x0, x1)) {
+                val sub = subCrop(crop, cw, ch, x0, (x1 + 1).coerceAtMost(cw))
+                var st = recVisual(sess, sub.first, sub.second, sub.third).trim()
+                st = st.replace(Regex("(\\d)\\s*:\\s*$"), "$1 :")
+                if (st.isNotEmpty()) { pos.add(a + 0.5); txt.add(st); gap.add(pos.size - 1); done = true }
+            }
+            if (!done) for (i in iso) { val k = toks[i]; if (k.t > a && k.t < b) { pos.add(k.t.toDouble()); txt.add(k.ch) } }
+        }
+        // isolated tokens in no handled gap (e.g. gap with no run) keep their place
+        val order = pos.indices.sortedBy { pos[it] }
+        fun lat(c: Char) = c.code < 128 && c.isLetterOrDigit()
+        val sbv = StringBuilder()
+        for ((n, idx) in order.withIndex()) {
+            var piece = txt[idx]
+            if (idx in gap) {
+                if (sbv.isNotEmpty() && !(lat(sbv.last()) && lat(piece.first())) && sbv.last() != ' ') piece = " $piece"
+                val nxt = if (n + 1 < order.size) txt[order[n + 1]] else ""
+                if (nxt.isNotEmpty() && !(lat(piece.last()) && lat(nxt.first())) && nxt.first() != ' ') piece = "$piece "
+            }
+            sbv.append(piece)
+        }
+        var s = sbv.toString().replace(Regex(" +"), " ")
+        s = toLogical(s).replace(Regex(" +:"), ":")
+        return s
+    }
+
     // ---------- shared image helpers ----------
+
+    /** Box-filter (area) downscale, like cv2.INTER_AREA: keeps thin strokes and digits from aliasing away. */
+    private fun resizeArea(src: IntArray, sw: Int, sh: Int, dw: Int, dh: Int): IntArray {
+        val out = IntArray(dw * dh)
+        val fx = sw.toFloat() / dw
+        val fy = sh.toFloat() / dh
+        for (y in 0 until dh) {
+            val y0 = (y * fy).toInt().coerceIn(0, sh - 1)
+            val y1 = kotlin.math.ceil(((y + 1) * fy).toDouble()).toInt().coerceIn(y0 + 1, sh)
+            for (x in 0 until dw) {
+                val x0 = (x * fx).toInt().coerceIn(0, sw - 1)
+                val x1 = kotlin.math.ceil(((x + 1) * fx).toDouble()).toInt().coerceIn(x0 + 1, sw)
+                var r = 0L; var g = 0L; var b = 0L; var n = 0
+                for (yy in y0 until y1) for (xx in x0 until x1) {
+                    val c = src[yy * sw + xx]
+                    r += (c shr 16) and 0xFF; g += (c shr 8) and 0xFF; b += c and 0xFF; n++
+                }
+                out[y * dw + x] = (0xFF shl 24) or ((r / n).toInt() shl 16) or ((g / n).toInt() shl 8) or (b / n).toInt()
+            }
+        }
+        return out
+    }
 
     /** cv2-style bilinear resize (src = (dst+0.5)*scale - 0.5, clamped). */
     private fun resizeBilinear(src: IntArray, sw: Int, sh: Int, dw: Int, dh: Int): IntArray {

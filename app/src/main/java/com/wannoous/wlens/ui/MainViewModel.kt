@@ -63,12 +63,19 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
                     val raw = dao.rawSearch(SimpleSQLiteQuery(sql, arrayOf(match)))
                     android.util.Log.i("WLensSearch", "q='$q' match='$match' rawRows=${raw.size}")
-                    raw
-                        .filter { s ->
-                            (lang == 0 || (s.langFlags and lang) != 0) &&
-                            (!week || s.dateAdded >= weekAgo)
-                        }
+                    val ok = { s: Shot -> (lang == 0 || (s.langFlags and lang) != 0) && (!week || s.dateAdded >= weekAgo) }
+                    val exact = raw.filter(ok).map { s -> toResult(s, q) }
+                    // typo-tolerant pass: shots whose text has near matches for every query word
+                    val seen = exact.map { it.shot.id }.toHashSet()
+                    val toks = Indexer.normalize(q).split(' ').filter { it.isNotBlank() }
+                    val fuzzy = shots.value.asSequence()
+                        .filter { it.id !in seen && it.text.isNotBlank() && ok(it) }
+                        .filter { Fuzzy.matchesAll(toks, Indexer.normalize(it.text)) }
+                        .take(100)
                         .map { s -> toResult(s, q) }
+                        .toList()
+                    android.util.Log.i("WLensSearch", "q='$q' exact=${exact.size} fuzzy=${fuzzy.size}")
+                    exact + fuzzy
                 } catch (e: Exception) {
                     android.util.Log.e("WLensSearch", "search failed for '$q': ${e.javaClass.simpleName}: ${e.message}")
                     emptyList()
