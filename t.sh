@@ -229,6 +229,23 @@ grep -q 'package="com.Wannoous.wlens"' shots/ui-trash2.xml && grep -q "Trash is 
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 allowdlg
 
+# --- upgrade-heal test: drop the engine-version pref, relaunch, expect one-time full re-OCR ---
+# Simulates his phone: v1.0 DB rows marked done(-empty), v1.1 detects engine change, re-OCRs all.
+adb shell run-as $PKG rm -f shared_prefs/wlens_ocr.xml 2>/dev/null
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 25
+adb logcat -d | grep "queued full re-OCR" | tail -1
+adb logcat -d | grep -q "queued full re-OCR" && check "UPGRADE_HEAL_TRIGGERED"
+n=0
+for i in $(seq 1 20); do
+  sleep 10
+  for f in wlens.db wlens.db-wal wlens.db-shm; do adb exec-out run-as $PKG cat databases/$f > shots/$f 2>/dev/null; done
+  n=$(python3 -c "import sqlite3; con=sqlite3.connect('file:shots/wlens.db?mode=ro', uri=True); print(con.execute('SELECT COUNT(*) FROM shots_fts').fetchone()[0])" 2>/dev/null || echo 0)
+  echo "heal poll $i: fts=$n" >> shots/snaplog.txt
+  [ "$n" = "12" ] && break
+done
+[ "$n" = "12" ] && check "UPGRADE_HEAL_REOCR_OK"
+
 # --- app lock: enable, relaunch, verify lock screen, then clear ---
 for i in 1 2 3; do
   dump prelock
