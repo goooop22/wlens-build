@@ -28,6 +28,10 @@ interface ShotDao {
     @Query("UPDATE screenshots SET ocrDone = 0, text = '', textSig = '', phash = ''")
     suspend fun resetOcrAll(): Int
 
+    /** Re-read only shots currently filed under a chat section (keeps their text until the new pass finishes). */
+    @Query("UPDATE screenshots SET ocrDone = 0 WHERE category IN ('chats','whatsapp','telegram','messenger','fblite')")
+    suspend fun resetChatShots(): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(s: Shot)
 

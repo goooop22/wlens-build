@@ -150,7 +150,12 @@ object Indexer {
         if (sp.getString("engineVer", "") != OCR_ENGINE_VER) {
             val n = dao.resetOcrAll()
             Log.i("WLensOCR", "engine $OCR_ENGINE_VER: queued full re-OCR of $n shots")
-            sp.edit().putString("engineVer", OCR_ENGINE_VER).apply()
+            sp.edit().putString("engineVer", OCR_ENGINE_VER).putString("chatFix", "2").apply()
+        } else if (sp.getString("chatFix", "") != "2") {
+            // v1.2.1: chat sections were over-matched by app names in text; re-check only the shots filed as chats
+            val n = dao.resetChatShots()
+            Log.i("WLensOCR", "chatFix: queued re-check of $n chat-filed shots")
+            sp.edit().putString("chatFix", "2").apply()
         }
 
         // seed default collections

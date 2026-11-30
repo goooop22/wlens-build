@@ -272,6 +272,32 @@ allowdlg
 
 # ================= v1.2 feature tests =================
 go() { adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://go?to=$1${2:+&$2}'" >> shots/amstart.txt 2>&1; sleep ${3:-6}; echo "go $1 $2: $(adb shell dumpsys activity activities | grep -m1 -i topResumedActivity)" >> shots/snaplog.txt; adb logcat -d -b crash >> shots/crash2.txt 2>&1; adb logcat -c -b crash; }
+# --- chatFix migration: restore the OLD wrong state (file-manager shots filed as chats), clear the flag, relaunch ---
+adb shell am force-stop $PKG; sleep 3
+pulldb sim0
+python3 - >> shots/snaplog.txt 2>&1 <<'EOFPY'
+import sqlite3
+con=sqlite3.connect('shots/sim0/wlens.db')
+n=con.execute("UPDATE screenshots SET category='chats' WHERE name LIKE 'Screenshot_neg_%'").rowcount
+print("SIM set neg shots to chats:", n)
+con.commit(); con.execute("PRAGMA wal_checkpoint(TRUNCATE)"); con.close()
+EOFPY
+adb shell "run-as $PKG sh -c 'rm -f databases/wlens.db-wal databases/wlens.db-shm; sed -i /chatFix/d shared_prefs/wlens_ocr.xml'" >> shots/snaplog.txt 2>&1
+adb shell "run-as $PKG sh -c 'cat > databases/wlens.db'" < shots/sim0/wlens.db
+adb logcat -c
+adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1
+for i in $(seq 1 60); do
+  sleep 10
+  pulldb sim1
+  c=$(python3 dbtool.py count shots/sim1 2>/dev/null | tr -d '(),' | awk '{print $1}')
+  r=$(adb logcat -d | grep -c "chatFix: queued")
+  echo "chatFix poll $i: ocrDone=$c queued_log=$r" >> shots/snaplog.txt
+  [ "$r" -ge 1 ] && [ "${c:-0}" -ge "$N" ] && break
+done
+adb logcat -d | grep "chatFix" >> shots/snaplog.txt
+adb logcat -d | grep -q "chatFix: queued" && check "CHATFIX_MIGRATION_RAN"
+python3 dbtool.py q shots/sim1 "SELECT name,category FROM screenshots WHERE name LIKE 'Screenshot_neg_%'" >> shots/checks.txt 2>&1
+python3 dbtool.py q shots/sim1 "SELECT COUNT(*) FROM screenshots WHERE name LIKE 'Screenshot_neg_%' AND category IN ('chats','whatsapp','telegram','messenger','fblite')" | grep -q "(0,)" && check "CHATFIX_NEG_CLEARED"
 pulldb now
 python3 dbtool.py dump shots/now shots/now.json >> shots/snaplog.txt 2>&1
 python3 - >> shots/checks.txt 2>&1 <<'PY'
