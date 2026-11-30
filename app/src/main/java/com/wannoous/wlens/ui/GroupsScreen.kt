@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.*
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -33,7 +34,8 @@ fun GroupsScreen(
     vm: MainViewModel,
     onOpenSection: (String) -> Unit,   // the host checks locks
     onOpenSpecial: (String) -> Unit,   // "dups" or "phones"
-    onReorder: () -> Unit
+    onReorder: () -> Unit,
+    onEditGroup: (String) -> Unit      // a custom group's rules editor
 ) {
     val collections by vm.collections.collectAsState()
     val counts by vm.categoryCounts.collectAsState()
@@ -46,7 +48,14 @@ fun GroupsScreen(
     val starred by vm.starredCount.collectAsState()
     var newGroup by remember { mutableStateOf(false) }
 
-    val shownApps = appKeys.filter { (counts[it] ?: 0) > 0 }
+    val pending by vm.pendingCount.collectAsState()
+    val indexing = pending > 0
+    val liveApps = appKeys.filter { (counts[it] ?: 0) > 0 }
+    // while a re-index runs, keep showing the sections that were there before it, greyed as updating
+    var lastApps by remember { mutableStateOf(liveApps) }
+    LaunchedEffect(liveApps, indexing) { if (!indexing) lastApps = liveApps }
+    val shownApps = if (indexing) (liveApps + lastApps).distinct() else liveApps
+    val updatingLabel = stringResource(R.string.updating_sections)
     val lockedLabel = stringResource(R.string.sec_locked)
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -90,12 +99,15 @@ fun GroupsScreen(
                 for (pair in shownApps.chunked(2)) {
                     Row(modifier = Modifier.fillMaxWidth()) {
                         for (k in pair) {
+                            val updating = indexing && (counts[k] ?: 0) == 0
                             AppCard(
                                 name = sectionName(k, collections),
                                 count = counts[k] ?: 0,
                                 key = k,
                                 locked = k in locked,
                                 lockedLabel = lockedLabel,
+                                updating = updating,
+                                updatingLabel = updatingLabel,
                                 preview = visible.firstOrNull { it.category == k },
                                 modifier = Modifier.weight(1f)
                             ) { onOpenSection(k) }
@@ -113,11 +125,13 @@ fun GroupsScreen(
                 Row(modifier = Modifier.fillMaxWidth()) {
                     for (k in pair) {
                         if (k != null) {
+                            val col = collections.firstOrNull { it.key == k }
                             CategoryCard(
                                 name = sectionName(k, collections),
                                 countText = if (k in locked) lockedLabel else stringResource(R.string.group_items, fmtNum(counts[k] ?: 0)),
                                 locked = k in locked,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.weight(1f),
+                                onLongClick = if (col?.custom == true) { { onEditGroup(col.key) } } else null
                             ) { onOpenSection(k) }
                         } else {
                             CategoryCard(
@@ -171,6 +185,7 @@ fun GroupsScreen(
 @Composable
 fun AppCard(
     name: String, count: Int, key: String, locked: Boolean, lockedLabel: String,
+    updating: Boolean = false, updatingLabel: String = "",
     preview: com.wannoous.wlens.data.Shot?, modifier: Modifier = Modifier, onClick: () -> Unit
 ) {
     Column(
@@ -178,33 +193,35 @@ fun AppCard(
             .padding(5.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant)
-            .clickable(onClick = onClick)
+            .alpha(if (updating) 0.55f else 1f)
+            .clickable(enabled = !updating, onClick = onClick)
     ) {
         Box(modifier = Modifier.fillMaxWidth().height(96.dp).background(Sec.tint(key)), contentAlignment = Alignment.Center) {
             if (locked) {
                 Icon(Icons.Filled.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(30.dp))
-            } else if (preview != null) {
+            } else if (preview != null && !updating) {
                 AsyncImage(preview.uri, null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
             }
         }
         Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
             Text(name, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
             Text(
-                if (locked) lockedLabel else stringResource(R.string.group_items, fmtNum(count)),
+                if (locked) lockedLabel else if (updating) updatingLabel else stringResource(R.string.group_items, fmtNum(count)),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun CategoryCard(name: String, countText: String, locked: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun CategoryCard(name: String, countText: String, locked: Boolean, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .padding(5.dp)
             .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -255,14 +272,15 @@ fun SuggestionRow(title: String, action: String, onClick: () -> Unit) {
     }
 }
 
-/** List of shots for a collection or a smart suggestion: multi-select (share, delete to trash) and a layout button. */
+/** List of shots for a collection or a smart suggestion: multi-select (share, permanent delete) and a layout button. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun ShotListScreen(
-    title: String, shots: List<com.wannoous.wlens.data.Shot>, onOpenShot: (Long) -> Unit, onBack: () -> Unit,
+    title: String, shots: List<com.wannoous.wlens.data.Shot>, onOpenShot: (Long, List<Long>) -> Unit, onBack: () -> Unit,
     cols: Int, onCycleLayout: () -> Unit,
     onShare: (List<com.wannoous.wlens.data.Shot>) -> Unit, onTrash: (List<com.wannoous.wlens.data.Shot>) -> Unit,
-    lockable: Boolean = false, lockOn: Boolean = false, onToggleLock: () -> Unit = {}
+    lockable: Boolean = false, lockOn: Boolean = false, onToggleLock: () -> Unit = {},
+    ruleCol: com.wannoous.wlens.data.Collection? = null, onEditRule: () -> Unit = {}
 ) {
     val selected = remember { mutableStateListOf<Long>() }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -275,9 +293,11 @@ fun ShotListScreen(
                 onShare = { onShare(shots.filter { selected.contains(it.id) }) },
                 onDelete = { confirmDelete = true }
             )
-        } else Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
-            Text(title, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f))
-            LayoutButton(cols, onCycleLayout)
+        } else Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp)) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, fontSize = 26.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground)
+                Text(stringResource(R.string.group_items, fmtNum(shots.size)), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (lockable) {
                 IconButton(onClick = onToggleLock) {
                     Icon(
@@ -288,6 +308,26 @@ fun ShotListScreen(
                 }
             }
             TextButton(onClick = onBack) { Text("‹ " + stringResource(R.string.done)) }
+            LayoutButton(cols, onCycleLayout)
+        }
+        if (ruleCol != null && ruleCol.keywords.isNotBlank()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                    .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(18.dp))
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.rule_keywords_title), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f))
+                    Text(
+                        ruleCol.keywords.split('\n', ',').filter { it.isNotBlank() }.joinToString("  ·  "),
+                        fontSize = 14.sp, color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 2
+                    )
+                }
+                TextButton(onClick = onEditRule) { Text(stringResource(R.string.edit)) }
+            }
         }
         LazyVerticalGrid(
             columns = GridCells.Fixed(cols),
@@ -308,13 +348,25 @@ fun ShotListScreen(
                             .combinedClickable(
                                 onClick = {
                                     if (selected.isNotEmpty()) { if (isSel) selected.remove(sh.id) else selected.add(sh.id) }
-                                    else onOpenShot(sh.id)
+                                    else onOpenShot(sh.id, shots.map { it.id })
                                 },
                                 onLongClick = { if (isSel) selected.remove(sh.id) else selected.add(sh.id) }
                             ),
                         label = shortName(sh.name)
                     )
                     if (isSel) SelectedOverlay(Modifier.matchParentSize())
+                    if (sh.catRule != null) {
+                        Text(
+                            stringResource(R.string.auto_badge),
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(6.dp)
+                                .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.9f), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
                 }
             }
         }

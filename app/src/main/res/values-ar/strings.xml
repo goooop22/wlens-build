@@ -9,7 +9,7 @@
 
     <string name="home_title">لقطاتي</string>
     <string name="home_count">%1$s لقطة</string>
-    <string name="home_search_hint">ابحث في نص اللقطات بالعربية أو الإنجليزية</string>
+    <string name="home_search_hint">ابحث…</string>
     <string name="filter_all">الكل</string>
     <string name="cat_receipts">إيصالات</string>
     <string name="cat_chats">محادثات</string>
@@ -25,10 +25,12 @@
 
     <string name="select_all">تحديد الكل</string>
     <string name="delete_selected">حذف (%1$s)</string>
+    <string name="close">إغلاق</string>
+    <string name="updating_sections">جارٍ التحديث…</string>
     <string name="cancel">إلغاء</string>
     <string name="delete">حذف</string>
-    <string name="confirm_delete_title">نقل إلى سلة المحذوفات؟</string>
-    <string name="confirm_delete_body">سيتم نقل %1$s لقطة إلى السلة. يمكنك استعادتها لاحقاً.</string>
+    <string name="confirm_delete_title">حذف نهائي؟</string>
+    <string name="confirm_delete_body">سيتم حذف %1$s لقطة نهائيًا. لا يمكن التراجع عن هذا.</string>
     <string name="moved_to_trash">تم النقل إلى السلة</string>
 
     <string name="search_title">البحث</string>
@@ -99,6 +101,9 @@
     <string name="pure_black">الأسود النقي</string>
     <string name="dynamic_color">ألوان من الخلفية</string>
     <string name="dynamic_color_sub">تتبع ألوان Material You</string>
+    <string name="color_auto">تلقائي من الخلفية</string>
+    <string name="color_custom">مخصص</string>
+    <string name="pure_black_sub">استخدم سمة داكنة بلون أسود نقي</string>
 
     <string name="section_language">اللغة</string>
     <string name="language">لغة التطبيق</string>
@@ -122,6 +127,59 @@
     <string name="older_than_3">أقدم من 3 أشهر</string>
     <string name="older_than_6">أقدم من 6 أشهر</string>
     <string name="older_than_12">أقدم من سنة</string>
+
+    <string name="edit_group">تعديل المجموعة</string>
+    <string name="save">حفظ</string>
+    <string name="group_name">اسم المجموعة</string>
+    <string name="rule_keywords_title">كلمات التصنيف التلقائي</string>
+    <string name="rule_keywords_sub">تُضاف إلى هذه المجموعة تلقائيًا أي لقطة يظهر في نصها إحدى هذه الكلمات</string>
+    <string name="add_keyword_chip">إضافة كلمة</string>
+    <string name="new_keyword_hint">اكتب كلمة ثم اضغط إضافة</string>
+    <string name="add">إضافة</string>
+    <string name="match_condition">شرط المطابقة</string>
+    <string name="match_any">أي كلمة</string>
+    <string name="match_all">كل الكلمات</string>
+    <string name="rule_new_shots">تصنيف تلقائي للقطات الجديدة</string>
+    <string name="rule_new_shots_sub">يعمل مع كل لقطة تتم فهرستها</string>
+    <string name="rule_existing">%1$d لقطة موجودة تطابق الكلمات حاليًا</string>
+    <string name="rule_existing_sub">اضغط لإضافتها إلى المجموعة الآن</string>
+    <string name="rule_none_match">لا توجد لقطات موجودة مطابقة حاليًا</string>
+    <string name="auto_badge">تلقائي</string>
+    <string name="ruled_into">صُنفت تلقائيًا في &#171;%1$s&#187;</string>
+    <string name="ruled_because">بسبب الكلمات: %1$s</string>
+    <string name="undo">تراجع</string>
+    <string name="edit">تعديل</string>
+    <string name="group_keywords_hint">كلمات مفتاحية مفصولة بفواصل</string>
+    <string name="group_keywords_sub">اللقطات الجديدة المطابقة تُحفظ في هذه المجموعة تلقائيًا عند قراءتها</string>
+
+    <string name="backup_card_title">نسخة احتياطية للفهرس</string>
+    <string name="backup_card_sub">احفظ فهرس اللقطات ونصوصها المستخرجة في ملف، واستعده لاحقًا من دون إعادة الفهرسة.</string>
+    <string name="backup_save_btn">حفظ الفهرس في ملف</string>
+    <string name="backup_restore_btn">استعادة من ملف</string>
+    <string name="last_backup_none">آخر نسخة: لا توجد نسخة بعد</string>
+    <string name="last_backup_fmt">آخر نسخة: %1$s</string>
+    <string name="backup_saving">جارٍ حفظ الفهرس…</string>
+    <string name="backup_restoring">جارٍ استعادة الفهرس…</string>
+    <string name="backup_progress">%1$s من %2$s لقطة</string>
+    <string name="backup_keep_open">لا تُغلق التطبيق حتى ينتهي الحفظ</string>
+    <string name="backup_done_title">تم حفظ الفهرس</string>
+    <string name="backup_done_stats">%1$s لقطة · %2$s</string>
+    <string name="share_file">مشاركة الملف</string>
+    <string name="restore_done_title">تمت استعادة الفهرس</string>
+    <string name="restore_done_sub">أُضيفت %1$s لقطة إلى نتائج البحث\nلم تتغير لقطاتك ولم يُحذف أي شيء</string>
+    <string name="restore_skipped_note">اللقطات غير الموجودة على الجهاز تُتجاهل</string>
+    <string name="open_search">فتح البحث</string>
+    <string name="unit_mb">ميغابايت</string>
+    <string name="unit_kb">كيلوبايت</string>
+    <string name="section_backup">النسخ الاحتياطي</string>
+    <string name="backup_now">نسخ احتياطي للفهرس والإعدادات</string>
+    <string name="backup_sub">يُحفظ في Download/WLens</string>
+    <string name="restore_now">استعادة من نسخة احتياطية</string>
+    <string name="restore_sub">اختر ملف نسخة W Lens محفوظة</string>
+    <string name="backup_done">تم حفظ النسخة (%1$d لقطة)</string>
+    <string name="backup_failed">تعذر حفظ النسخة الاحتياطية</string>
+    <string name="restore_done">تمت استعادة %1$d لقطة</string>
+    <string name="restore_failed">فشلت الاستعادة - الملف ليس نسخة W Lens</string>
 
     <string name="section_about">عن التطبيق</string>
     <string name="version">الإصدار</string>
@@ -169,8 +227,13 @@
     <string name="dups_keep">الأصلية</string>
     <string name="dups_del">مكررة</string>
     <string name="dups_none">لا توجد لقطات مكررة</string>
-    <string name="dups_move">نقل %1$s لقطة إلى سلة المحذوفات</string>
-    <string name="dups_move_sub">يمكن مراجعتها واستعادتها من السلة</string>
+    <string name="dups_move">حذف %1$s لقطة نهائيًا</string>
+    <string name="dups_move_sub">لا يمكن التراجع عن هذا</string>
+    <string name="similar_shots">لقطات متشابهة</string>
+    <string name="similar_hint">ليست نسخًا مطابقة. المس اللقطات التي تريد حذفها - لم يتم تحديد أي شيء.</string>
+    <string name="delete_selected">حذف المحدد (%1$s)</string>
+    <string name="re_read_shot">إعادة قراءة اللقطة</string>
+    <string name="re_reading">جارٍ القراءة...</string>
     <string name="dups_row_sub">اعثر على اللقطات المتشابهة وامسح النسخ الزائدة</string>
     <string name="share_text">مشاركة النص</string>
     <string name="share_image">مشاركة الصورة</string>

@@ -11,7 +11,7 @@
     <!-- Home -->
     <string name="home_title">My Shots</string>
     <string name="home_count">%1$s shots</string>
-    <string name="home_search_hint">Search shot text in Arabic or English</string>
+    <string name="home_search_hint">Search…</string>
     <string name="filter_all">All</string>
     <string name="cat_receipts">Receipts</string>
     <string name="cat_chats">Chats</string>
@@ -28,10 +28,12 @@
     <!-- Selection / bulk actions -->
     <string name="select_all">Select all</string>
     <string name="delete_selected">Delete (%1$s)</string>
+    <string name="close">Close</string>
+    <string name="updating_sections">Updating…</string>
     <string name="cancel">Cancel</string>
     <string name="delete">Delete</string>
-    <string name="confirm_delete_title">Move to trash?</string>
-    <string name="confirm_delete_body">%1$s shots will be moved to the trash. You can restore them later.</string>
+    <string name="confirm_delete_title">Delete permanently?</string>
+    <string name="confirm_delete_body">%1$s shots will be permanently deleted. This cannot be undone.</string>
     <string name="moved_to_trash">Moved to trash</string>
 
     <!-- Search -->
@@ -107,6 +109,9 @@
     <string name="pure_black">Pure black</string>
     <string name="dynamic_color">Colors from wallpaper</string>
     <string name="dynamic_color_sub">Follows Material You colors</string>
+    <string name="color_auto">Automatic from wallpaper</string>
+    <string name="color_custom">Custom</string>
+    <string name="pure_black_sub">Use a pitch-black dark theme</string>
 
     <string name="section_language">Language</string>
     <string name="language">App language</string>
@@ -130,6 +135,59 @@
     <string name="older_than_3">Older than 3 months</string>
     <string name="older_than_6">Older than 6 months</string>
     <string name="older_than_12">Older than a year</string>
+
+    <string name="edit_group">Edit group</string>
+    <string name="save">Save</string>
+    <string name="group_name">Group name</string>
+    <string name="rule_keywords_title">Auto-filing keywords</string>
+    <string name="rule_keywords_sub">Shots whose text contains these words file themselves into this group</string>
+    <string name="add_keyword_chip">Add word</string>
+    <string name="new_keyword_hint">Type a word then tap add</string>
+    <string name="add">Add</string>
+    <string name="match_condition">Match condition</string>
+    <string name="match_any">Any word</string>
+    <string name="match_all">All words</string>
+    <string name="rule_new_shots">Auto-file new shots</string>
+    <string name="rule_new_shots_sub">Works with every shot as it is indexed</string>
+    <string name="rule_existing">%1$d existing shots match the words now</string>
+    <string name="rule_existing_sub">Tap to add them to the group now</string>
+    <string name="rule_none_match">No existing shots match right now</string>
+    <string name="auto_badge">Auto</string>
+    <string name="ruled_into">Auto-filed into &#171;%1$s&#187;</string>
+    <string name="ruled_because">Because of the words: %1$s</string>
+    <string name="undo">Undo</string>
+    <string name="edit">Edit</string>
+    <string name="group_keywords_hint">Keywords, separated by commas</string>
+    <string name="group_keywords_sub">New matching shots file themselves into this group when read</string>
+
+    <string name="backup_card_title">Index backup</string>
+    <string name="backup_card_sub">Save your shot index and extracted text to a file, and restore it later without re-indexing.</string>
+    <string name="backup_save_btn">Save index to a file</string>
+    <string name="backup_restore_btn">Restore from a file</string>
+    <string name="last_backup_none">Last backup: none yet</string>
+    <string name="last_backup_fmt">Last backup: %1$s</string>
+    <string name="backup_saving">Saving index…</string>
+    <string name="backup_restoring">Restoring index…</string>
+    <string name="backup_progress">%1$s of %2$s shots</string>
+    <string name="backup_keep_open">Keep the app open until it finishes</string>
+    <string name="backup_done_title">Index saved</string>
+    <string name="backup_done_stats">%1$s shots · %2$s</string>
+    <string name="share_file">Share file</string>
+    <string name="restore_done_title">Index restored</string>
+    <string name="restore_done_sub">Added %1$s shots to search results\nYour shots are unchanged and nothing was deleted</string>
+    <string name="restore_skipped_note">Shots not on this device are skipped</string>
+    <string name="open_search">Open search</string>
+    <string name="unit_mb">MB</string>
+    <string name="unit_kb">KB</string>
+    <string name="section_backup">Backup</string>
+    <string name="backup_now">Back up index &amp; settings</string>
+    <string name="backup_sub">Saved to Download/WLens</string>
+    <string name="restore_now">Restore from a backup</string>
+    <string name="restore_sub">Choose a saved W Lens backup file</string>
+    <string name="backup_done">Backup saved (%1$d shots)</string>
+    <string name="backup_failed">Backup could not be saved</string>
+    <string name="restore_done">Restored %1$d shots</string>
+    <string name="restore_failed">Restore failed - not a W Lens backup</string>
 
     <string name="section_about">About the app</string>
     <string name="version">Version</string>
@@ -178,8 +236,13 @@
     <string name="dups_keep">Original</string>
     <string name="dups_del">Duplicate</string>
     <string name="dups_none">No duplicate shots found</string>
-    <string name="dups_move">Move %1$s shots to trash</string>
-    <string name="dups_move_sub">You can review and restore them from the trash</string>
+    <string name="dups_move">Delete %1$s shots permanently</string>
+    <string name="dups_move_sub">This cannot be undone</string>
+    <string name="similar_shots">Similar shots</string>
+    <string name="similar_hint">Not exact copies. Tap the shots you want to delete - nothing is pre-selected.</string>
+    <string name="delete_selected">Delete selected (%1$s)</string>
+    <string name="re_read_shot">Re-read this shot</string>
+    <string name="re_reading">Reading...</string>
     <string name="dups_row_sub">Find similar shots and clear the extras</string>
     <string name="share_text">Share text</string>
     <string name="share_image">Share image</string>

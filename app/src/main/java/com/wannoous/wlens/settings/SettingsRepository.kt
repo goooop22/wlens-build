@@ -89,4 +89,15 @@ class SettingsRepository(private val context: Context) {
         it[K.LAYOUTS] = cur.entries.joinToString(",") { e -> e.key + "=" + e.value }
     }
     suspend fun setSectionOrder(keys: List<String>) = context.ds.edit { it[K.SEC_ORDER] = keys.joinToString(",") }
+
+    /** Restore every preference from a backup in one write. */
+    suspend fun restoreAll(p: Prefs) = context.ds.edit {
+        it[K.OCR_AR] = p.ocrArabic; it[K.OCR_EN] = p.ocrEnglish; it[K.AUTO_SCAN] = p.autoScan
+        it[K.SCOPE] = p.scope; it[K.SCOPE_FOLDER] = p.scopeFolder
+        it[K.THEME] = p.themeMode; it[K.PURE] = p.pureBlack; it[K.SCHEME] = p.scheme
+        it[K.LANG] = p.uiLang; it[K.LOCK] = p.appLock; it[K.SEC_LOCK_ON] = p.sectionLockOn
+        it[K.SEC_LOCKED] = p.lockedSections.joinToString(",")
+        it[K.SEC_ORDER] = p.sectionOrder.joinToString(",")
+        it[K.LAYOUTS] = p.layouts.entries.joinToString(",") { e -> e.key + "=" + e.value }
+    }
 }

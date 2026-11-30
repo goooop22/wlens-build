@@ -151,10 +151,14 @@ private fun ReorderRow(name: String, count: Int, key: String, preview: Shot?, mo
 @Composable
 fun DuplicatesScreen(vm: MainViewModel, onBack: () -> Unit, onTrash: (List<Shot>) -> Unit) {
     val groups by vm.dupGroups.collectAsState()
+    val nearPairs by vm.nearDupPairs.collectAsState()
     val kept = remember { mutableStateListOf<Long>() }   // dups the user chose to keep
+    val similarSel = remember { mutableStateListOf<Long>() } // similar shots: NOTHING pre-selected, he picks
+    var confirmSimilar by remember { mutableStateOf(false) }
     val allDups = groups.flatMap { it.dups }
     val chosen = allDups.filter { it.id !in kept }
     val mb = chosen.sumOf { it.sizeBytes } / 1048576.0
+    val similarChosen = nearPairs.flatMap { listOf(it.first, it.second) }.distinctBy { it.id }.filter { it.id in similarSel }
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
@@ -176,7 +180,7 @@ fun DuplicatesScreen(vm: MainViewModel, onBack: () -> Unit, onTrash: (List<Shot>
             TextButton(onClick = onBack) { Text("‹ " + stringResource(R.string.done)) }
         }
 
-        if (groups.isEmpty()) {
+        if (groups.isEmpty() && nearPairs.isEmpty()) {
             Box(modifier = Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.dups_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -211,17 +215,71 @@ fun DuplicatesScreen(vm: MainViewModel, onBack: () -> Unit, onTrash: (List<Shot>
                         }
                     }
                 }
+                if (nearPairs.isNotEmpty()) {
+                    item(key = "similar-header") {
+                        Text(
+                            stringResource(R.string.similar_shots),
+                            fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 2.dp)
+                        )
+                        Text(
+                            stringResource(R.string.similar_hint),
+                            fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp, bottom = 8.dp)
+                        )
+                    }
+                    itemsIndexed(nearPairs, key = { _, pr -> "near-" + pr.first.id + "-" + pr.second.id }) { _, pr ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.padding(vertical = 6.dp)
+                        ) {
+                            for (sh in listOf(pr.first, pr.second)) {
+                                val sel = sh.id in similarSel
+                                DupThumb(sh, sh.name.removePrefix("Screenshot_").removeSuffix(".png"), selected = sel, isKeep = false) {
+                                    if (sel) similarSel.remove(sh.id) else similarSel.add(sh.id)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
 
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Button(
-                onClick = { onTrash(chosen) },
-                enabled = chosen.isNotEmpty(),
-                modifier = Modifier.fillMaxWidth().height(52.dp)
-            ) { Text(stringResource(R.string.dups_move, fmtNum(chosen.size)), fontSize = 16.sp) }
-            Spacer(Modifier.height(6.dp))
-            Text(stringResource(R.string.dups_move_sub), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (groups.isNotEmpty()) {
+                Button(
+                    onClick = { onTrash(chosen) },
+                    enabled = chosen.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                ) { Text(stringResource(R.string.dups_move, fmtNum(chosen.size)), fontSize = 16.sp) }
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.dups_move_sub), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (nearPairs.isNotEmpty()) {
+                if (groups.isNotEmpty()) Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = { confirmSimilar = true },
+                    enabled = similarChosen.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                ) { Text(stringResource(R.string.delete_selected, fmtNum(similarChosen.size)), fontSize = 16.sp) }
+            }
+        }
+        if (confirmSimilar) {
+            AlertDialog(
+                onDismissRequest = { confirmSimilar = false },
+                confirmButton = {
+                    TextButton(onClick = {
+                        confirmSimilar = false
+                        onTrash(similarChosen)
+                        similarSel.clear()
+                    }) { Text(stringResource(R.string.delete)) }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmSimilar = false }) { Text(stringResource(R.string.cancel)) }
+                },
+                title = { Text(stringResource(R.string.confirm_delete_title)) },
+                text = { Text(stringResource(R.string.confirm_delete_body, fmtNum(similarChosen.size))) }
+            )
         }
     }
 }

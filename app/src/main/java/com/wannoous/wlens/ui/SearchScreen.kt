@@ -34,7 +34,7 @@ import kotlinx.coroutines.launch
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun SearchScreen(
-    vm: MainViewModel, onOpenShot: (Long) -> Unit,
+    vm: MainViewModel, onOpenShot: (Long, List<Long>) -> Unit,
     onShare: (List<com.wannoous.wlens.data.Shot>) -> Unit, onTrash: (List<com.wannoous.wlens.data.Shot>) -> Unit
 ) {
     val query by vm.query.collectAsState()
@@ -73,7 +73,13 @@ fun SearchScreen(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { }),
-                shape = RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(percent = 50),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                    focusedContainerColor = MaterialTheme.colorScheme.background,
+                    unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary
+                ),
                 modifier = Modifier.weight(1f)
             )
             IconButton(onClick = { folderDialog = true }) {
@@ -192,7 +198,7 @@ fun SearchScreen(
                         modifier = Modifier.fillMaxWidth().combinedClickable(
                             onClick = {
                                 if (selected.isNotEmpty()) { if (isSel) selected.remove(r.shot.id) else selected.add(r.shot.id) }
-                                else onOpenShot(r.shot.id)
+                                else onOpenShot(r.shot.id, results.map { it.shot.id })
                             },
                             onLongClick = { if (isSel) selected.remove(r.shot.id) else selected.add(r.shot.id) }
                         )
@@ -233,7 +239,7 @@ fun SearchScreen(
                             modifier = Modifier.fillMaxWidth().aspectRatio(thumbAspect(cols)).combinedClickable(
                                 onClick = {
                                     if (selected.isNotEmpty()) { if (isSel) selected.remove(sh.id) else selected.add(sh.id) }
-                                    else onOpenShot(sh.id)
+                                    else onOpenShot(sh.id, results.map { it.shot.id })
                                 },
                                 onLongClick = { if (isSel) selected.remove(sh.id) else selected.add(sh.id) }
                             ),

@@ -39,6 +39,21 @@ interface ShotDao {
     @Query("UPDATE screenshots SET ocrDone = 0, text = '', textSig = '', phash = ''")
     suspend fun resetOcrAll(): Int
 
+    @Query("SELECT * FROM screenshots")
+    suspend fun allOnce(): List<Shot>
+
+    /** Restore merge: overwrite the index fields of a row the fresh scan already created. */
+    @Query("UPDATE screenshots SET text = :text, ocrDone = :ocrDone, langFlags = :langFlags, category = :category, catManual = :catManual, textSig = :textSig, phash = :phash, starred = :starred, catRule = :catRule, catRuleWords = :catRuleWords WHERE id = :id")
+    suspend fun restoreRow(id: Long, text: String, ocrDone: Boolean, langFlags: Int, category: String?, catManual: Boolean, textSig: String, phash: String, starred: Boolean, catRule: String?, catRuleWords: String): Int
+
+    /** A rule filed this shot by keyword match. */
+    @Query("UPDATE screenshots SET category = :cat, catRule = :rule, catRuleWords = :words WHERE id = :id")
+    suspend fun fileByRule(id: Long, cat: String, rule: String, words: String): Int
+
+    /** Undo a rule filing: out of the group, and manual so no rule files it again. */
+    @Query("UPDATE screenshots SET category = NULL, catManual = 1, catRule = NULL, catRuleWords = '' WHERE id = :id")
+    suspend fun undoRuleFiling(id: Long): Int
+
     /** Re-read only shots currently filed under a chat section (keeps their text until the new pass finishes). */
     @Query("UPDATE screenshots SET ocrDone = 0 WHERE category IN ('chats','whatsapp','telegram','messenger','fblite')")
     suspend fun resetChatShots(): Int
@@ -86,6 +101,12 @@ interface CollectionDao {
     @Query("SELECT * FROM collections")
     fun allFlow(): Flow<List<Collection>>
 
+    @Query("SELECT * FROM collections")
+    suspend fun allOnce(): List<Collection>
+
+    @Query("UPDATE collections SET nameAr = :name, nameEn = :name, keywords = :keywords, matchAll = :matchAll, rulesOn = :rulesOn WHERE `key` = :key AND custom = 1")
+    suspend fun updateCustom(key: String, name: String, keywords: String, matchAll: Boolean, rulesOn: Boolean): Int
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(c: Collection)
 
@@ -106,9 +127,18 @@ interface TagDao {
 
     @Query("DELETE FROM tags WHERE shotId = :shotId")
     suspend fun clearShot(shotId: Long)
+
+    @Query("SELECT * FROM tags")
+    suspend fun allOnce(): List<Tag>
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun addAll(tags: List<Tag>)
+
+    @Query("DELETE FROM tags")
+    suspend fun clearAll()
 }
 
-@Database(entities = [Shot::class, Collection::class, Tag::class], version = 2, exportSchema = false)
+@Database(entities = [Shot::class, Collection::class, Tag::class], version = 4, exportSchema = false)
 abstract class AppDb : RoomDatabase() {
     abstract fun shots(): ShotDao
     abstract fun collections(): CollectionDao
@@ -134,9 +164,25 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : androidx.room.migration.Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE collections ADD COLUMN keywords TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE collections ADD COLUMN matchAll INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE collections ADD COLUMN rulesOn INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE screenshots ADD COLUMN catRule TEXT")
+                db.execSQL("ALTER TABLE screenshots ADD COLUMN catRuleWords TEXT NOT NULL DEFAULT ''")
+            }
+        }
+        val MIGRATION_3_4 = object : androidx.room.migration.Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // in-app trash removed: purge rows already marked trashed (files stay in the system trash)
+                db.execSQL("DELETE FROM screenshots WHERE trashed = 1")
+            }
+        }
+
         fun get(c: Context): AppDb = inst ?: synchronized(this) {
             inst ?: Room.databaseBuilder(c.applicationContext, AppDb::class.java, "wlens.db")
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS shots_fts USING fts4(name, text)")

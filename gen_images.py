@@ -44,7 +44,7 @@ W, H = 1080, 2400
 def bubble(d, x0, y0, x1, y1, color, radius=28):
     d.rounded_rectangle([x0, y0, x1, y1], radius=radius, fill=color)
 
-def chat(name, dark, msgs):
+def chat(name, dark, msgs, status="متصل الآن"):
     """WhatsApp-style chat: msgs = list of (text, is_arabic, outgoing)."""
     bg = (11, 20, 26) if dark else (239, 234, 225)
     out_c = (0, 92, 75) if dark else (217, 253, 211)
@@ -63,7 +63,7 @@ def chat(name, dark, msgs):
     d.rectangle([0, 80, W, 200], fill=hdr_c)
     fh = F(AR_FONT, 52)
     d.text((W-60, 110), ar("أحمد المحمدي"), font=fh, fill=hdr_t, anchor="ra")
-    d.text((W-60, 160), ar("متصل الآن"), font=F(AR_FONT, 32), fill=meta_t, anchor="ra")
+    d.text((W-60, 160), ar(status), font=F(AR_FONT, 32), fill=meta_t, anchor="ra")
     y = 260
     fm = F(AR_FONT, 44)
     fe = F(EN_FONT, 40)
@@ -97,6 +97,13 @@ chat("Screenshot_chat_dark.png", True, [
     ("تمام", True, True),
     ("الرقم الجديد 01077881234 احفظه", True, False),
 ])
+# Arabic dark chat with a "last seen" header and no composer bar: exercises the status-line
+# fallback path (generic chats) on an Arabic dark layout
+chat("Screenshot_chat_lastseen_ar.png", True, [
+    ("الفاتورة اتبعتت على الإيميل", True, False),
+    ("تمام هراجعها النهارده", True, True),
+    ("لو في حاجة ناقصة قولي", True, False),
+], status="آخر ظهور اليوم الساعة 6:12 م")
 chat("Screenshot_chat_light.png", False, [
     ("صباح الخير، الميتينج اتأجل لبكرة", True, False),
     ("ماشي، ابعتلي الدعوة الجديدة", True, True),
@@ -319,3 +326,14 @@ fm_grid("Screenshot_neg_fm_grid.png")
 fm_grid("Screenshot_neg_fm_select.png", select=True)
 fm_grid("Screenshot_neg_fm_banner.png", banner=True)
 fm_list("Screenshot_neg_fm_list.png")
+
+# Near-duplicate of the dark chat shot: a 4% edge crop, re-compressed. Not an exact copy
+# (different dimensions and bytes), so it belongs in the Similar shots section only.
+def neardup(src, name):
+    im = Image.open(f"v/{src}")
+    w, h = im.size
+    cx, cy = int(w * 0.04), int(h * 0.04)
+    im.crop((cx, cy, w - cx, h - cy)).save(f"v/{name}", quality=80)
+    print("made", name)
+
+neardup("Screenshot_chat_dark.png", "Screenshot_neardup.png")

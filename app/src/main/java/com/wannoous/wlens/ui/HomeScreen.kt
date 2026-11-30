@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wannoous.wlens.R
@@ -33,7 +34,7 @@ private sealed class Row {
 @Composable
 fun HomeScreen(
     vm: MainViewModel,
-    onOpenShot: (Long) -> Unit,
+    onOpenShot: (Long, List<Long>) -> Unit,
     onGoSearch: () -> Unit,
     onTrash: (List<Shot>) -> Unit,
     onShare: (List<Shot>) -> Unit,
@@ -85,24 +86,30 @@ fun HomeScreen(
                 onShare = { onShare(filtered.filter { selected.contains(it.id) }) },
                 onDelete = { confirmDelete = true }
             )
-        } else if (filter == Sec.FAV) {
-            BigTitle(stringResource(R.string.fav_title), stringResource(R.string.home_count, fmtNum(filtered.size)))
         } else {
-            BigTitle(
-                stringResource(R.string.home_title),
-                stringResource(R.string.home_count, fmtNum(if (filter == "all") shots.size else filtered.size))
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(end = 8.dp)) {
+                Box(modifier = Modifier.weight(1f)) {
+                    if (filter == Sec.FAV) {
+                        BigTitle(stringResource(R.string.fav_title), stringResource(R.string.home_count, fmtNum(filtered.size)))
+                    } else {
+                        BigTitle(
+                            stringResource(R.string.home_title),
+                            stringResource(R.string.home_count, fmtNum(if (filter == "all") shots.size else filtered.size))
+                        )
+                    }
+                }
+                LayoutButton(cols) { vm.cycleLayout("home", cols) }
+            }
         }
 
-        // search bar (tap to go to search tab)
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(end = 8.dp)) {
+        // search bar (tap to go to search tab), full width
         if (filter != Sec.FAV) Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .weight(1f)
+                .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp)
-                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(28.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(percent = 50))
+                .background(MaterialTheme.colorScheme.background, RoundedCornerShape(percent = 50))
                 .combinedClickable(onClick = onGoSearch)
                 .padding(horizontal = 18.dp, vertical = 13.dp)
         ) {
@@ -110,11 +117,11 @@ fun HomeScreen(
                 stringResource(R.string.home_search_hint),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 14.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary)
-        } else Spacer(Modifier.weight(1f))
-        LayoutButton(cols) { vm.cycleLayout("home", cols) }
         }
 
         // section chips: All, favorites, apps, categories (in the user's order; only non-empty)
@@ -186,7 +193,7 @@ fun HomeScreen(
                                             onClick = {
                                                 if (selected.isNotEmpty()) {
                                                     if (isSel) selected.remove(r.shot.id) else selected.add(r.shot.id)
-                                                } else onOpenShot(r.shot.id)
+                                                } else onOpenShot(r.shot.id, rows.filterIsInstance<Row.Item>().map { it.shot.id })
                                             },
                                             onLongClick = {
                                                 if (!isSel) selected.add(r.shot.id) else selected.remove(r.shot.id)

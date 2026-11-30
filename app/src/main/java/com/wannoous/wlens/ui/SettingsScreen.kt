@@ -11,12 +11,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wannoous.wlens.BuildConfig
@@ -26,12 +31,15 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     vm: MainViewModel,
-    onOpenTrash: () -> Unit,
+    lastBackupName: String?,
+    onOpenAppearance: () -> Unit,
     onCleanOld: (Long) -> Unit,
     onOpenDups: () -> Unit,
     onSetAppLock: (Boolean) -> Unit,
     onSetSectionMaster: (Boolean) -> Unit,
-    onSetSectionLock: (String, Boolean) -> Unit
+    onSetSectionLock: (String, Boolean) -> Unit,
+    onBackupNow: () -> Unit,
+    onRestorePick: () -> Unit
 ) {
     val collections by vm.collections.collectAsState()
     val appKeys by vm.appKeys.collectAsState()
@@ -39,8 +47,6 @@ fun SettingsScreen(
     val dupCount by vm.duplicateCount.collectAsState()
     val prefs by vm.prefs.collectAsState()
     val scope = rememberCoroutineScope()
-    var themeDialog by remember { mutableStateOf(false) }
-    var schemeDialog by remember { mutableStateOf(false) }
     var langDialog by remember { mutableStateOf(false) }
     var scopeDialog by remember { mutableStateOf(false) }
     var cleanDialog by remember { mutableStateOf(false) }
@@ -73,21 +79,8 @@ fun SettingsScreen(
         }
         ClickRow(scopeLabel, null, stringResource(R.string.change)) { scopeDialog = true }
 
-        // ---- appearance ----
-        SectionLabel(stringResource(R.string.section_appearance))
-        val themeLabel = when (prefs.themeMode) {
-            1 -> stringResource(R.string.theme_light)
-            2 -> stringResource(R.string.theme_dark)
-            else -> stringResource(R.string.theme_system)
-        }
-        ClickRow(stringResource(R.string.theme), themeLabel, stringResource(R.string.change)) { themeDialog = true }
-        ClickRow(
-            stringResource(R.string.dynamic_color), stringResource(R.string.dynamic_color_sub),
-            stringResource(R.string.change)
-        ) { schemeDialog = true }
-        ToggleRow(stringResource(R.string.pure_black), null, prefs.pureBlack) { v ->
-            scope.launch { vm.settings.setPureBlack(v) }
-        }
+        // ---- appearance: a single card (title only) that opens its own screen ----
+        ClickRow(stringResource(R.string.section_appearance), null, null) { onOpenAppearance() }
 
         // ---- language ----
         SectionLabel(stringResource(R.string.section_language))
@@ -112,8 +105,45 @@ fun SettingsScreen(
         // ---- manage ----
         SectionLabel(stringResource(R.string.section_manage))
         ClickRow(stringResource(R.string.dups_title) + (if (dupCount > 0) " (" + fmtNum(dupCount) + ")" else ""), stringResource(R.string.dups_row_sub), null) { onOpenDups() }
-        ClickRow(stringResource(R.string.trash), stringResource(R.string.trash_sub), null) { onOpenTrash() }
         ClickRow(stringResource(R.string.clean_old), stringResource(R.string.clean_old_sub), null) { cleanDialog = true }
+
+        // ---- backup (bk_set mock) ----
+        SectionLabel(stringResource(R.string.section_backup))
+        Surface(
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            shape = RoundedCornerShape(24.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    stringResource(R.string.backup_card_title),
+                    fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    stringResource(R.string.backup_card_sub),
+                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
+                )
+                Button(onClick = onBackupNow, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.backup_save_btn))
+                }
+                OutlinedButton(onClick = onRestorePick, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.backup_restore_btn))
+                }
+            }
+        }
+        Text(
+            if (lastBackupName == null) stringResource(R.string.last_backup_none) else stringResource(R.string.last_backup_fmt, lastBackupName),
+            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp)
+        )
 
         // ---- about ----
         SectionLabel(stringResource(R.string.section_about))
@@ -135,73 +165,6 @@ fun SettingsScreen(
             DeveloperSection()
         }
         Spacer(Modifier.height(32.dp))
-    }
-
-    if (themeDialog) {
-        AlertDialog(
-            onDismissRequest = { themeDialog = false },
-            title = { Text(stringResource(R.string.theme)) },
-            text = {
-                Column {
-                    listOf(
-                        0 to stringResource(R.string.theme_system),
-                        1 to stringResource(R.string.theme_light),
-                        2 to stringResource(R.string.theme_dark)
-                    ).forEach { (v, label) ->
-                        TextButton(onClick = { scope.launch { vm.settings.setThemeMode(v) }; themeDialog = false }) {
-                            Text(label, fontSize = 16.sp)
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { themeDialog = false }) { Text(stringResource(R.string.cancel)) } }
-        )
-    }
-
-    if (schemeDialog) {
-        AlertDialog(
-            onDismissRequest = { schemeDialog = false },
-            title = { Text(stringResource(R.string.dynamic_color)) },
-            text = {
-                Column {
-                    for (r in 0..3) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-                            for (c in 0..3) {
-                                val i = r * 4 + c
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier
-                                        .padding(8.dp)
-                                        .size(52.dp)
-                                        .background(WColors.seeds[i], CircleShape)
-                                        .clickable { scope.launch { vm.settings.setScheme(i) }; schemeDialog = false }
-                                ) {
-                                    if (prefs.scheme == i) Text("✓", fontSize = 22.sp, color = androidx.compose.ui.graphics.Color(0xFF1B1B21))
-                                }
-                            }
-                        }
-                    }
-                    if (Build.VERSION.SDK_INT >= 31) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.clickable { scope.launch { vm.settings.setScheme(-1) }; schemeDialog = false }
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .padding(8.dp)
-                                    .size(52.dp)
-                                    .background(WColors.fallbackAccent, CircleShape)
-                            ) {
-                                if (prefs.scheme < 0) Text("✓", fontSize = 22.sp, color = androidx.compose.ui.graphics.Color.White)
-                            }
-                            Text(stringResource(R.string.dynamic_color_sub), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { schemeDialog = false }) { Text(stringResource(R.string.cancel)) } }
-        )
     }
 
     if (langDialog) {

@@ -162,7 +162,7 @@ PY
 # --- English search via typed query ---
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 4
 tapany "Search" "البحث" >/dev/null 2>&1; sleep 2
-tapany "Search shot text" "ابحث" >/dev/null 2>&1; sleep 1
+tapany "Search…" "ابحث…" >/dev/null 2>&1; sleep 1
 adb shell input keyevent KEYCODE_MOVE_END >/dev/null 2>&1
 for i in $(seq 1 40); do adb shell input keyevent 67 >/dev/null 2>&1; done
 adb shell input text "Account"; sleep 5
@@ -212,9 +212,9 @@ adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
 dump settings; snap s-08-settings
 grep -q "Appearance\|المظهر" shots/ui-settings.xml && check "SETTINGS_APPEARANCE_SECTION_OK"
-settap "Theme" "السمة"
+settap "Appearance" "المظهر"
 dump apper; snap s-09-appearance
-grep -q "Dark\|داكن\|Light\|فاتح" shots/ui-apper.xml && check "APPEARANCE_DIALOG_OK"
+grep -q "Pure black\|الأسود النقي" shots/ui-apper.xml && check "APPEARANCE_SCREEN_OK"
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 # language switch to Arabic (row: 'App language', below Appearance section)
 settap "App language" "لغة التطبيق"
@@ -231,8 +231,8 @@ snap s-13-dev-full
 settap "لغة التطبيق"
 tapany "English" >/dev/null 2>&1; sleep 3
 
-# --- trash flow: delete receipt from detail (immediate, no dialog), restore from trash ---
-# MediaStore trash/untrash raises a SYSTEM dialog (android.providers.media.module) that must
+# --- delete flow: PERMANENT delete from detail (in-app confirm + system dialog) ---
+# MediaStore delete raises a SYSTEM dialog (android.providers.media.module) that must
 # be accepted with Allow, and whose window steals uiautomator dumps (false greps via content-desc).
 # allowdlg accepts it whenever present; app-state greps are package-guarded to the app window only.
 allowdlg() {
@@ -246,12 +246,21 @@ allowdlg() {
   done
 }
 for i in 1 2 3; do
-  dump pretrash
-  grep -q "My Shots\|لقطاتي" shots/ui-pretrash.xml && break
+  dump predel
+  grep -q "My Shots\|لقطاتي" shots/ui-predel.xml && break
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 done
-tapany "receipt" >/dev/null 2>&1; sleep 3
+for i in 1 2 3 4 5 6; do
+  dump findsmall
+  grep -q "small" shots/ui-findsmall.xml && break
+  adb shell input swipe 540 1600 540 700 >/dev/null 2>&1; sleep 1
+done
+tapany "small" >/dev/null 2>&1; sleep 3
 settap "Delete" "حذف"
+sleep 1
+dump delask
+grep -q 'package="com.Wannoous.wlens"' shots/ui-delask.xml && grep -q "Delete permanently\|حذف نهائي" shots/ui-delask.xml && check "DELETE_ASKS_PERMANENT_CONFIRM"
+python3 taplast.py "Delete" >/dev/null 2>&1 || python3 taplast.py "حذف" >/dev/null 2>&1
 sleep 2; allowdlg; sleep 2
 # back to home (app may stay on detail or pop to home after delete)
 for i in 1 2 3; do
@@ -260,21 +269,15 @@ for i in 1 2 3; do
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 done
 grep -q "My Shots\|لقطاتي" shots/ui-postdel.xml || { adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 4; }
+# the shot must be gone from the index AND from MediaStore
+pulldb deldb; python3 dbtool.py q shots/deldb "SELECT COUNT(*) FROM screenshots WHERE name='Screenshot_small.png'" >> shots/checks.txt 2>&1
+python3 dbtool.py q shots/deldb "SELECT COUNT(*) FROM screenshots WHERE name='Screenshot_small.png'" | grep -q "(0,)" && check "DELETE_PERMANENT_GONE"
+adb shell ls /sdcard/Pictures/Screenshots/Screenshot_small.png >/dev/null 2>&1 || check "FILE_PERMANENTLY_DELETED"
+# Settings must have no Trash row anymore
 tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
-settap "Trash" "سلة المحذوفات"
-dump trash; snap s-14-trash
-grep -q 'package="com.Wannoous.wlens"' shots/ui-trash.xml && grep -q 'text="receipt\|text="Receipt\|text="Screenshot_receipt' shots/ui-trash.xml && check "TRASH_HAS_ITEM"
-tapany "receipt" >/dev/null 2>&1; sleep 1
-tapany "Restore" "استعادة" >/dev/null 2>&1 && check "RESTORE_TAPPED"; sleep 2
-allowdlg; sleep 2
-dump trash2
-if ! grep -q "Trash is empty\|فارغة" shots/ui-trash2.xml; then
-  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
-  settap "Trash" "سلة المحذوفات"
-  dump trash2
-fi
-grep -q 'package="com.Wannoous.wlens"' shots/ui-trash2.xml && grep -q "Trash is empty\|فارغة" shots/ui-trash2.xml && check "RESTORE_VERIFIED"
-adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
+dump setnotrash; snap s-14-settings-notrash
+grep -q 'package="com.Wannoous.wlens"' shots/ui-setnotrash.xml && ! grep -q "Trash\|سلة المحذوفات" shots/ui-setnotrash.xml && check "SETTINGS_NO_TRASH_ROW"
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 allowdlg
 
 # ================= v1.2 feature tests =================
@@ -314,6 +317,10 @@ exp={'Screenshot_app_wa.png':'whatsapp','Screenshot_app_tg.png':'telegram','Scre
 for k,v in exp.items():
     got=a.get(k,{}).get('category')
     print(f"CHAT_APP {k} expected={v} got={got} {'OK' if got==v else 'FAIL'}")
+exp2={'Screenshot_chat_dark.png':'chats','Screenshot_chat_light.png':'chats','Screenshot_chat_light_copy.png':'chats','Screenshot_chat_lastseen_ar.png':'chats','Screenshot_neardup.png':'chats'}
+for k,v in exp2.items():
+    got=a.get(k,{}).get('category')
+    print(f"CHAT_GENERIC {k} expected={v} got={got} {'OK' if got==v else 'FAIL'}")
 others=[k for k,v in a.items() if v['category'] in ('whatsapp','telegram','messenger','fblite') and k not in exp]
 print("CHAT_APP_FALSE_POSITIVES=",others)
 negs=[k for k in a if k.startswith('Screenshot_neg_')]
@@ -359,18 +366,55 @@ tapany "★ Favorites" >/dev/null 2>&1; sleep 3
 dump fav; snap s-26-favorites
 grep -q 'text="Favorites"' shots/ui-fav.xml && grep -q "receipt" shots/ui-fav.xml && check "FAVORITES_VIEW_OK"
 
+# --- smart text chips: tap-to-copy phone / code / link chips on the detail screen ---
+go detail "name=Screenshot_phones.png"
+dump chips1
+grep -q "Tap any item to copy it" shots/ui-chips1.xml && grep -q "01025879077" shots/ui-chips1.xml && check "SMART_CHIP_PHONE"
+tapany "01025879077" >/dev/null 2>&1; sleep 1
+dump chips2
+grep -q "Copied" shots/ui-chips2.xml && check "SMART_CHIP_COPY"
+go detail "name=Screenshot_code.png"
+dump chips3
+grep -q "Tap any item to copy it" shots/ui-chips3.xml && grep -q "884213" shots/ui-chips3.xml && check "SMART_CHIP_CODE"
+go detail "name=Screenshot_links.png"
+dump chips4
+grep -q "Tap any item to copy it" shots/ui-chips4.xml && grep -q "example.com/article" shots/ui-chips4.xml && check "SMART_CHIP_LINK"
+
+# --- re-read this shot: button on detail re-runs OCR, text survives ---
+go detail "name=Screenshot_receipt.png"
+settap "Re-read this shot" "إعادة قراءة اللقطة"
+dump reread
+grep -q "Reading\.\.\." shots/ui-reread.xml && check "REREAD_STARTED"
+sleep 25
+dump reread2
+grep -q "Re-read this shot" shots/ui-reread2.xml && check "REREAD_DONE"
+grep -q "تحويل بنكي" shots/ui-reread2.xml && check "REREAD_KEPT_TEXT"
+
 # --- duplicates review ---
 go dups
 dump dups; snap s-27-dups
 grep -qE "Group 1 of" shots/ui-dups.xml && check "DUPS_GROUPS_SHOWN"
-grep -oE "Group 1 of [0-9]+|Move [0-9]+ shots to trash|[0-9]+ shots · [0-9]+ MB" shots/ui-dups.xml | sort -u >> shots/checks.txt
+grep -oE "Group 1 of [0-9]+|Delete [0-9]+ shots permanently|[0-9]+ shots · [0-9]+ MB" shots/ui-dups.xml | sort -u >> shots/checks.txt
 grep -q "Original" shots/ui-dups.xml && grep -q "Duplicate" shots/ui-dups.xml && check "DUPS_LABELS_OK"
-DN=$(grep -oE "Move [0-9]+ shots" shots/ui-dups.xml | grep -oE "[0-9]+" | head -1)
-tapany "Move $DN shots to trash" >/dev/null 2>&1; sleep 3; allowdlg; sleep 3
+DN=$(grep -oE "Delete [0-9]+ shots" shots/ui-dups.xml | grep -oE "[0-9]+" | head -1)
+tapany "Delete $DN shots permanently" >/dev/null 2>&1; sleep 3; allowdlg; sleep 3
 dump dups-after; snap s-28-dups-after
-pulldb dt; python3 dbtool.py q shots/dt "SELECT COUNT(*) FROM screenshots WHERE trashed=1" >> shots/checks.txt 2>&1
-python3 dbtool.py q shots/dt "SELECT COUNT(*) FROM screenshots WHERE trashed=1" | grep -q "($DN,)" && check "DUPS_TRASHED_OK"
-grep -q "No duplicate shots found" shots/ui-dups-after.xml && check "DUPS_EMPTY_AFTER"
+pulldb dt; python3 dbtool.py q shots/dt "SELECT COUNT(*) FROM screenshots WHERE phash IN (SELECT phash FROM screenshots WHERE phash != '' GROUP BY phash HAVING COUNT(*) > 1)" >> shots/checks.txt 2>&1
+python3 dbtool.py q shots/dt "SELECT COUNT(*) FROM screenshots WHERE phash IN (SELECT phash FROM screenshots WHERE phash != '' GROUP BY phash HAVING COUNT(*) > 1)" | grep -q "(0,)" && check "DUPS_DELETED_OK"
+# similar shots: pair shown, nothing pre-selected, he picks one, confirm is permanent, then gone
+dump dupssim; snap s-28b-similar
+grep -q "Similar shots" shots/ui-dupssim.xml && grep -q "neardup" shots/ui-dupssim.xml && check "NEARDUP_PAIR_SHOWN"
+grep -q 'text="Delete selected (0)"' shots/ui-dupssim.xml && check "NEARDUP_NOTHING_PRESELECTED"
+tapany "neardup" >/dev/null 2>&1; sleep 2
+dump dupssel
+grep -q 'text="Delete selected (1)"' shots/ui-dupssel.xml && check "NEARDUP_SELECT_WORKS"
+tapany "Delete selected (1)" >/dev/null 2>&1; sleep 2
+dump dupsconf
+grep -q "Delete permanently\|حذف نهائي" shots/ui-dupsconf.xml && check "NEARDUP_ASKS_PERMANENT_CONFIRM"
+python3 taplast.py "Delete" >/dev/null 2>&1 || python3 taplast.py "حذف" >/dev/null 2>&1
+sleep 2; allowdlg; sleep 3
+dump dups-after2; snap s-28c-dups-empty
+grep -q "No duplicate shots found" shots/ui-dups-after2.xml && check "DUPS_EMPTY_AFTER"
 go settings
 dump settings-v12; snap s-29-settings-top
 grep -q "Duplicate shots" shots/ui-settings-v12.xml && check "SETTINGS_DUPS_ROW"
@@ -471,7 +515,7 @@ grep -q 'content-desc="Share"' shots/ui-v13f.xml && grep -q 'text="Delete (1)"' 
 tapany "Select all" >/dev/null 2>&1; sleep 2; dump v13g; snap s-64-select-all
 grep -qE 'text="Delete \([0-9,]{2,}\)"' shots/ui-v13g.xml && check "MULTISELECT_SELECT_ALL"
 tapany "Delete (" >/dev/null 2>&1 ; sleep 2
-dump v13h; grep -q 'Move to trash\|Delete\|confirm' shots/ui-v13h.xml && check "MULTISELECT_DELETE_ASKS_CONFIRM_OR_TRASH"
+dump v13h; grep -q 'Delete permanently\|حذف نهائي' shots/ui-v13h.xml && check "MULTISELECT_DELETE_ASKS_PERMANENT_CONFIRM"
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 # search inside a folder (debug deep link): matching folder finds it, other folder does not
 adb shell am force-stop $PKG; sleep 1
@@ -550,6 +594,93 @@ done
 ffmpeg -loglevel error -y -i shots/sp-1.5.png -i shots/sp-2.0.png -i shots/sp-2.5.png -i shots/sp-3.0.png -i shots/sp-3.5.png -i shots/sp-4.0.png -i shots/sp-5.0.png -i shots/sp-6.0.png -filter_complex "hstack=inputs=8" shots/s-50-splash-strip.png </dev/null 2>>shots/snaplog.txt
 adb shell settings put global animator_duration_scale 0
 adb shell settings put global transition_animation_scale 0
+
+# --- dark + Arabic pass: the user's phone runs dark + Arabic; light/English missed real bugs ---
+for i in 1 2 3; do
+  dump predark
+  grep -q "My Shots\|لقطاتي" shots/ui-predark.xml && break
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
+done
+adb shell cmd uimode night yes
+tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
+settap "App language" "لغة التطبيق"
+tapany "العربية" >/dev/null 2>&1; sleep 3
+dump dark-set; snap s-80-dark-ar-settings
+grep -q "الإعدادات" shots/ui-dark-set.xml && check "DARK_AR_SETTINGS_OK"
+tapany "الرئيسية" >/dev/null 2>&1; sleep 3
+dump dark-home; snap s-81-dark-ar-home
+grep -q "لقطاتي" shots/ui-dark-home.xml && check "DARK_AR_HOME_OK"
+tapany "البحث" >/dev/null 2>&1; sleep 3
+dump dark-search; snap s-82-dark-ar-search
+grep -q "ابحث" shots/ui-dark-search.xml && check "DARK_AR_SEARCH_OK"
+tapany "المجموعات" >/dev/null 2>&1; sleep 3
+dump dark-groups; snap s-83-dark-ar-groups
+grep -q "المجموعات\|محادثات\|إيصالات" shots/ui-dark-groups.xml && check "DARK_AR_GROUPS_OK"
+# open the first shot from Home (Home-tap flow) then tap the image for the fullscreen viewer
+tapany "الرئيسية" >/dev/null 2>&1; sleep 3
+dump dark-home2
+python3 - > shots/dc.txt 2>&1 <<'EOFPY'
+import re, xml.etree.ElementTree as ET
+best=None
+for n in ET.parse('shots/ui-dark-home2.xml').iter('node'):
+    d = n.get('content-desc') or ''
+    if d.startswith('Screenshot_'):
+        x1,y1,x2,y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+        print((x1+x2)//2, (y1+y2)//2); break
+EOFPY
+if [ -s shots/dc.txt ]; then
+  read DX DY < shots/dc.txt
+  adb shell input tap $DX $DY; sleep 3
+  dump dark-detail; snap s-84-dark-ar-detail
+  grep -q "تفاصيل اللقطة" shots/ui-dark-detail.xml && check "DARK_AR_DETAIL_OK"
+  python3 - > shots/dc2.txt 2>&1 <<'EOFPY'
+import re, xml.etree.ElementTree as ET
+best=None;barea=0
+for n in ET.parse('shots/ui-dark-detail.xml').iter('node'):
+    d = n.get('content-desc') or ''
+    if d.startswith('Screenshot_'):
+        x1,y1,x2,y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+        a=(x2-x1)*(y2-y1)
+        if a>barea: barea=a; best=((x1+x2)//2,(y1+y2)//2)
+if best: print(*best)
+EOFPY
+  if [ -s shots/dc2.txt ]; then
+    read VX VY < shots/dc2.txt
+    adb shell input tap $VX $VY; sleep 3
+    dump dark-viewer; snap s-85-dark-ar-viewer
+    grep -q "مشاركة" shots/ui-dark-viewer.xml && grep -q "حذف" shots/ui-dark-viewer.xml && check "DARK_AR_VIEWER_OK" || check "DARK_AR_VIEWER_MISSING"
+    adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
+  fi
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
+else
+  check "DARK_AR_NO_SHOT_ON_HOME"
+fi
+# search-tap flow in dark + Arabic: search via deep link, open the first result
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=%D8%A3%D8%AD%D9%85%D8%AF'" >/dev/null 2>&1; sleep 8
+dump dark-searchtap; snap s-86-dark-ar-search-results
+python3 - > shots/dc3.txt 2>&1 <<'EOFPY'
+import re, xml.etree.ElementTree as ET
+for n in ET.parse('shots/ui-dark-searchtap.xml').iter('node'):
+    d = n.get('content-desc') or ''
+    if d.startswith('Screenshot_'):
+        x1,y1,x2,y2 = map(int, re.findall(r'\d+', n.get('bounds')))
+        print((x1+x2)//2, (y1+y2)//2); break
+EOFPY
+if [ -s shots/dc3.txt ]; then
+  read SX SY < shots/dc3.txt
+  adb shell input tap $SX $SY; sleep 3
+  dump dark-sdetail; snap s-87-dark-ar-search-detail
+  grep -q "تفاصيل اللقطة" shots/ui-dark-sdetail.xml && check "DARK_AR_SEARCH_TAP_DETAIL_OK" || check "DARK_AR_SEARCH_TAP_NO_DETAIL"
+  adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
+else
+  check "DARK_AR_SEARCH_TAP_NO_RESULT"
+fi
+# back to English for the remaining (English-oriented) checks
+tapany "الإعدادات" >/dev/null 2>&1; sleep 3
+settap "لغة التطبيق"
+tapany "English" >/dev/null 2>&1; sleep 3
+adb shell cmd uimode night no
 
 # --- app lock: enable, relaunch, verify lock screen, then clear ---
 for i in 1 2 3; do

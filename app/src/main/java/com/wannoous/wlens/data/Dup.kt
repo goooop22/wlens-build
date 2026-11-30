@@ -76,4 +76,24 @@ object Dup {
         }
         return out.sortedByDescending { it.dups.maxOf { s -> s.dateAdded } }
     }
+
+    /**
+     * Pairs of similar (not exact) shots: different dimensions (a crop, a re-save) but a very close
+     * fingerprint and near-identical text. Exact groups above own the same-dimension case.
+     * Conservative by design: the UI never pre-selects these for deletion.
+     */
+    fun nearPairs(shots: List<Shot>, maxDist: Int = 8): List<Pair<Shot, Shot>> {
+        val items = shots.filter { it.phash.length == 64 && !it.trashed }
+            .mapNotNull { s -> parse(s.phash)?.let { s to it } }
+        val out = ArrayList<Pair<Shot, Shot>>()
+        for (i in items.indices) {
+            val (a, ha) = items[i]
+            for (j in i + 1 until items.size) {
+                val (b, hb) = items[j]
+                if (a.width == b.width && a.height == b.height) continue // exact-dup territory
+                if (hamming(ha, hb) <= maxDist && sameText(a.text, b.text)) out.add(a to b)
+            }
+        }
+        return out.sortedByDescending { it.second.dateAdded }
+    }
 }

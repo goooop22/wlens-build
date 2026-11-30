@@ -189,6 +189,11 @@ object Indexer {
             if (inserted != -1L) newCount++
         }
 
+        // the user's auto-filing rules for custom groups, loaded once per pass
+        val rules = db.collections().allOnce()
+            .filter { it.custom && it.rulesOn && it.keywords.isNotBlank() }
+            .map { c -> Categorizer.GroupRule(c.key, c.keywords.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }, c.matchAll) }
+
         // OCR the pending ones, newest first; drain the backlog in batches so an engine
         // upgrade (full reset) completes in one background pass instead of 40-per-open.
         if (prefs.ocrArabic || prefs.ocrEnglish) {
@@ -198,7 +203,7 @@ object Indexer {
                 if (batch.isEmpty()) break
                 for (shot in batch) {
                     try {
-                        ocrOne(context, db, shot, prefs)
+                        ocrOne(context, db, shot, prefs, rules)
                     } catch (e: Exception) {
                         // Leave pending: a failed shot must never be marked done-empty.
                         Log.e("WLensOCR", "ocrOne threw for ${shot.name}: ${e.javaClass.simpleName}: ${e.message}")
@@ -213,9 +218,19 @@ object Indexer {
     } }
 
     /** Bump when the OCR engine or its models change; forces a one-time re-OCR of the whole library. */
-    private const val OCR_ENGINE_VER = "paddle3"
+    private const val OCR_ENGINE_VER = "paddle4"
 
-    private suspend fun ocrOne(context: Context, db: AppDb, shot: Shot, prefs: Prefs) = withContext(Dispatchers.IO) {
+    /** User-triggered re-read of one shot with the current engine (skips the exact-copy shortcut). */
+    suspend fun rereadShot(context: Context, db: AppDb, shotId: Long, prefs: Prefs): Boolean = withContext(Dispatchers.IO) {
+        val shot = db.shots().byId(shotId) ?: return@withContext false
+        val rules = db.collections().allOnce()
+            .filter { it.rulesOn }
+            .map { c -> Categorizer.GroupRule(c.key, c.keywords.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }, c.matchAll) }
+        ocrOne(context, db, shot, prefs, rules, forceFresh = true)
+        true
+    }
+
+    private suspend fun ocrOne(context: Context, db: AppDb, shot: Shot, prefs: Prefs, rules: List<Categorizer.GroupRule> = emptyList(), forceFresh: Boolean = false) = withContext(Dispatchers.IO) {
         val bmp = loadBitmap(context, shot.uri)
         if (bmp == null) {
             // Leave pending so a later pass retries (permission racing, transient IO).
@@ -224,13 +239,16 @@ object Indexer {
         }
         // an exact copy (same fingerprint, byte size and dimensions) that was already read: reuse its result
         val hash0 = try { Dup.dhash(bmp) } catch (e: Exception) { "" }
-        if (hash0.length == 64 && shot.sizeBytes > 0) {
+        if (!forceFresh && hash0.length == 64 && shot.sizeBytes > 0) {
             val twin = db.shots().exactCopyOf(hash0, shot.sizeBytes, shot.width, shot.height, shot.id)
             if (twin != null && twin.text.isNotBlank()) {
                 bmp.recycle()
-                db.shots().upsert((db.shots().byId(shot.id) ?: shot).copy(
+                val cur0 = db.shots().byId(shot.id) ?: shot
+                db.shots().upsert(cur0.copy(
                     text = twin.text, ocrDone = true, langFlags = twin.langFlags,
-                    category = if (shot.catManual) shot.category else twin.category, textSig = twin.textSig, phash = hash0))
+                    category = if (cur0.catManual) cur0.category else twin.category, textSig = twin.textSig, phash = hash0,
+                    catRule = if (cur0.catManual) cur0.catRule else twin.catRule,
+                    catRuleWords = if (cur0.catManual) cur0.catRuleWords else twin.catRuleWords))
                 AppDb.ftsUpsert(db, shot.id, normalize(shot.name), normalize(twin.text))
                 Log.i("WLensOCR", "reused text of exact copy for ${shot.name} (from ${twin.name})")
                 return@withContext
@@ -262,6 +280,7 @@ object Indexer {
                     api.setImage(bmp)
                     text = (api.utF8Text ?: "").trim()
                     api.clear()
+                    if (!text.isNullOrBlank()) chatApp = ChatUi.detectText(text)
                     Log.i("WLensOCR", "tess ${shot.name}: ${text.length} chars: ${text.take(120)}")
                 }
             } catch (e: Exception) {
@@ -280,8 +299,20 @@ object Indexer {
         if (arabicRe.containsMatchIn(t)) flags = flags or 1
         if (latinRe.containsMatchIn(t)) flags = flags or 2
         val sig = if (t.isBlank()) "" else normalize(t).take(160)
-        val cat = if (shot.catManual) shot.category else Categorizer.categorize(shot.name, shot.path, t, chatApp)
-        db.shots().upsert((db.shots().byId(shot.id) ?: shot).copy(text = t, ocrDone = true, langFlags = flags, category = cat, textSig = sig, phash = hash))
+        val cur = db.shots().byId(shot.id) ?: shot
+        val ruleHit = if (chatApp == null && !t.isBlank()) Categorizer.matchCustom(rules, shot.name, shot.path, t) else null
+        val cat = when {
+            cur.catManual -> cur.category
+            t.isBlank() && cur.category != null -> cur.category // nothing read: keep the old filing
+            chatApp != null -> chatApp
+            ruleHit != null -> ruleHit.key
+            else -> Categorizer.categorize(shot.name, shot.path, t, null)
+        }
+        db.shots().upsert(cur.copy(
+            text = t, ocrDone = true, langFlags = flags, category = cat, textSig = sig, phash = hash,
+            catRule = if (ruleHit != null && !cur.catManual) ruleHit.key else if (cat != cur.category || chatApp != null) null else cur.catRule,
+            catRuleWords = if (ruleHit != null && !cur.catManual) ruleHit.words.joinToString(",") else if (cat != cur.category || chatApp != null) "" else cur.catRuleWords
+        ))
         AppDb.ftsUpsert(db, shot.id, normalize(shot.name), normalize(t))
     }
 

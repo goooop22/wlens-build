@@ -32,23 +32,32 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import androidx.core.os.LocaleListCompat
 import androidx.lifecycle.lifecycleScope
+import com.wannoous.wlens.data.AppDb
+import com.wannoous.wlens.data.Backup
 import com.wannoous.wlens.data.Shot
 import com.wannoous.wlens.ui.*
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private sealed class Overlay {
     object None : Overlay()
-    data class Detail(val id: Long) : Overlay()
+    data class Detail(val id: Long, val ids: List<Long> = emptyList()) : Overlay()
     data class ShotList(val title: String, val key: String) : Overlay()
-    object Trash : Overlay()
+    object Appearance : Overlay()
+    object Backup : Overlay()
+    data class GroupEdit(val key: String) : Overlay()
     object Reorder : Overlay()
     object Dups : Overlay()
 }
 
 class MainActivity : AppCompatActivity() {
+    private val overlayState = mutableStateOf<Overlay>(Overlay.None)
+    private val backupUiState = mutableStateOf<BackupUi?>(null)
+    private var backupJob: Job? = null
+    private val lastBackupState = mutableStateOf<String?>(null)
 
-    private var pendingTrashIds: List<Long> = emptyList()
-    private var pendingTrashValue: Boolean = true
+
     private var pendingDeleteIds: List<Long> = emptyList()
     private lateinit var vm: MainViewModel
 
@@ -58,26 +67,72 @@ class MainActivity : AppCompatActivity() {
     // debug builds only: wlens://go?to=groups|settings|reorder|dups|section|detail&key=..&name=..
     var pendingNav: android.net.Uri? = null
 
-    private val trashLauncher: ActivityResultLauncher<IntentSenderRequest> =
-        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
-            if (res.resultCode == RESULT_OK) {
-                vm.markTrashed(pendingTrashIds, pendingTrashValue)
-                if (pendingTrashValue) Toast.makeText(this, getString(R.string.moved_to_trash), Toast.LENGTH_SHORT).show()
-            }
-        }
-
     private val deleteLauncher: ActivityResultLauncher<IntentSenderRequest> =
         registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { res ->
             if (res.resultCode == RESULT_OK) vm.removeRows(pendingDeleteIds)
         }
 
-    private fun trashShots(shots: List<Shot>, trashed: Boolean) {
-        if (shots.isEmpty()) return
-        pendingTrashIds = shots.map { it.id }
-        pendingTrashValue = trashed
-        val uris = shots.map { Uri.parse(it.uri) }
-        val pi = MediaStore.createTrashRequest(contentResolver, uris, trashed)
-        trashLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+    private val restoreLauncher: ActivityResultLauncher<Array<String>> =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) restoreBackup(uri)
+        }
+
+    private fun backupNow() {
+        if (backupJob?.isActive == true) return
+        backupUiState.value = BackupUi.Saving(0, 0)
+        overlayState.value = Overlay.Backup
+        backupJob = lifecycleScope.launch {
+            try {
+                val engineVer = getSharedPreferences("wlens_ocr", MODE_PRIVATE).getString("engineVer", "") ?: ""
+                val res = Backup.run(this@MainActivity, AppDb.get(this@MainActivity), vm.prefs.value, engineVer) { d, t ->
+                    backupUiState.value = BackupUi.Saving(d, t)
+                }
+                getSharedPreferences("wlens_ocr", MODE_PRIVATE).edit().putString("lastBackupName", res.name).apply()
+                lastBackupState.value = res.name
+                backupUiState.value = BackupUi.Saved(res)
+            } catch (e: CancellationException) {
+                overlayState.value = Overlay.None
+                backupUiState.value = null
+                throw e
+            } catch (e: Exception) {
+                overlayState.value = Overlay.None
+                backupUiState.value = null
+                Toast.makeText(this@MainActivity, R.string.backup_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun restoreBackup(uri: Uri) {
+        if (backupJob?.isActive == true) return
+        backupUiState.value = BackupUi.Restoring(0, 0)
+        overlayState.value = Overlay.Backup
+        backupJob = lifecycleScope.launch {
+            try {
+                val res = Backup.restore(this@MainActivity, AppDb.get(this@MainActivity), vm.settings, uri) { d, t ->
+                    backupUiState.value = BackupUi.Restoring(d, t)
+                }
+                backupUiState.value = BackupUi.Restored(res)
+            } catch (e: CancellationException) {
+                overlayState.value = Overlay.None
+                backupUiState.value = null
+                throw e
+            } catch (e: Exception) {
+                overlayState.value = Overlay.None
+                backupUiState.value = null
+                Toast.makeText(this@MainActivity, R.string.restore_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun shareBackupFile(res: Backup.SaveResult) {
+        try {
+            val i = Intent(Intent.ACTION_SEND).apply {
+                type = "application/octet-stream"
+                putExtra(Intent.EXTRA_STREAM, res.uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(i, null))
+        } catch (e: Exception) { }
     }
 
     private fun deleteForever(shots: List<Shot>) {
@@ -114,6 +169,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lastBackupState.value = getSharedPreferences("wlens_ocr", MODE_PRIVATE).getString("lastBackupName", null)
         // play the splash once per process start (also after the system restored a killed app), not on rotation
         val playSplash = !splashPlayed
         splashPlayed = true
@@ -283,7 +339,7 @@ class MainActivity : AppCompatActivity() {
     private fun MainContent() {
         val context = LocalContext.current
         var tab by remember { mutableStateOf(Tab.HOME) }
-        var overlay by remember { mutableStateOf<Overlay>(Overlay.None) }
+        var overlay by overlayState
         val visible by vm.visibleShots.collectAsState()
         val lockedNow by vm.lockedNow.collectAsState()
         val prefsS by vm.prefs.collectAsState()
@@ -306,7 +362,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         // system back: close overlay first, then return to home tab; exit only from home
-        BackHandler(enabled = overlay !is Overlay.None) { overlay = Overlay.None }
+        BackHandler(enabled = overlay !is Overlay.None) {
+            if (overlay is Overlay.Backup) backupJob?.cancel()
+            overlay = Overlay.None
+        }
         BackHandler(enabled = overlay is Overlay.None && tab != Tab.HOME) { tab = Tab.HOME }
 
         LaunchedEffect(Unit) {
@@ -374,22 +433,26 @@ class MainActivity : AppCompatActivity() {
                     is Overlay.None -> when (tab) {
                         Tab.HOME -> HomeScreen(
                             vm,
-                            onOpenShot = { overlay = Overlay.Detail(it) },
+                            onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids) },
                             onGoSearch = { tab = Tab.SEARCH },
-                            onTrash = { trashShots(it, true) },
+                            onTrash = { deleteForever(it) },
                             onShare = { shareShots(it) },
                             onRequestUnlock = requestUnlock
                         )
-                        Tab.SEARCH -> SearchScreen(vm, onOpenShot = { overlay = Overlay.Detail(it) }, onShare = { shareShots(it) }, onTrash = { trashShots(it, true) })
+                        Tab.SEARCH -> SearchScreen(vm, onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids) }, onShare = { shareShots(it) }, onTrash = { deleteForever(it) })
                         Tab.GROUPS -> GroupsScreen(
                             vm,
                             onOpenSection = openSection,
                             onOpenSpecial = { overlay = if (it == "dups") Overlay.Dups else Overlay.ShotList("", it) },
-                            onReorder = { overlay = Overlay.Reorder }
+                            onReorder = { overlay = Overlay.Reorder },
+                            onEditGroup = { overlay = Overlay.GroupEdit(it) }
                         )
                         Tab.SETTINGS -> SettingsScreen(
                             vm,
-                            onOpenTrash = { overlay = Overlay.Trash },
+                            lastBackupName = lastBackupState.value,
+                            onOpenAppearance = { overlay = Overlay.Appearance },
+                            onBackupNow = { backupNow() },
+                            onRestorePick = { restoreLauncher.launch(arrayOf("*/*")) },
                             onOpenDups = { overlay = Overlay.Dups },
                             onSetAppLock = { setAppLockPref(it) },
                             onSetSectionMaster = { setSectionMaster(it) },
@@ -403,10 +466,10 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                     is Overlay.Detail -> DetailScreen(
-                        vm, o.id,
+                        vm, o.id, o.ids,
                         onBack = { overlay = Overlay.None },
                         onShare = { shareShot(it) },
-                        onTrash = { trashShots(listOf(it), true); overlay = Overlay.None }
+                        onTrash = { deleteForever(listOf(it)); overlay = Overlay.None }
                     )
                     is Overlay.ShotList -> {
                         val isCol = o.key.startsWith("col:")
@@ -417,14 +480,16 @@ class MainActivity : AppCompatActivity() {
                         val title = if (isCol) sectionName(colKey, collectionsNow) else stringResource(R.string.suggest_phones, fmtNum(vm.phoneCount.value))
                         ShotListScreen(
                             title, list,
-                            onOpenShot = { overlay = Overlay.Detail(it) },
+                            onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids) },
                             onBack = { overlay = Overlay.None },
                             cols = prefsS.layouts["list"] ?: 3,
                             onCycleLayout = { vm.cycleLayout("list", prefsS.layouts["list"] ?: 3) },
                             onShare = { shareShots(it) },
-                            onTrash = { trashShots(it, true) },
+                            onTrash = { deleteForever(it) },
                             lockable = isCol,
                             lockOn = isCol && colKey in prefsS.lockedSections && prefsS.sectionLockOn,
+                            ruleCol = if (isCol) collectionsNow.firstOrNull { it.key == colKey && it.custom } else null,
+                            onEditRule = { overlay = Overlay.GroupEdit(colKey) },
                             onToggleLock = {
                                 val p = vm.prefs.value
                                 val on = colKey in p.lockedSections && p.sectionLockOn
@@ -433,12 +498,15 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                     is Overlay.Reorder -> ReorderScreen(vm, onDone = { overlay = Overlay.None })
-                    is Overlay.Dups -> DuplicatesScreen(vm, onBack = { overlay = Overlay.None }, onTrash = { trashShots(it, true) })
-                    is Overlay.Trash -> TrashScreen(
-                        vm,
-                        onBack = { overlay = Overlay.None },
-                        onRestore = { trashShots(it, false) },
-                        onDeleteForever = { deleteForever(it) }
+                    is Overlay.Appearance -> AppearanceScreen(vm, onBack = { overlay = Overlay.None })
+                    is Overlay.GroupEdit -> GroupEditScreen(vm, o.key, onBack = { overlay = Overlay.None })
+                    is Overlay.Dups -> DuplicatesScreen(vm, onBack = { overlay = Overlay.None }, onTrash = { deleteForever(it) })
+                    is Overlay.Backup -> BackupScreen(
+                        ui = backupUiState.value,
+                        onCancel = { backupJob?.cancel() },
+                        onShare = { shareBackupFile(it) },
+                        onClose = { overlay = Overlay.None },
+                        onOpenSearch = { overlay = Overlay.None; tab = Tab.SEARCH }
                     )
                 }
             }
@@ -462,7 +530,7 @@ class MainActivity : AppCompatActivity() {
                 title = { Text(stringResource(R.string.confirm_delete_title)) },
                 text = { Text(stringResource(R.string.confirm_delete_body, fmtNum(cc.size))) },
                 confirmButton = {
-                    TextButton(onClick = { trashShots(cc, true); cleanConfirm = null }) { Text(stringResource(R.string.delete)) }
+                    TextButton(onClick = { deleteForever(cc); cleanConfirm = null }) { Text(stringResource(R.string.delete)) }
                 },
                 dismissButton = { TextButton(onClick = { cleanConfirm = null }) { Text(stringResource(R.string.cancel)) } }
             )

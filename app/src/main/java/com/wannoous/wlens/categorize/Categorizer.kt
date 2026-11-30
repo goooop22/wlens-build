@@ -13,6 +13,28 @@ object Categorizer {
         Rule("links", listOf("http://", "https://", "www."))
     )
 
+    /** One custom group's auto-filing rule. */
+    data class GroupRule(val key: String, val words: List<String>, val matchAll: Boolean)
+
+    /** A rule that matched: the group key and the words that were found (for the "because of" card). */
+    data class RuleHit(val key: String, val words: List<String>)
+
+    /**
+     * The user's own auto-filing rules for custom groups: the first matching group wins. Runs after
+     * chat-layout detection, before the built-in keyword rules, so a group he made always beats our
+     * defaults. Matching is Arabic-aware (the same normalization the chat detector uses).
+     */
+    fun matchCustom(rules: List<GroupRule>, name: String, path: String, text: String): RuleHit? {
+        if (rules.isEmpty()) return null
+        val hay = ChatUi.norm(name + "\n" + path + "\n" + text)
+        for (r in rules) {
+            val found = r.words.map { ChatUi.norm(it) }.filter { it.isNotEmpty() && hay.contains(it) }
+            val hit = if (r.matchAll) r.words.isNotEmpty() && found.size == r.words.count { ChatUi.norm(it).isNotEmpty() } else found.isNotEmpty()
+            if (hit) return RuleHit(r.key, found)
+        }
+        return null
+    }
+
     fun categorize(name: String, path: String, text: String, chatApp: String? = null): String? {
         if (chatApp != null) return chatApp
         val hay = (name + "\n" + path + "\n" + text).lowercase()
@@ -24,7 +46,7 @@ object Categorizer {
 }
 
 data class Entity(val kind: Kind, val value: String, val start: Int, val end: Int) {
-    enum class Kind { PHONE, URL, EMAIL, NUMBER }
+    enum class Kind { PHONE, URL, EMAIL, NUMBER, CODE }
 }
 
 object EntityExtractor {
@@ -32,6 +54,9 @@ object EntityExtractor {
     private val emailRe = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}""")
     // Egyptian mobile numbers only: 01[0125] + 8 digits (11 digits), or +20 1[0125] + 8 digits (13 chars).
     private val phoneRe = Regex("""(?<![\d+])(?:(?:\+|00)20[\s\-]?|0)1[0125](?:[\s\-.]?\d){8}(?!\d)""")
+    // verification codes (4-8 digit runs) and reference ids like TRX-99120
+    private val codeRe = Regex("""(?<![\d+])\d{4,8}(?!\d)""")
+    private val refRe = Regex("""(?i)\b[A-Z]{2,6}-\d{3,}\b""")
 
     /** Arabic-Indic and Persian digits to ASCII, 1:1 so string offsets stay valid. */
     fun asciiDigits(s: String): String {
@@ -60,6 +85,9 @@ object EntityExtractor {
         for (m in phoneRe.findAll(asciiDigits(text))) {
             out.add(Entity(Entity.Kind.PHONE, canonical(m.value), m.range.first, m.range.last + 1))
         }
+        val ascii = asciiDigits(text)
+        for (m in codeRe.findAll(ascii)) out.add(Entity(Entity.Kind.CODE, m.value, m.range.first, m.range.last + 1))
+        for (m in refRe.findAll(text)) out.add(Entity(Entity.Kind.CODE, m.value, m.range.first, m.range.last + 1))
         val res = ArrayList<Entity>()
         var lastEnd = -1
         for (e in out.sortedWith(compareBy({ it.start }, { -(it.end - it.start) }))) {
@@ -89,6 +117,22 @@ object ChatUi {
 
     private val statusExact = setOf("يكتب", "تكتب", "online", "typing", "recording", "يسجل")
     private val statusPrefix = listOf("متصل الان", "الان متصل", "نشط الان", "الان نشط", "اخر ظهور", "last seen", "نشط منذ", "active now")
+
+    /** Position-free chat hint for the fallback engine: a composer or status phrase alone on one line.
+     *  Only the generic "chats" key - without bar colours an app cannot be told apart safely. */
+    fun detectText(text: String): String? {
+        for (raw in text.split('\n')) {
+            val t = norm(raw)
+            if (t.isEmpty() || t.length > 24) continue
+            if (t in composer) return "chats"
+        }
+        for (raw in text.split('\n')) {
+            val t = norm(raw)
+            if (t.length > 40) continue
+            if (statusExact.any { t == it } || statusPrefix.any { t.contains(it) }) return "chats"
+        }
+        return null
+    }
 
     fun norm(s: String): String {
         var t = s.lowercase()

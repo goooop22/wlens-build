@@ -171,6 +171,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val duplicateCount: StateFlow<Int> = dupGroups.map { g -> g.sumOf { it.dups.size } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
+    /** Similar-but-not-exact pairs (crop / re-save). Never auto-selected anywhere. */
+    val nearDupPairs: StateFlow<List<Pair<Shot, Shot>>> = visibleShots.debounce(400)
+        .mapLatest { list -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Dup.nearPairs(list) } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val _reReading = MutableStateFlow<Set<Long>>(emptySet())
+    val reReading: StateFlow<Set<Long>> = _reReading
+
+    /** Re-run OCR on one shot with the current engine; the row and FTS update through the normal flows. */
+    fun rereadShot(id: Long) {
+        if (_reReading.value.contains(id)) return
+        viewModelScope.launch {
+            _reReading.value = _reReading.value + id
+            try { Indexer.rereadShot(getApplication(), db, id, prefs.value) } catch (_: Exception) {
+            } finally { _reReading.value = _reReading.value - id }
+        }
+    }
+
     val phoneCount: StateFlow<Int> = visibleShots.map { list ->
         list.count { it.text.isNotBlank() && EntityExtractor.hasPhone(it.text) }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
@@ -180,10 +198,43 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ------- mutations -------
     fun setCategory(id: Long, cat: String?) = viewModelScope.launch { dao.setCategory(id, cat, true) }
 
-    fun createCollection(nameAr: String) = viewModelScope.launch {
+    fun createCollection(nameAr: String, keywords: String = "") = viewModelScope.launch {
         val key = "custom_" + System.currentTimeMillis()
-        db.collections().insertIgnore(Collection(key, nameAr, nameAr, custom = true))
+        db.collections().insertIgnore(Collection(key, nameAr, nameAr, custom = true, keywords = keywords))
     }
+
+    /** Rename a custom group and/or change its auto-filing rule. */
+    fun updateCollection(key: String, name: String, keywords: String, matchAll: Boolean, rulesOn: Boolean) = viewModelScope.launch {
+        db.collections().updateCustom(key, name, keywords, matchAll, rulesOn)
+    }
+
+    private fun ruleOf(c: com.wannoous.wlens.data.Collection): com.wannoous.wlens.categorize.Categorizer.GroupRule =
+        com.wannoous.wlens.categorize.Categorizer.GroupRule(
+            c.key, c.keywords.split(',', '\n').map { it.trim() }.filter { it.isNotEmpty() }, c.matchAll)
+
+    /** How many already-read shots this rule would file (not manually filed elsewhere). */
+    suspend fun countRuleMatches(c: com.wannoous.wlens.data.Collection): Int = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val r = ruleOf(c)
+        if (r.words.isEmpty()) 0 else dao.allOnce().count {
+            !it.trashed && it.ocrDone && !it.catManual && it.category != c.key &&
+                com.wannoous.wlens.categorize.Categorizer.matchCustom(listOf(r), it.name, it.path, it.text) != null
+        }
+    }
+
+    /** File every existing matching shot into the group now (skips manually filed shots). Returns how many. */
+    fun backfillRule(c: com.wannoous.wlens.data.Collection, onDone: (Int) -> Unit) = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+        val r = ruleOf(c)
+        var n = 0
+        if (r.words.isNotEmpty()) for (shot in dao.allOnce()) {
+            if (shot.trashed || !shot.ocrDone || shot.catManual || shot.category == c.key) continue
+            val hit = com.wannoous.wlens.categorize.Categorizer.matchCustom(listOf(r), shot.name, shot.path, shot.text) ?: continue
+            n += dao.fileByRule(shot.id, c.key, hit.key, hit.words.joinToString(","))
+        }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { onDone(n) }
+    }
+
+    /** Undo one rule filing: the shot leaves the group and no rule files it again. */
+    fun undoRuleFiling(id: Long) = viewModelScope.launch { dao.undoRuleFiling(id) }
 
     fun addTag(shotId: Long, tag: String) = viewModelScope.launch {
         if (tag.isNotBlank()) db.tags().add(Tag(shotId, tag.trim()))
@@ -195,9 +246,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun shotFlow(id: Long): Flow<Shot?> = shots.map { list -> list.firstOrNull { it.id == id } ?: trash.value.firstOrNull { it.id == id } }
 
-    fun markTrashed(ids: List<Long>, trashed: Boolean) = viewModelScope.launch {
-        dao.setTrashed(ids, trashed)
-    }
 
     fun removeRows(ids: List<Long>) = viewModelScope.launch {
         for (id in ids) { dao.delete(id); AppDb.ftsDelete(db, id); db.tags().clearShot(id) }

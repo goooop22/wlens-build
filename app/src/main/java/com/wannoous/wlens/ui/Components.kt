@@ -1,5 +1,6 @@
 package com.wannoous.wlens.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.semantics.semantics
@@ -21,6 +22,9 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -228,19 +232,26 @@ fun thumbAspect(cols: Int): Float = when (cols) { 1 -> 0.9f; 2 -> 0.62f; else ->
 @Composable
 fun LayoutButton(cols: Int, onClick: () -> Unit) {
     val desc = stringResource(R.string.layout_cols, cols.toString())
+    val tint = MaterialTheme.colorScheme.primary
     IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = desc }) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Filled.GridView, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
-            Box(
-                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp).size(20.dp)
-                    .background(MaterialTheme.colorScheme.primary, androidx.compose.foundation.shape.CircleShape),
-                contentAlignment = Alignment.Center
-            ) { Text(cols.toString(), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimary) }
+        // one clean glyph per state: N rounded columns, no number badge
+        Canvas(modifier = Modifier.size(24.dp)) {
+            val n = cols.coerceIn(1, 4)
+            val gap = size.width * 0.12f
+            val w = (size.width - gap * (n - 1)) / n
+            for (i in 0 until n) {
+                drawRoundRect(
+                    color = tint,
+                    topLeft = Offset(i * (w + gap), 0f),
+                    size = Size(w, size.height),
+                    cornerRadius = CornerRadius(w * 0.4f)
+                )
+            }
         }
     }
 }
 
-/** Bar shown while shots are selected: count, select all, cancel, share, delete (to trash). */
+/** Bar shown while shots are selected: count, select all, cancel, share, delete (permanent). */
 @Composable
 fun SelectionBar(count: Int, onSelectAll: () -> Unit, onCancel: () -> Unit, onShare: () -> Unit, onDelete: () -> Unit) {
     val shareLabel = stringResource(R.string.share)

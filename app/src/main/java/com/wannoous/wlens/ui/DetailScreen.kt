@@ -19,7 +19,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.calculatePan
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.positionChange
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import coil.compose.AsyncImage
+import kotlin.math.abs
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -52,20 +74,26 @@ fun copyText(context: Context, cm: androidx.compose.ui.platform.ClipboardManager
 }
 
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 fun DetailScreen(
     vm: MainViewModel,
     shotId: Long,
+    neighborIds: List<Long> = emptyList(),
     onBack: () -> Unit,
     onShare: (Shot) -> Unit,
     onTrash: (Shot) -> Unit
 ) {
-    val shot by vm.shotFlow(shotId).collectAsState(initial = null)
+    var curId by remember(shotId) { mutableStateOf(shotId) }
+    val shot by vm.shotFlow(curId).collectAsState(initial = null)
     val collections by vm.collections.collectAsState()
-    val tags by vm.tagsFor(shotId).collectAsState(initial = emptyList())
+    val tags by vm.tagsFor(curId).collectAsState(initial = emptyList())
+    val reReading by vm.reReading.collectAsState()
     val context = LocalContext.current
     val cm = LocalClipboardManager.current
     var pickGroup by remember { mutableStateOf(false) }
     var editTags by remember { mutableStateOf(false) }
+    var confirmDeleteShot by remember { mutableStateOf(false) }
+    var fullView by remember { mutableStateOf(false) }
     val s = shot ?: return
 
     val entities = remember(s.text) { if (s.text.isBlank()) emptyList() else EntityExtractor.extract(s.text) }
@@ -97,7 +125,46 @@ fun DetailScreen(
             TextButton(onClick = onBack) { Text("‹ " + stringResource(R.string.done)) }
         }
 
-        ShotThumb(s, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).aspectRatio(0.62f))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .height((LocalConfiguration.current.screenHeightDp * 0.58f).dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(MaterialTheme.colorScheme.surface)
+                .clickable { fullView = true },
+            contentAlignment = Alignment.Center
+        ) {
+            AsyncImage(
+                model = s.uri,
+                contentDescription = s.name,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+
+        if (s.catRule != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(18.dp))
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.ruled_into, sectionName(s.catRule!!, collections)),
+                        fontWeight = FontWeight.Bold, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                    if (s.catRuleWords.isNotBlank()) Text(
+                        stringResource(R.string.ruled_because, s.catRuleWords.replace(",", "، ")),
+                        fontSize = 13.sp, color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                    )
+                }
+                TextButton(onClick = { vm.undoRuleFiling(s.id) }) { Text(stringResource(R.string.undo)) }
+            }
+        }
 
         SectionLabel(stringResource(R.string.extracted_text))
         Box(
@@ -121,11 +188,11 @@ fun DetailScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
             )
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                for (e in entities.take(4)) {
+                for (e in entities.distinctBy { it.kind to it.value }.take(8)) {
                     SuggestionChip(
                         onClick = { copyText(context, cm, e.value, copiedMsg) },
                         label = { Text(e.value.take(24), maxLines = 1) }
@@ -170,8 +237,33 @@ fun DetailScreen(
                     Text(stringResource(R.string.add_to_group), fontSize = 13.sp, maxLines = 1, softWrap = false)
                 }
             }
-            OutlinedButton(onClick = { onTrash(s) }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { vm.rereadShot(curId) },
+                enabled = !reReading.contains(curId),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    stringResource(if (reReading.contains(curId)) R.string.re_reading else R.string.re_read_shot),
+                    fontSize = 13.sp, maxLines = 1, softWrap = false
+                )
+            }
+            OutlinedButton(onClick = { confirmDeleteShot = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.delete), fontSize = 13.sp, maxLines = 1, softWrap = false)
+            }
+            if (confirmDeleteShot) {
+                AlertDialog(
+                    onDismissRequest = { confirmDeleteShot = false },
+                    confirmButton = {
+                        TextButton(onClick = { confirmDeleteShot = false; onTrash(s) }) {
+                            Text(stringResource(R.string.delete))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmDeleteShot = false }) { Text(stringResource(R.string.cancel)) }
+                    },
+                    title = { Text(stringResource(R.string.confirm_delete_title)) },
+                    text = { Text(stringResource(R.string.confirm_delete_body, "1")) }
+                )
             }
         }
 
@@ -191,20 +283,32 @@ fun DetailScreen(
         Spacer(Modifier.height(24.dp))
     }
 
+    if (fullView) {
+        val ids = if (neighborIds.isNotEmpty() && curId in neighborIds) neighborIds else listOf(curId)
+        FullViewer(
+            ids = ids,
+            startId = curId,
+            resolveShot = { id -> vm.shots.value.firstOrNull { it.id == id } },
+            onShare = onShare,
+            onDelete = onTrash,
+            onClose = { finalId -> fullView = false; curId = finalId }
+        )
+    }
+
     if (pickGroup) {
         AlertDialog(
             onDismissRequest = { pickGroup = false },
             title = { Text(stringResource(R.string.add_to_group)) },
             text = {
                 Column {
-                    TextButton(onClick = { vm.setCategory(shotId, null); pickGroup = false }) {
+                    TextButton(onClick = { vm.setCategory(curId, null); pickGroup = false }) {
                         Text(stringResource(R.string.no_group))
                     }
                     for (k in Sec.APPS) {
-                        TextButton(onClick = { vm.setCategory(shotId, k); pickGroup = false }) { Text(collectionLabel(k)) }
+                        TextButton(onClick = { vm.setCategory(curId, k); pickGroup = false }) { Text(collectionLabel(k)) }
                     }
                     for (c in collections) {
-                        TextButton(onClick = { vm.setCategory(shotId, c.key); pickGroup = false }) {
+                        TextButton(onClick = { vm.setCategory(curId, c.key); pickGroup = false }) {
                             Text(if (c.custom) c.nameAr else collectionLabel(c.key))
                         }
                     }
@@ -229,13 +333,13 @@ fun DetailScreen(
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
-                        TextButton(onClick = { vm.addTag(shotId, newTag); newTag = "" }) { Text("+") }
+                        TextButton(onClick = { vm.addTag(curId, newTag); newTag = "" }) { Text("+") }
                     }
                     Spacer(Modifier.height(8.dp))
                     for (t in tags) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(t.tag, modifier = Modifier.weight(1f))
-                            TextButton(onClick = { vm.removeTag(shotId, t.tag) }) { Text("✕") }
+                            TextButton(onClick = { vm.removeTag(curId, t.tag) }) { Text("✕") }
                         }
                     }
                 }
@@ -275,5 +379,172 @@ fun highlightEntities(text: String, entities: List<Entity>): AnnotatedString {
             pos = e.end
         }
         if (pos < text.length) append(text.substring(pos))
+    }
+}
+
+@Composable
+private fun FullViewer(
+    ids: List<Long>,
+    startId: Long,
+    resolveShot: (Long) -> Shot?,
+    onShare: (Shot) -> Unit,
+    onDelete: (Shot) -> Unit,
+    onClose: (Long) -> Unit
+) {
+    var index by remember { mutableIntStateOf(ids.indexOf(startId).coerceAtLeast(0)) }
+    var scale by remember { mutableFloatStateOf(1f) }
+    var offset by remember { mutableStateOf(Offset.Zero) }
+    var dragX by remember { mutableFloatStateOf(0f) }
+    var chrome by remember { mutableStateOf(true) }
+    var confirmDel by remember { mutableStateOf(false) }
+    val cur = resolveShot(ids[index])
+
+    Dialog(
+        onDismissRequest = { onClose(ids[index]) },
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize().background(Color.Black)
+        ) {
+            val w = constraints.maxWidth.toFloat()
+            val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+
+            // previous, current and next page, sliding with the finger
+            for (p in (index - 1)..(index + 1)) {
+                if (p < 0 || p > ids.lastIndex) continue
+                val sh = resolveShot(ids[p]) ?: continue
+                val isCur = p == index
+                AsyncImage(
+                    model = sh.uri,
+                    contentDescription = sh.name,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            translationX = (p - index) * w + dragX + (if (isCur) offset.x else 0f)
+                            translationY = if (isCur) offset.y else 0f
+                            scaleX = if (isCur) scale else 1f
+                            scaleY = if (isCur) scale else 1f
+                        }
+                )
+            }
+
+            // gestures: pinch + pan + horizontal swipe, no pager so nothing fights over events
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = { chrome = !chrome },
+                            onDoubleTap = {
+                                if (scale > 1f) { scale = 1f; offset = Offset.Zero } else scale = 2.5f
+                            }
+                        )
+                    }
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false)
+                            var pinching = false
+                            var dragging = false
+                            do {
+                                val event = awaitPointerEvent()
+                                val pressed = event.changes.count { it.pressed }
+                                if (pressed >= 2) {
+                                    pinching = true
+                                    val ns = (scale * event.calculateZoom()).coerceIn(1f, 6f)
+                                    scale = ns
+                                    offset = if (ns > 1f) offset + event.calculatePan() else Offset.Zero
+                                    event.changes.forEach { if (it.positionChanged()) it.consume() }
+                                } else if (pressed == 1 && !pinching) {
+                                    val ch = event.changes.first()
+                                    val d = ch.positionChange()
+                                    if (scale > 1f) {
+                                        offset += d
+                                        ch.consume()
+                                    } else {
+                                        if (!dragging && abs(d.x) > 8f && abs(d.x) > abs(d.y)) dragging = true
+                                        if (dragging) {
+                                            var nx = dragX + d.x
+                                            val pastStart = index == 0 && nx > 0
+                                            val pastEnd = index == ids.lastIndex && nx < 0
+                                            if (pastStart || pastEnd) nx *= 0.35f
+                                            dragX = nx
+                                            ch.consume()
+                                        }
+                                    }
+                                }
+                            } while (event.changes.any { it.pressed })
+                            if (dragging) {
+                                val thresh = w * 0.2f
+                                val goNext = if (rtl) dragX > thresh else dragX < -thresh
+                                val goPrev = if (rtl) dragX < -thresh else dragX > thresh
+                                when {
+                                    goNext && index < ids.lastIndex -> index++
+                                    goPrev && index > 0 -> index--
+                                }
+                                dragX = 0f
+                            }
+                            if (scale <= 1f) { scale = 1f; offset = Offset.Zero }
+                        }
+                    }
+            )
+
+            if (chrome) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .statusBarsPadding()
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                ) {
+                    IconButton(onClick = { onClose(ids[index]) }) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.close), tint = Color.White)
+                    }
+                    Spacer(Modifier.weight(1f))
+                    Text(fmtNum(index + 1) + " / " + fmtNum(ids.size), color = Color.White, fontSize = 14.sp)
+                    Spacer(Modifier.width(14.dp))
+                }
+                Row(
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.BottomCenter)
+                        .background(Color.Black.copy(alpha = 0.45f))
+                        .navigationBarsPadding()
+                        .padding(vertical = 4.dp)
+                ) {
+                    TextButton(onClick = { cur?.let(onShare) }) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Filled.Share, contentDescription = null, tint = Color.White)
+                            Text(stringResource(R.string.share), color = Color.White, fontSize = 12.sp)
+                        }
+                    }
+                    TextButton(onClick = { confirmDel = true }) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Icon(Icons.Filled.Delete, contentDescription = null, tint = Color.White)
+                            Text(stringResource(R.string.delete), color = Color.White, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+
+            if (confirmDel) {
+                AlertDialog(
+                    onDismissRequest = { confirmDel = false },
+                    confirmButton = {
+                        TextButton(onClick = { confirmDel = false; cur?.let(onDelete) }) {
+                            Text(stringResource(R.string.delete))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmDel = false }) { Text(stringResource(R.string.cancel)) }
+                    },
+                    title = { Text(stringResource(R.string.confirm_delete_title)) },
+                    text = { Text(stringResource(R.string.confirm_delete_body, "1")) }
+                )
+            }
+        }
     }
 }
