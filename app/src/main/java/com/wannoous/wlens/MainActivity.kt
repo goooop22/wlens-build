@@ -60,6 +60,9 @@ class MainActivity : AppCompatActivity() {
 
 
     private var pendingDeleteIds: List<Long> = emptyList()
+    private var pendingDeleteUris: List<Uri> = emptyList()
+    private var allFilesAskReturn = false
+    private val showAllFilesAsk = mutableStateOf(false)
     private lateinit var vm: MainViewModel
 
     // debug builds only: wlens://search?q=... opens the search tab with a preset query
@@ -149,9 +152,43 @@ class MainActivity : AppCompatActivity() {
             return
         }
         pendingDeleteIds = shots.map { it.id }
-        val uris = shots.map { Uri.parse(it.uri) }
-        val pi = MediaStore.createDeleteRequest(contentResolver, uris)
-        deleteLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+        pendingDeleteUris = shots.map { Uri.parse(it.uri) }
+        // no Settings card anymore: the all-files offer appears here, at delete time, only when the grant is missing
+        showAllFilesAsk.value = true
+    }
+
+    private fun deleteViaSystemRequest() {
+        val uris = pendingDeleteUris
+        if (uris.isEmpty()) return
+        try {
+            val pi = MediaStore.createDeleteRequest(contentResolver, uris)
+            deleteLauncher.launch(IntentSenderRequest.Builder(pi.intentSender).build())
+        } catch (e: Exception) { }
+    }
+
+    private fun openAllFilesPage() {
+        allFilesAskReturn = true
+        try {
+            startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName")))
+        } catch (e: Exception) {
+            try { startActivity(android.content.Intent(android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) } catch (e2: Exception) { }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // back from the all-files page: granted -> finish the pending delete directly; declined -> the normal per-delete system dialog
+        if (allFilesAskReturn && pendingDeleteIds.isNotEmpty()) {
+            allFilesAskReturn = false
+            if (android.os.Environment.isExternalStorageManager()) {
+                val ids = pendingDeleteIds.toSet()
+                val shots = (vm.shots.value + vm.trash.value).filter { it.id in ids }
+                pendingDeleteIds = emptyList(); pendingDeleteUris = emptyList()
+                if (shots.isNotEmpty()) deleteForever(shots)
+            } else {
+                deleteViaSystemRequest()
+            }
+        }
     }
 
     private fun shareShots(list: List<Shot>) {
@@ -224,6 +261,19 @@ class MainActivity : AppCompatActivity() {
                         MainContent()
                     }
                     if (splash) com.wannoous.wlens.ui.SplashOverlay(onDone = { splash = false })
+                    if (showAllFilesAsk.value) {
+                        AlertDialog(
+                            onDismissRequest = { showAllFilesAsk.value = false; pendingDeleteIds = emptyList(); pendingDeleteUris = emptyList() },
+                            title = { Text(stringResource(R.string.allfiles_ask_title)) },
+                            text = { Text(stringResource(R.string.allfiles_ask_msg)) },
+                            confirmButton = {
+                                TextButton(onClick = { showAllFilesAsk.value = false; openAllFilesPage() }) { Text(stringResource(R.string.allfiles_ask_open)) }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { showAllFilesAsk.value = false; deleteViaSystemRequest() }) { Text(stringResource(R.string.allfiles_ask_skip)) }
+                            }
+                        )
+                    }
                 }
             }
         }

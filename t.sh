@@ -552,6 +552,19 @@ for i in 1 2 3; do
   grep -q "My Shots\|لقطاتي" shots/ui-postaf.xml && break
   adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 done
+# all-files ask now lives at delete time (the Settings card is gone): without the grant, deleting shows the in-app ask first; skipping it falls back to the per-delete system dialog
+go detail "name=Screenshot_code.png"
+settap "Delete" "حذف"
+sleep 1
+python3 taplast.py "Delete" >/dev/null 2>&1 || python3 taplast.py "حذف" >/dev/null 2>&1
+sleep 2
+dump afask; snap s-89-allfiles-ask
+grep -q "Delete without the system prompt?" shots/ui-afask.xml && check "ALLFILES_ASK_SHOWN_AT_DELETE" || check "ALLFILES_ASK_MISSING"
+tapany "Continue without it" >/dev/null 2>&1; sleep 3
+dump afsys
+grep -q "providers.media.module" shots/ui-afsys.xml && check "ALLFILES_SKIP_FALLS_BACK_TO_SYSTEM" || check "ALLFILES_SKIP_NO_SYSTEM_DIALOG"
+allowdlg; sleep 2
+pulldb afb; python3 dbtool.py q shots/afb "SELECT COUNT(*) FROM screenshots WHERE name='Screenshot_code.png'" | grep -q "(0,)" && check "ALLFILES_SYSTEM_DELETE_WORKS" || check "ALLFILES_SYSTEM_DELETE_FAILED"
 # search inside a folder (debug deep link): matching folder finds it, other folder does not
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=%D8%A3%D8%AD%D9%85%D8%AF&folder=Pictures/Screenshots/'" >/dev/null 2>&1; sleep 8
