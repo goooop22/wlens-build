@@ -110,7 +110,19 @@ object Backup {
         val payload = root.toString().toByteArray(Charsets.UTF_8)
         ensureActive()
         val resolver = context.contentResolver
-        val uri = resolver.insert(MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY), values)
+        val dl = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        // same name = same day: replace the earlier file instead of letting MediaStore add "(1)".
+        // Only files this app created can be deleted without a prompt; others are left (then "(1)" is possible).
+        try {
+            resolver.query(dl, arrayOf(MediaStore.Downloads._ID),
+                MediaStore.Downloads.DISPLAY_NAME + "=? AND " + MediaStore.Downloads.RELATIVE_PATH + " LIKE ?",
+                arrayOf(name, Environment.DIRECTORY_DOWNLOADS + "/WLens%"), null)?.use { c ->
+                val old = ArrayList<Uri>()
+                while (c.moveToNext()) old.add(android.content.ContentUris.withAppendedId(dl, c.getLong(0)))
+                for (u in old) try { resolver.delete(u, null, null) } catch (e: Exception) { }
+            }
+        } catch (e: Exception) { }
+        val uri = resolver.insert(dl, values)
             ?: throw IllegalStateException("downloads insert failed")
         try {
             resolver.openOutputStream(uri)?.use { it.write(payload) }
