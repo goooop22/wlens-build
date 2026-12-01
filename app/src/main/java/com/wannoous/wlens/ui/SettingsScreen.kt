@@ -370,7 +370,8 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceVariant
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+        // fixed height from the first frame: the folder list loads after the sheet opens, and a sheet whose content grows later keeps its old anchor (Done ended up below the screen in CI)
+        Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.88f).padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
             Text(stringResource(R.string.scan_folders_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.scan_folders_sub), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -399,7 +400,7 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
             if (shown.isEmpty()) {
                 Text(stringResource(R.string.no_results), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
             } else {
-                Column(modifier = Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState())) {
                     for ((key, total) in shown) {
                         val st = stats[key]
                         val done = st != null && st.first > 0 && st.second == 0
