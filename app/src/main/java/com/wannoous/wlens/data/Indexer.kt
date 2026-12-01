@@ -91,6 +91,16 @@ object Indexer {
         val dateAdded: Long, val width: Int, val height: Int, val sizeBytes: Long
     )
 
+    /** Every image id MediaStore currently knows, regardless of scope: used to drop only rows whose photo is really gone. */
+    fun allStoreIds(context: Context): HashSet<Long> {
+        val ids = HashSet<Long>()
+        context.contentResolver.query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, arrayOf(MediaStore.Images.Media._ID), null, null, null)?.use { c ->
+            val i = c.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
+            while (c.moveToNext()) ids.add(c.getLong(i))
+        }
+        return ids
+    }
+
     fun queryImages(context: Context, prefs: Prefs): List<Found> {
         val out = ArrayList<Found>()
         val collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
@@ -188,6 +198,8 @@ object Indexer {
 
         val found = queryImages(context, prefs)
         val foundIds = found.map { it.id }.toHashSet()
+        // keep-on-remove: a row whose folder left the scope stays; only photos that are really gone from the phone are dropped
+        val storeIds = allStoreIds(context)
 
         // drop rows that vanished from the store (unless the user trashed them from the app)
         val known = dao.indexState()
@@ -195,7 +207,7 @@ object Indexer {
             if (st.trashed) {
                 // MediaStore hides trashed items; keep the row. If it reappeared, it was restored elsewhere.
                 if (st.id in foundIds) dao.setTrashed(listOf(st.id), false)
-            } else if (st.id !in foundIds) {
+            } else if (st.id !in storeIds) {
                 dao.delete(st.id)
                 AppDb.ftsDelete(db, st.id)
                 db.tags().clearShot(st.id)
