@@ -631,7 +631,7 @@ for i in 1 2 3 4 5 6; do
   pulldb sc1; python3 dbtool.py q shots/sc1 "SELECT COUNT(*) FROM screenshots WHERE name='IMG_scanpick1.png'" | grep -q "(1,)" && { FOUND=1; break; }
 done
 [ "$FOUND" = "1" ] && check "SCAN_PICKED_FOLDER_INDEXED" || check "SCAN_PICKED_FOLDER_NOT_INDEXED"
-tapany "Specific folders" >/dev/null 2>&1; sleep 2
+tapany "Change" >/dev/null 2>&1; sleep 2
 tapany "Specific folders" >/dev/null 2>&1; sleep 3
 tapany "All folders" >/dev/null 2>&1; sleep 2
 python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 3

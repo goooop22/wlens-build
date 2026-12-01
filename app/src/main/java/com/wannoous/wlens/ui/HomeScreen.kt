@@ -264,7 +264,11 @@ fun HomeScreen(
     }
 
     if (moveSheet) {
-        ModalBottomSheet(onDismissRequest = { moveSheet = false }, containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+        ModalBottomSheet(
+            onDismissRequest = { moveSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        ) {
             var q by remember { mutableStateOf("") }
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
                 Text(stringResource(R.string.move_sheet_title, fmtNum(moveCount)), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)

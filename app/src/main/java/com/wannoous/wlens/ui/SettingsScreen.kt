@@ -380,7 +380,11 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
     var picked by remember { mutableStateOf(if (prefs.scope == 2) prefs.scopeFolders else emptySet()) }
     var q by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { vm.loadScanFolders() }
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceVariant
+    ) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
             Text(stringResource(R.string.scan_folders_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(4.dp))
@@ -410,7 +414,7 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
             if (shown.isEmpty()) {
                 Text(stringResource(R.string.no_results), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
             } else {
-                Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                Column(modifier = Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                     for ((key, total) in shown) {
                         val st = stats[key]
                         val done = st != null && st.first > 0 && st.second == 0
