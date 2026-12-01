@@ -23,6 +23,9 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -79,17 +82,19 @@ fun DeveloperSection() {
             )
         }
         Spacer(Modifier.height(18.dp))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .background(accent.copy(alpha = 0.13f), RoundedCornerShape(22.dp))
-                .border(1.dp, accent, RoundedCornerShape(22.dp))
-                .clickable { open("https://linktr.ee/wannoous") }
-                .padding(start = 18.dp, end = 14.dp, top = 10.dp, bottom = 10.dp)
-        ) {
-            Text("@Wannoous", color = accent, fontSize = 18.sp, textDecoration = TextDecoration.Underline)
-            Spacer(Modifier.width(8.dp))
-            Text("↗", color = accent, fontSize = 18.sp)
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .background(accent.copy(alpha = 0.13f), RoundedCornerShape(22.dp))
+                    .border(1.dp, accent, RoundedCornerShape(22.dp))
+                    .clickable { open("https://linktr.ee/wannoous") }
+                    .padding(start = 18.dp, end = 14.dp, top = 10.dp, bottom = 10.dp)
+            ) {
+                Text("@Wannoous", color = accent, fontSize = 18.sp, textDecoration = TextDecoration.Underline)
+                Spacer(Modifier.width(8.dp))
+                Text("↗", color = accent, fontSize = 18.sp)
+            }
         }
         Spacer(Modifier.height(26.dp))
         val rows = listOf(
