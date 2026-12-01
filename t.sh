@@ -625,12 +625,10 @@ adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 12
 pulldb sc0; python3 dbtool.py q shots/sc0 "SELECT COUNT(*) FROM screenshots WHERE name='IMG_scanpick1.png'" | grep -q "(0,)" && check "SCAN_DEFAULT_SKIPS_PLAIN_IMAGE" || check "SCAN_DEFAULT_INDEXED_PLAIN_IMAGE"
 tapany "Settings" >/dev/null 2>&1; sleep 3
-tapany "Screenshots only" >/dev/null 2>&1; sleep 2
-dump scd; snap s-77-scope-dialog
-grep -q "Specific folders" shots/ui-scd.xml && check "SCAN_DIALOG_HAS_FOLDERS" || check "SCAN_DIALOG_NO_FOLDERS"
-tapany "Specific folders" >/dev/null 2>&1; sleep 4
+tapany "Screenshots only" >/dev/null 2>&1; sleep 4
 dump scs; snap s-78-scan-sheet
-grep -q "Choose folders to index" shots/ui-scs.xml && check "SCAN_SHEET_SHOWN" || check "SCAN_SHEET_MISSING"
+grep -q "Choose folders to index" shots/ui-scs.xml && ! grep -q "All photos" shots/ui-scs.xml && check "SCAN_ROW_OPENS_SHEET_DIRECT" || check "SCAN_ROW_DID_NOT_OPEN_SHEET"
+grep -q 'checked="true"' shots/ui-scs.xml && check "SCAN_DEFAULT_HAS_TICK" || check "SCAN_DEFAULT_NO_TICK"
 grep -q "TestScan" shots/ui-scs.xml && check "SCAN_SHEET_LISTS_DEVICE_FOLDER" || check "SCAN_SHEET_FOLDER_MISSING"
 tapany "TestScan" >/dev/null 2>&1; sleep 2
 dump scs2; snap s-79-scan-sheet-ticked
@@ -644,8 +642,7 @@ for i in 1 2 3 4 5 6; do
   pulldb sc1; python3 dbtool.py q shots/sc1 "SELECT COUNT(*) FROM screenshots WHERE name='IMG_scanpick1.png'" | grep -q "(1,)" && { FOUND=1; break; }
 done
 [ "$FOUND" = "1" ] && check "SCAN_PICKED_FOLDER_INDEXED" || check "SCAN_PICKED_FOLDER_NOT_INDEXED"
-tapany "Change" >/dev/null 2>&1; sleep 2
-tapany "Specific folders" >/dev/null 2>&1; sleep 3
+tapany "Change" >/dev/null 2>&1; sleep 3
 tapany "All folders" >/dev/null 2>&1; sleep 2
 python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 3
 dump scr; snap s-81-scope-reset

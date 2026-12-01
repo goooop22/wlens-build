@@ -130,7 +130,6 @@
     <string name="section_scope">Search scope</string>
     <string name="scope_screenshots">Screenshots only</string>
     <string name="scope_all_images">All photos</string>
-    <string name="scope_folder">A chosen folder</string>
     <string name="scope_pick_folder">Choose folder</string>
 
     <string name="section_appearance">Appearance</string>

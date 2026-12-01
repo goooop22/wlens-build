@@ -122,7 +122,6 @@
     <string name="section_scope">نطاق البحث</string>
     <string name="scope_screenshots">لقطات الشاشة فقط</string>
     <string name="scope_all_images">كل الصور</string>
-    <string name="scope_folder">مجلد محدد</string>
     <string name="scope_pick_folder">اختيار المجلد</string>
 
     <string name="section_appearance">المظهر</string>

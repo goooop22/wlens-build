@@ -52,7 +52,6 @@ fun SettingsScreen(
     val prefs by vm.prefs.collectAsState()
     val scope = rememberCoroutineScope()
     var langDialog by remember { mutableStateOf(false) }
-    var scopeDialog by remember { mutableStateOf(false) }
     var rescanConfirm by remember { mutableStateOf(false) }
     var scanFolderSheet by remember { mutableStateOf(false) }
     var cleanDialog by remember { mutableStateOf(false) }
@@ -88,7 +87,7 @@ fun SettingsScreen(
             }
             else -> stringResource(R.string.scope_screenshots)
         }
-        ClickRow(scopeLabel, null, stringResource(R.string.change)) { scopeDialog = true }
+        ClickRow(scopeLabel, null, stringResource(R.string.change)) { scanFolderSheet = true }
 
         // ---- chosen scan folders: live per-folder progress + done state (index persists; unticking never drops data) ----
         if (prefs.scope == 2 && prefs.scopeFolders.isNotEmpty()) {
@@ -273,10 +272,6 @@ fun SettingsScreen(
         )
     }
 
-    if (scopeDialog) {
-        ScopeDialog(vm, { scanFolderSheet = true }) { scopeDialog = false }
-    }
-
     if (scanFolderSheet) {
         ScanFolderSheet(vm) { scanFolderSheet = false }
     }
@@ -355,9 +350,21 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
     val folders by vm.scanFolderList.collectAsState()
     val stats by vm.scanFolderStats.collectAsState()
     val prefs by vm.prefs.collectAsState()
-    var picked by remember { mutableStateOf(if (prefs.scope == 2) prefs.scopeFolders else emptySet()) }
+    var picked by remember { mutableStateOf<Set<String>?>(null) }
     var q by remember { mutableStateOf("") }
     LaunchedEffect(Unit) { vm.loadScanFolders() }
+    // initialize once the device folders arrive: current choice, all folders for "all photos", Screenshots folder(s) for the default scope
+    LaunchedEffect(folders) {
+        if (picked == null && folders.isNotEmpty()) {
+            picked = when (prefs.scope) {
+                2 -> prefs.scopeFolders
+                1 -> folders.map { it.first }.toSet()
+                else -> vm.defaultScanFolders()
+            }
+        }
+    }
+    val cur = picked ?: emptySet()
+    val defaults = vm.defaultScanFolders()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -379,14 +386,14 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()
-                    .clickable { picked = emptySet() }
+                    .clickable { picked = defaults }
                     .padding(horizontal = 12.dp, vertical = 12.dp)
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.scan_folders_all), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
                     Text(stringResource(R.string.scan_folders_reset), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Checkbox(checked = picked.isEmpty(), onCheckedChange = { picked = emptySet() })
+                Checkbox(checked = defaults.isNotEmpty() && cur == defaults, onCheckedChange = { picked = defaults })
             }
             val shown = folders.filter { q.isBlank() || scanFolderDisplay(it.first).contains(q.trim(), ignoreCase = true) }
             if (shown.isEmpty()) {
@@ -399,7 +406,7 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier.fillMaxWidth()
-                                .clickable { picked = if (key in picked) picked - key else picked + key }
+                                .clickable { picked = if (key in cur) cur - key else cur + key }
                                 .padding(horizontal = 12.dp, vertical = 10.dp)
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
@@ -408,13 +415,13 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                             }
                             Text(fmtNum(total), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(8.dp))
-                            Checkbox(checked = key in picked, onCheckedChange = { picked = if (key in picked) picked - key else picked + key })
+                            Checkbox(checked = key in cur, onCheckedChange = { picked = if (key in cur) cur - key else cur + key })
                         }
                     }
                 }
             }
             Button(
-                onClick = { vm.applyScanFolders(picked); onDismiss() },
+                onClick = { vm.applyScanFolders(cur); onDismiss() },
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 shape = RoundedCornerShape(24.dp)
             ) { Text(stringResource(R.string.done)) }

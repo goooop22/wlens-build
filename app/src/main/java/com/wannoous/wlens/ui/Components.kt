@@ -193,33 +193,6 @@ fun ClickRow(title: String, subtitle: String?, action: String?, onClick: () -> U
     }
 }
 
-@Composable
-fun ScopeDialog(vm: MainViewModel, onPickFolders: () -> Unit, onDismiss: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.section_scope)) },
-        text = {
-            Column {
-                listOf(
-                    0 to stringResource(R.string.scope_screenshots),
-                    1 to stringResource(R.string.scope_all_images),
-                    2 to stringResource(R.string.scope_folders)
-                ).forEach { (v, label) ->
-                    TextButton(onClick = {
-                        if (v == 2) { onDismiss(); onPickFolders() }
-                        else {
-                            scope.launch { vm.settings.setScope(v, "") }
-                            onDismiss()
-                            vm.scanNow()
-                        }
-                    }) { Text(label, fontSize = 16.sp, maxLines = 1, softWrap = false) }
-                }
-            }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } }
-    )
-}
 
 
 /** Layout button: each tap cycles 1 -> 2 -> 3 -> 4 -> 1 shots per row. */
