@@ -307,7 +307,6 @@ fun ShotListScreen(
                     )
                 }
             }
-            TextButton(onClick = onBack) { Text("‹ " + stringResource(R.string.done)) }
             LayoutButton(cols, onCycleLayout)
         }
         if (ruleCol != null && ruleCol.keywords.isNotBlank()) {
