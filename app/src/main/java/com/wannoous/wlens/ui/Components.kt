@@ -205,18 +205,20 @@ fun LayoutButton(cols: Int, onClick: () -> Unit) {
     val desc = stringResource(R.string.layout_cols, cols.toString())
     val tint = MaterialTheme.colorScheme.primary
     IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = desc }) {
-        // one clean glyph per state: N rounded columns, no number badge
+        // grid glyph per state: n x n rounded squares (1 = one big square, 2 = 2x2, 3 = 3x3, 4 = 4x4)
         Canvas(modifier = Modifier.size(24.dp)) {
             val n = cols.coerceIn(1, 4)
-            val gap = size.width * 0.12f
-            val w = (size.width - gap * (n - 1)) / n
-            for (i in 0 until n) {
-                drawRoundRect(
-                    color = tint,
-                    topLeft = Offset(i * (w + gap), 0f),
-                    size = Size(w, size.height),
-                    cornerRadius = CornerRadius(w * 0.4f)
-                )
+            val gap = if (n == 1) 0f else size.width * (if (n == 4) 0.08f else 0.11f)
+            val cell = (size.width - gap * (n - 1)) / n
+            for (r in 0 until n) {
+                for (c in 0 until n) {
+                    drawRoundRect(
+                        color = tint,
+                        topLeft = Offset(c * (cell + gap), r * (cell + gap)),
+                        size = Size(cell, cell),
+                        cornerRadius = CornerRadius(cell * (if (n == 1) 0.2f else 0.25f))
+                    )
+                }
             }
         }
     }
