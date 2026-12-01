@@ -602,6 +602,43 @@ tapany "All folders" >/dev/null 2>&1; sleep 2
 python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 2
 dump v13p; snap s-72b-folder-all-again
 if grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextView"' shots/ui-v13p.xml && ! grep -q "No matching results" shots/ui-v13p.xml; then check "FOLDER_BACK_TO_ALL_FINDS"; else check "FOLDER_BACK_TO_ALL_EMPTY"; fi
+# scan-folder picker (Settings > search scope > Specific folders): a plain image (no "screenshot" in the name) in its own folder is skipped by the default scope, indexed after its folder is ticked, and kept after reset
+ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=1080x2400:duration=0.1" -frames:v 1 /tmp/scanpick.png </dev/null 2>>shots/snaplog.txt
+adb shell mkdir -p /sdcard/Pictures/TestScan
+adb push /tmp/scanpick.png /sdcard/Pictures/TestScan/IMG_scanpick1.png >/dev/null
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan/IMG_scanpick1.png >/dev/null 2>&1
+sleep 2
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 12
+pulldb sc0; python3 dbtool.py q shots/sc0 "SELECT COUNT(*) FROM screenshots WHERE name='IMG_scanpick1.png'" | grep -q "(0,)" && check "SCAN_DEFAULT_SKIPS_PLAIN_IMAGE" || check "SCAN_DEFAULT_INDEXED_PLAIN_IMAGE"
+tapany "Settings" >/dev/null 2>&1; sleep 3
+tapany "Screenshots only" >/dev/null 2>&1; sleep 2
+dump scd; snap s-77-scope-dialog
+grep -q "Specific folders" shots/ui-scd.xml && check "SCAN_DIALOG_HAS_FOLDERS" || check "SCAN_DIALOG_NO_FOLDERS"
+tapany "Specific folders" >/dev/null 2>&1; sleep 4
+dump scs; snap s-78-scan-sheet
+grep -q "Choose folders to index" shots/ui-scs.xml && check "SCAN_SHEET_SHOWN" || check "SCAN_SHEET_MISSING"
+grep -q "TestScan" shots/ui-scs.xml && check "SCAN_SHEET_LISTS_DEVICE_FOLDER" || check "SCAN_SHEET_FOLDER_MISSING"
+tapany "TestScan" >/dev/null 2>&1; sleep 2
+dump scs2; snap s-79-scan-sheet-ticked
+grep -q "Choose folders to index" shots/ui-scs2.xml && check "SCAN_SHEET_TOGGLE_STAYS" || check "SCAN_SHEET_DISMISSED"
+python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 3
+dump scl; snap s-80-scope-label
+grep -q "Specific folders" shots/ui-scl.xml && check "SCAN_SCOPE_LABEL_SET" || check "SCAN_SCOPE_LABEL_MISSING"
+FOUND=0
+for i in 1 2 3 4 5 6; do
+  sleep 5
+  pulldb sc1; python3 dbtool.py q shots/sc1 "SELECT COUNT(*) FROM screenshots WHERE name='IMG_scanpick1.png'" | grep -q "(1,)" && { FOUND=1; break; }
+done
+[ "$FOUND" = "1" ] && check "SCAN_PICKED_FOLDER_INDEXED" || check "SCAN_PICKED_FOLDER_NOT_INDEXED"
+tapany "Specific folders" >/dev/null 2>&1; sleep 2
+tapany "Specific folders" >/dev/null 2>&1; sleep 3
+tapany "All folders" >/dev/null 2>&1; sleep 2
+python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 3
+dump scr; snap s-81-scope-reset
+grep -q "Screenshots only" shots/ui-scr.xml && check "SCAN_RESET_DEFAULT" || check "SCAN_RESET_FAILED"
+pulldb sc2; python3 dbtool.py q shots/sc2 "SELECT COUNT(*) FROM screenshots WHERE name='IMG_scanpick1.png'" | grep -q "(1,)" && check "SCAN_KEEPS_RESULTS_AFTER_RESET" || check "SCAN_RESET_DROPPED_RESULTS"
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 # bulk move/remove from the Home multiselect bar + undo snackbar (approved mock)
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 12
