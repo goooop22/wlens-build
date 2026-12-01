@@ -594,9 +594,9 @@ grep -q "All folders" shots/ui-v13l.xml && check "FOLDER_SHEET_HAS_ALL_FOLDERS"
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 # interactive folder-scope test: real taps through the sheet, with TWO real folders on device
 ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=1080x2400:duration=0.1" -frames:v 1 /tmp/otherfolder.png </dev/null 2>>shots/snaplog.txt
-adb shell mkdir -p /sdcard/Pictures/TestOther
-adb push /tmp/otherfolder.png /sdcard/Pictures/TestOther/Screenshot_unique1.png >/dev/null
-adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestOther/Screenshot_unique1.png >/dev/null 2>&1
+adb shell mkdir -p /sdcard/Pictures/Screenshots/TestOther
+adb push /tmp/otherfolder.png /sdcard/Pictures/Screenshots/TestOther/Screenshot_unique1.png >/dev/null
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/Screenshots/TestOther/Screenshot_unique1.png >/dev/null 2>&1
 sleep 2
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 15
@@ -655,7 +655,7 @@ for i in 1 2 3 4 5 6; do
 done
 [ "$FOUND" = "1" ] && check "SCAN_PICKED_FOLDER_INDEXED" || check "SCAN_PICKED_FOLDER_NOT_INDEXED"
 tapany "Change" >/dev/null 2>&1; sleep 3
-tapany "All folders" >/dev/null 2>&1; sleep 2
+tapany "Screenshots folder only" >/dev/null 2>&1; sleep 2
 python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 3
 dump scr; snap s-81-scope-reset
 grep -q "Screenshots only" shots/ui-scr.xml && check "SCAN_RESET_DEFAULT" || check "SCAN_RESET_FAILED"
