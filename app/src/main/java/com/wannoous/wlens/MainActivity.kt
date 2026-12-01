@@ -153,13 +153,9 @@ class MainActivity : AppCompatActivity() {
         }
         pendingDeleteIds = shots.map { it.id }
         pendingDeleteUris = shots.map { Uri.parse(it.uri) }
-        // the all-files offer is shown only once ever (first photo open, or here if a delete comes first); after that, ungranted deletes go straight to the system dialog
-        if (!allFilesAsked()) {
-            markAllFilesAsked()
-            showAllFilesAsk.value = true
-        } else {
-            deleteViaSystemRequest()
-        }
+        // ungranted delete: always ask for all-files access first (so he never lands on the system dialog by surprise);
+        // "continue without it" (or declining on the permission page) falls back to the system dialog for THIS delete only, no loop
+        showAllFilesAsk.value = true
     }
 
     private fun allFilesAsked() = getSharedPreferences("wlens_ocr", MODE_PRIVATE).getBoolean("allFilesAsked", false)

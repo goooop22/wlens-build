@@ -567,7 +567,8 @@ sleep 1
 python3 taplast.py "Delete" >/dev/null 2>&1 || python3 taplast.py "حذف" >/dev/null 2>&1
 sleep 3
 dump afask2
-grep -q "Delete without the system prompt?" shots/ui-afask2.xml && check "ALLFILES_ASK_REPEATED_BAD" || check "ALLFILES_ASK_ONLY_ONCE"
+grep -q "Delete without the system prompt?" shots/ui-afask2.xml && check "ALLFILES_ASK_AGAIN_AT_DELETE" || check "ALLFILES_NO_ASK_AT_DELETE_BAD"
+tapany "Continue without it" >/dev/null 2>&1; sleep 3
 dump afsys
 grep -q "providers.media.module" shots/ui-afsys.xml && check "ALLFILES_SKIP_FALLS_BACK_TO_SYSTEM" || check "ALLFILES_SKIP_NO_SYSTEM_DIALOG"
 allowdlg; sleep 2
