@@ -296,4 +296,6 @@
     <string name="info_size">الحجم</string>
     <string name="info_dims">الأبعاد</string>
     <string name="info_date">التاريخ</string>
+    <string name="read_progress">تمت قراءة %1$s من %2$s صورة</string>
+    <string name="read_remaining">المتبقي %1$s</string>
 </resources>

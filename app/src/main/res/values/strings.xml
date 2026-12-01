@@ -305,4 +305,6 @@
     <string name="info_size">Size</string>
     <string name="info_dims">Dimensions</string>
     <string name="info_date">Date</string>
+    <string name="read_progress">%1$s of %2$s shots read</string>
+    <string name="read_remaining">%1$s left</string>
 </resources>
