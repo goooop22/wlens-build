@@ -571,6 +571,27 @@ dump v13l; snap s-69-folder-sheet
 grep -q "Choose a folder to search in" shots/ui-v13l.xml && check "FOLDER_SHEET_SHOWN"
 grep -q "All folders" shots/ui-v13l.xml && check "FOLDER_SHEET_HAS_ALL_FOLDERS"
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
+# interactive folder-scope test: real taps through the sheet, with TWO real folders on device
+ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=1080x2400:duration=0.1" -frames:v 1 /tmp/otherfolder.png </dev/null 2>>shots/snaplog.txt
+adb shell mkdir -p /sdcard/Pictures/TestOther
+adb push /tmp/otherfolder.png /sdcard/Pictures/TestOther/Screenshot_unique1.png >/dev/null
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestOther/Screenshot_unique1.png >/dev/null 2>&1
+sleep 2
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 15
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=%D8%A3%D8%AD%D9%85%D8%AF'" >/dev/null 2>&1; sleep 8
+tapany "Search in a folder" >/dev/null 2>&1; sleep 3
+dump v13m; snap s-70-folder-sheet-tap
+grep -q "Choose a folder to search in" shots/ui-v13m.xml && check "FOLDER_TAP_SHEET_OPENS" || check "FOLDER_TAP_SHEET_MISSING"
+grep -q "TestOther" shots/ui-v13m.xml && check "FOLDER_SHEET_LISTS_SECOND_FOLDER" || check "FOLDER_SHEET_ONE_FOLDER_ONLY"
+tapany "TestOther" >/dev/null 2>&1; sleep 3
+dump v13n; snap s-71-folder-tap-picked
+grep -q "Searching in:" shots/ui-v13n.xml && grep -q "TestOther" shots/ui-v13n.xml && check "FOLDER_TAP_APPLIES_SCOPE" || check "FOLDER_TAP_SCOPE_NOT_APPLIED"
+grep -q "No matching results" shots/ui-v13n.xml && check "FOLDER_TAP_RESTRICTS_RESULTS" || check "FOLDER_TAP_LEAKS_OTHER_FOLDERS"
+tapany "Search in a folder" >/dev/null 2>&1; sleep 3
+tapany "Screenshots" >/dev/null 2>&1; sleep 3
+dump v13o; snap s-72-folder-tap-back
+if grep -q "Searching in:" shots/ui-v13o.xml && grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextView"' shots/ui-v13o.xml && ! grep -q "No matching results" shots/ui-v13o.xml; then check "FOLDER_TAP_SWITCH_BACK_FINDS"; else check "FOLDER_TAP_SWITCH_BACK_EMPTY"; fi
 # new shots while the app is open / in the background
 FONT=$(find /usr/share/fonts -name 'NotoSans-Regular.ttf' | head -1)
 ffmpeg -loglevel error -y -f lavfi -i color=c=white:s=1080x2400 -vf "drawtext=fontfile=$FONT:text='ZEBRAQUARTZ 7781':fontsize=90:x=80:y=600:fontcolor=black" -frames:v 1 v/new1.png </dev/null 2>>shots/snaplog.txt
