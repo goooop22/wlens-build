@@ -248,6 +248,7 @@
     <string name="folder_screenshots">لقطات الشاشة</string>
     <string name="folder_whatsapp">واتساب</string>
     <string name="folder_telegram">تيليجرام</string>
+    <string name="folder_other">أخرى</string>
     <string name="folder_empty_title">اكتب كلمة للبحث داخل %1$s</string>
     <string name="folder_empty_sub">%1$s لقطة في هذا المجلد</string>
     <string name="results_in_folder">%1$s نتائج مطابقة في %2$s</string>

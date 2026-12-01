@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -230,7 +231,8 @@ fun SearchScreen(
 
     if (folderDialog) {
         var folderFilter by remember { mutableStateOf("") }
-        val shownFolders = folders.filter { folderFilter.isBlank() || folderName0(it.key, null).contains(folderFilter.trim(), true) || it.key.contains(folderFilter.trim(), true) }
+        val sheetCtx = LocalContext.current
+        val shownFolders = folders.filter { folderFilter.isBlank() || folderName0(it.key, sheetCtx).contains(folderFilter.trim(), true) || it.key.contains(folderFilter.trim(), true) }
         ModalBottomSheet(onDismissRequest = { folderDialog = false }, containerColor = MaterialTheme.colorScheme.surfaceVariant) {
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
                 Text(stringResource(R.string.folder_sheet_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
@@ -299,17 +301,24 @@ fun folderKey(path: String): String {
         l.contains("whatsapp") -> "whatsapp"
         l.contains("telegram") -> "telegram"
         l.contains("screenshot") -> "screenshots"
-        else -> path.trimEnd('/').substringAfterLast('/').ifEmpty { path }
+        else -> path.trimEnd('/').substringAfterLast('/').ifEmpty { "other" }
     }
 }
 
-private fun folderName0(key: String, ctx: android.content.Context?): String = key
+private fun folderName0(key: String, ctx: android.content.Context?): String = when (key) {
+    "whatsapp" -> ctx?.getString(R.string.folder_whatsapp) ?: key
+    "telegram" -> ctx?.getString(R.string.folder_telegram) ?: key
+    "screenshots" -> ctx?.getString(R.string.folder_screenshots) ?: key
+    "other" -> ctx?.getString(R.string.folder_other) ?: key
+    else -> key
+}
 
 @Composable
 fun folderName(key: String): String = when (key) {
     "whatsapp" -> stringResource(R.string.folder_whatsapp)
     "telegram" -> stringResource(R.string.folder_telegram)
     "screenshots" -> stringResource(R.string.folder_screenshots)
+    "other" -> stringResource(R.string.folder_other)
     else -> key
 }
 
