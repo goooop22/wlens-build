@@ -135,13 +135,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Apply the ticked folder set: empty = back to the default screenshots scope; otherwise scope 2 over exactly those folders.
      *  Already-indexed data is never dropped (keep-on-remove); newly added folders OCR first. */
     /** The folders the default screenshots scope corresponds to in the sheet (device folders that look like screenshot folders). */
-    fun defaultScanFolders(): Set<String> = scanFolderList.value.filter { folderKey(it.first) == "screenshots" }.map { it.first }.toSet()
+    fun defaultScanFolders(): Set<String> = scanFolderList.value.filter { folderKey(it.first) == "screenshots" || it.first.contains("لقطة") }.map { it.first }.toSet()
 
     fun applyScanFolders(keys: Set<String>) = viewModelScope.launch {
         val old = prefs.value.scopeFolders
         val defaults = defaultScanFolders()
         if (keys.isEmpty() || keys == defaults) {
-            // back to the default scope: name/path matching, which also catches screenshots living outside a Screenshots folder
+            // back to the default scope: the device Screenshots folder(s) only
             settings.setScope(0, "")
             settings.setScopeFolders(emptySet())
             Indexer.priorityPaths = emptyList()

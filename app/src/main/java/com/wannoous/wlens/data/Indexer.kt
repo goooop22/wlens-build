@@ -127,7 +127,8 @@ object Indexer {
                 val name = c.getString(iName) ?: ""
                 val path = c.getString(iPath) ?: ""
                 val lower = (path + "/" + name).lowercase()
-                val isShot = lower.contains("screenshot") || lower.contains("لقطة")
+                // default scope = the device Screenshots folder(s) only, decided by the FOLDER path (no file-name matching)
+                val isShot = path.lowercase().contains("screenshot") || path.contains("لقطة")
                 val keep = when (prefs.scope) {
                     1 -> true
                     2 -> when {
