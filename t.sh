@@ -592,37 +592,6 @@ dump v13l; snap s-69-folder-sheet
 grep -q "Choose a folder to search in" shots/ui-v13l.xml && check "FOLDER_SHEET_SHOWN"
 grep -q "All folders" shots/ui-v13l.xml && check "FOLDER_SHEET_HAS_ALL_FOLDERS"
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
-# interactive folder-scope test: real taps through the sheet, with TWO real folders on device
-ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=1080x2400:duration=0.1" -frames:v 1 /tmp/otherfolder.png </dev/null 2>>shots/snaplog.txt
-adb shell mkdir -p /sdcard/Pictures/Screenshots/TestOther
-adb push /tmp/otherfolder.png /sdcard/Pictures/Screenshots/TestOther/Screenshot_unique1.png >/dev/null
-adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/Screenshots/TestOther/Screenshot_unique1.png >/dev/null 2>&1
-sleep 2
-adb shell am force-stop $PKG; sleep 1
-adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 15
-adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=%D8%A3%D8%AD%D9%85%D8%AF'" >/dev/null 2>&1; sleep 8
-tapany "Search in a folder" >/dev/null 2>&1; sleep 3
-dump v13m; snap s-70-folder-sheet-tap
-grep -q "Choose a folder to search in" shots/ui-v13m.xml && check "FOLDER_TAP_SHEET_OPENS" || check "FOLDER_TAP_SHEET_MISSING"
-grep -q "TestOther" shots/ui-v13m.xml && check "FOLDER_SHEET_LISTS_SECOND_FOLDER" || check "FOLDER_SHEET_ONE_FOLDER_ONLY"
-# tapping a folder row now TOGGLES it (multi-select) and keeps the sheet open; Done closes
-tapany "TestOther" >/dev/null 2>&1; sleep 2
-dump v13m2; snap s-71a-folder-toggle-stays
-grep -q "Choose a folder to search in" shots/ui-v13m2.xml && check "FOLDER_TAP_KEEPS_SHEET_OPEN" || check "FOLDER_TAP_DISMISSED_SHEET"
-python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 2
-dump v13n; snap s-71-folder-tap-picked
-grep -q "Searching in:" shots/ui-v13n.xml && grep -q "TestOther" shots/ui-v13n.xml && check "FOLDER_TAP_APPLIES_SCOPE" || check "FOLDER_TAP_SCOPE_NOT_APPLIED"
-grep -q "No matching results" shots/ui-v13n.xml && check "FOLDER_TAP_RESTRICTS_RESULTS" || check "FOLDER_TAP_LEAKS_OTHER_FOLDERS"
-tapany "Search in a folder" >/dev/null 2>&1; sleep 3
-tapany "Screenshots" >/dev/null 2>&1; sleep 2
-python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 2
-dump v13o; snap s-72-folder-tap-back
-if grep -q "2 folders" shots/ui-v13o.xml && grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextView"' shots/ui-v13o.xml && ! grep -q "No matching results" shots/ui-v13o.xml; then check "FOLDER_MULTISELECT_FINDS"; else check "FOLDER_MULTISELECT_EMPTY"; fi
-tapany "Search in a folder" >/dev/null 2>&1; sleep 3
-tapany "All folders" >/dev/null 2>&1; sleep 2
-python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 2
-dump v13p; snap s-72b-folder-all-again
-if grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextView"' shots/ui-v13p.xml && ! grep -q "No matching results" shots/ui-v13p.xml; then check "FOLDER_BACK_TO_ALL_FINDS"; else check "FOLDER_BACK_TO_ALL_EMPTY"; fi
 # scan-folder picker (Settings > search scope > Specific folders): a plain image (no "screenshot" in the name) in its own folder is skipped by the default scope, indexed after its folder is ticked, and kept after reset
 ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=1080x2400:duration=0.1" -frames:v 1 /tmp/scanpick.png </dev/null 2>>shots/snaplog.txt
 adb shell mkdir -p /sdcard/Pictures/TestScan
@@ -660,6 +629,33 @@ python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 3
 dump scr; snap s-81-scope-reset
 grep -q "Screenshots only" shots/ui-scr.xml && check "SCAN_RESET_DEFAULT" || check "SCAN_RESET_FAILED"
 pulldb sc2; python3 dbtool.py q shots/sc2 "SELECT COUNT(*) FROM screenshots WHERE name='IMG_scanpick1.png'" | grep -q "(1,)" && check "SCAN_KEEPS_RESULTS_AFTER_RESET" || check "SCAN_RESET_DROPPED_RESULTS"
+# interactive folder-scope test: real taps through the sheet, with TWO real folders on device
+sleep 2
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 15
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=%D8%A3%D8%AD%D9%85%D8%AF'" >/dev/null 2>&1; sleep 8
+tapany "Search in a folder" >/dev/null 2>&1; sleep 3
+dump v13m; snap s-70-folder-sheet-tap
+grep -q "Choose a folder to search in" shots/ui-v13m.xml && check "FOLDER_TAP_SHEET_OPENS" || check "FOLDER_TAP_SHEET_MISSING"
+grep -q "TestScan" shots/ui-v13m.xml && check "FOLDER_SHEET_LISTS_SECOND_FOLDER" || check "FOLDER_SHEET_ONE_FOLDER_ONLY"
+# tapping a folder row now TOGGLES it (multi-select) and keeps the sheet open; Done closes
+tapany "TestScan" >/dev/null 2>&1; sleep 2
+dump v13m2; snap s-71a-folder-toggle-stays
+grep -q "Choose a folder to search in" shots/ui-v13m2.xml && check "FOLDER_TAP_KEEPS_SHEET_OPEN" || check "FOLDER_TAP_DISMISSED_SHEET"
+python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 2
+dump v13n; snap s-71-folder-tap-picked
+grep -q "Searching in:" shots/ui-v13n.xml && grep -q "TestScan" shots/ui-v13n.xml && check "FOLDER_TAP_APPLIES_SCOPE" || check "FOLDER_TAP_SCOPE_NOT_APPLIED"
+grep -q "No matching results" shots/ui-v13n.xml && check "FOLDER_TAP_RESTRICTS_RESULTS" || check "FOLDER_TAP_LEAKS_OTHER_FOLDERS"
+tapany "Search in a folder" >/dev/null 2>&1; sleep 3
+tapany "Screenshots" >/dev/null 2>&1; sleep 2
+python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 2
+dump v13o; snap s-72-folder-tap-back
+if grep -q "2 folders" shots/ui-v13o.xml && grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextView"' shots/ui-v13o.xml && ! grep -q "No matching results" shots/ui-v13o.xml; then check "FOLDER_MULTISELECT_FINDS"; else check "FOLDER_MULTISELECT_EMPTY"; fi
+tapany "Search in a folder" >/dev/null 2>&1; sleep 3
+tapany "All folders" >/dev/null 2>&1; sleep 2
+python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 2
+dump v13p; snap s-72b-folder-all-again
+if grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextView"' shots/ui-v13p.xml && ! grep -q "No matching results" shots/ui-v13p.xml; then check "FOLDER_BACK_TO_ALL_FINDS"; else check "FOLDER_BACK_TO_ALL_EMPTY"; fi
 adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 # bulk move/remove from the Home multiselect bar + undo snackbar (approved mock)
 adb shell am force-stop $PKG; sleep 1
