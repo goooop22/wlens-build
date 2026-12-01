@@ -627,16 +627,20 @@ if grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextVi
 ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=1080x2400:duration=0.1" -frames:v 1 /tmp/scanpick.png </dev/null 2>>shots/snaplog.txt
 adb shell mkdir -p /sdcard/Pictures/TestScan
 adb push /tmp/scanpick.png /sdcard/Pictures/TestScan/IMG_scanpick1.png >/dev/null
+adb push /tmp/scanpick.png /sdcard/Pictures/TestScan/Screenshot_namerule1.png >/dev/null
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan/Screenshot_namerule1.png >/dev/null 2>&1
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan/IMG_scanpick1.png >/dev/null 2>&1
 sleep 2
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 12
 pulldb sc0; python3 dbtool.py q shots/sc0 "SELECT COUNT(*) FROM screenshots WHERE name='IMG_scanpick1.png'" | grep -q "(0,)" && check "SCAN_DEFAULT_SKIPS_PLAIN_IMAGE" || check "SCAN_DEFAULT_INDEXED_PLAIN_IMAGE"
+python3 dbtool.py q shots/sc0 "SELECT COUNT(*) FROM screenshots WHERE name='Screenshot_namerule1.png'" | grep -q "(0,)" && check "SCAN_NAME_RULE_GONE" || check "SCAN_NAME_RULE_STILL_INDEXES"
 tapany "Settings" >/dev/null 2>&1; sleep 3
 tapany "Screenshots only" >/dev/null 2>&1; sleep 4
 dump scs; snap s-78-scan-sheet
 grep -q "Choose folders to index" shots/ui-scs.xml && ! grep -q "All photos" shots/ui-scs.xml && check "SCAN_ROW_OPENS_SHEET_DIRECT" || check "SCAN_ROW_DID_NOT_OPEN_SHEET"
 grep -q 'checked="true"' shots/ui-scs.xml && check "SCAN_DEFAULT_HAS_TICK" || check "SCAN_DEFAULT_NO_TICK"
+grep -q "Select all" shots/ui-scs.xml && check "SCAN_SHEET_SELECT_ALL_ROW" || check "SCAN_SHEET_NO_SELECT_ALL"
 grep -q "TestScan" shots/ui-scs.xml && check "SCAN_SHEET_LISTS_DEVICE_FOLDER" || check "SCAN_SHEET_FOLDER_MISSING"
 tapany "TestScan" >/dev/null 2>&1; sleep 2
 dump scs2; snap s-79-scan-sheet-ticked
