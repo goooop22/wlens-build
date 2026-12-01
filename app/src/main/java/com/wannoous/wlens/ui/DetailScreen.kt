@@ -26,6 +26,7 @@ import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -93,6 +94,7 @@ fun DetailScreen(
     var editTags by remember { mutableStateOf(false) }
     var confirmDeleteShot by remember { mutableStateOf(false) }
     var fullView by remember { mutableStateOf(false) }
+    var showInfo by remember { mutableStateOf(false) }
     val s = shot ?: return
 
     val entities = remember(s.text) { if (s.text.isBlank()) emptyList() else EntityExtractor.extract(s.text) }
@@ -119,6 +121,16 @@ fun DetailScreen(
                     if (s.starred) Icons.Filled.Star else Icons.Filled.StarBorder,
                     contentDescription = stringResource(if (s.starred) R.string.unfavorite else R.string.favorite),
                     tint = if (s.starred) androidx.compose.ui.graphics.Color(0xFFFFC94D) else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            IconButton(
+                onClick = { showInfo = true },
+                modifier = Modifier.background(MaterialTheme.colorScheme.surfaceVariant, androidx.compose.foundation.shape.CircleShape)
+            ) {
+                Icon(
+                    Icons.Filled.Info,
+                    contentDescription = stringResource(R.string.info_title),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             TextButton(onClick = onBack) { Text("‹ " + stringResource(R.string.done)) }
@@ -280,6 +292,37 @@ fun DetailScreen(
         ) { editTags = true }
 
         Spacer(Modifier.height(24.dp))
+    }
+
+    if (showInfo) {
+        val fullPath = "/storage/emulated/0/" + (if (s.path.endsWith("/")) s.path else s.path + "/") + s.name
+        val sizeTxt = if (s.sizeBytes >= 1048576L) {
+            String.format(Locale.getDefault(), "%.1f MB", s.sizeBytes / 1048576f)
+        } else {
+            String.format(Locale.getDefault(), "%d KB", s.sizeBytes / 1024L)
+        }
+        AlertDialog(
+            onDismissRequest = { showInfo = false },
+            confirmButton = { TextButton(onClick = { showInfo = false }) { Text(stringResource(R.string.close)) } },
+            title = { Text(stringResource(R.string.info_title), fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    InfoLine(stringResource(R.string.info_folder), folderName(folderKey(s.path)))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f).padding(vertical = 4.dp)) {
+                            Text(stringResource(R.string.info_path), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(fullPath, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                        IconButton(onClick = { copyText(context, cm, fullPath, copiedMsg) }) {
+                            Icon(Icons.Filled.ContentCopy, contentDescription = stringResource(R.string.copy_text), modifier = Modifier.size(18.dp))
+                        }
+                    }
+                    InfoLine(stringResource(R.string.info_size), sizeTxt)
+                    InfoLine(stringResource(R.string.info_dims), "${s.width} × ${s.height}")
+                    InfoLine(stringResource(R.string.info_date), SimpleDateFormat("d MMMM yyyy - h:mm a", Locale.getDefault()).format(Date(s.dateAdded)))
+                }
+            }
+        )
     }
 
     if (fullView) {
@@ -545,5 +588,13 @@ private fun FullViewer(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun InfoLine(label: String, value: String) {
+    Column(modifier = Modifier.padding(vertical = 4.dp)) {
+        Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
     }
 }

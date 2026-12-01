@@ -290,4 +290,10 @@
     <string name="lock_add_sub">اختر قسماً لقفله</string>
     <string name="lock_pick_hint">ابحث عن قسم\u2026</string>
     <string name="lock_all_locked">كل الأقسام مقفلة</string>
+    <string name="info_title">معلومات الملف</string>
+    <string name="info_folder">المجلد</string>
+    <string name="info_path">المسار</string>
+    <string name="info_size">الحجم</string>
+    <string name="info_dims">الأبعاد</string>
+    <string name="info_date">التاريخ</string>
 </resources>

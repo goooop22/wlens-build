@@ -299,4 +299,10 @@
     <string name="lock_add_sub">Pick a section to lock</string>
     <string name="lock_pick_hint">Search sections\u2026</string>
     <string name="lock_all_locked">All sections are locked</string>
+    <string name="info_title">File info</string>
+    <string name="info_folder">Folder</string>
+    <string name="info_path">Path</string>
+    <string name="info_size">Size</string>
+    <string name="info_dims">Dimensions</string>
+    <string name="info_date">Date</string>
 </resources>
