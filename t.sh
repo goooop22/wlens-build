@@ -592,6 +592,38 @@ tapany "Search in a folder" >/dev/null 2>&1; sleep 3
 tapany "Screenshots" >/dev/null 2>&1; sleep 3
 dump v13o; snap s-72-folder-tap-back
 if grep -q "Searching in:" shots/ui-v13o.xml && grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextView"' shots/ui-v13o.xml && ! grep -q "No matching results" shots/ui-v13o.xml; then check "FOLDER_TAP_SWITCH_BACK_FINDS"; else check "FOLDER_TAP_SWITCH_BACK_EMPTY"; fi
+# bulk move/remove from the Home multiselect bar + undo snackbar (approved mock)
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 12
+pulldb bmb; B=$(python3 dbtool.py q shots/bmb "SELECT COUNT(*) FROM screenshots WHERE category='fblite' AND catManual=1" | grep -oP '\(\K[0-9]+')
+python3 lpress.py "Screenshot_" 0 900 >/dev/null 2>&1; sleep 2
+python3 lpress.py "Screenshot_" 1 50 >/dev/null 2>&1; sleep 2
+dump bmv0; snap s-73-bulk-bar
+grep -q "shots selected" shots/ui-bmv0.xml && check "BULK_COUNT_SHOWN" || check "BULK_COUNT_MISSING"
+grep -q "Move to section" shots/ui-bmv0.xml && grep -q "Remove from section" shots/ui-bmv0.xml && check "BULK_MOVE_BUTTONS_SHOWN" || check "BULK_MOVE_BUTTONS_MISSING"
+grep -qP 'text="Delete \(' shots/ui-bmv0.xml && check "BULK_DELETE_STILL_NUMBERED" || check "BULK_DELETE_NO_NUMBER"
+tapany "Move to section" >/dev/null 2>&1; sleep 3
+dump bmv1; snap s-74-move-sheet
+grep -q "Move 2 shots to" shots/ui-bmv1.xml && check "MOVE_SHEET_SHOWN" || check "MOVE_SHEET_MISSING"
+grep -q "App sections" shots/ui-bmv1.xml && grep -q "Remove from current section" shots/ui-bmv1.xml && check "MOVE_SHEET_CONTENT_OK" || check "MOVE_SHEET_CONTENT_MISSING"
+python3 lpress.py "Facebook Lite" -1 50 >/dev/null 2>&1; sleep 2
+pulldb bma; A=$(python3 dbtool.py q shots/bma "SELECT COUNT(*) FROM screenshots WHERE category='fblite' AND catManual=1" | grep -oP '\(\K[0-9]+')
+[ "$A" = "$((B + 2))" ] && check "MOVE_APPLIED_STICKS_MANUAL" || check "MOVE_APPLY_MISMATCH_B${B}_A${A}"
+python3 lpress.py "Screenshot_" 0 900 >/dev/null 2>&1; sleep 2
+python3 lpress.py "Screenshot_" 1 50 >/dev/null 2>&1; sleep 2
+tapany "Remove from section" >/dev/null 2>&1; sleep 2
+dump bmr; snap s-76-remove-snackbar
+grep -q "Removed 2 shots from the section" shots/ui-bmr.xml && check "REMOVE_SNACKBAR_SHOWN" || check "REMOVE_SNACKBAR_MISSING"
+pulldb bmr2; python3 dbtool.py q shots/bmr2 "SELECT COUNT(*) FROM screenshots WHERE id IN (SELECT id FROM screenshots WHERE trashed = 0 ORDER BY dateAdded DESC LIMIT 2) AND category IS NULL AND catManual = 1" | grep -q "(2,)" && check "REMOVE_FROM_SECTION_APPLIED" || check "REMOVE_FROM_SECTION_MISMATCH"
+python3 lpress.py "Screenshot_" 0 900 >/dev/null 2>&1; sleep 2
+python3 lpress.py "Screenshot_" 1 50 >/dev/null 2>&1; sleep 2
+tapany "Move to section" >/dev/null 2>&1; sleep 3
+python3 lpress.py "Facebook Lite" -1 50 >/dev/null 2>&1; sleep 1
+dump bmv2; snap s-75-move-snackbar
+grep -q "Moved 2 shots to" shots/ui-bmv2.xml && grep -q "Undo" shots/ui-bmv2.xml && check "MOVE_SNACKBAR_UNDO_SHOWN" || check "MOVE_SNACKBAR_MISSING"
+tapany "Undo" >/dev/null 2>&1; sleep 2
+pulldb bmu; A2=$(python3 dbtool.py q shots/bmu "SELECT COUNT(*) FROM screenshots WHERE category='fblite' AND catManual=1" | grep -oP '\(\K[0-9]+')
+[ "$A2" = "$B" ] && check "MOVE_UNDO_RESTORES" || check "MOVE_UNDO_MISMATCH_B${B}_A2${A2}"
 # new shots while the app is open / in the background
 FONT=$(find /usr/share/fonts -name 'NotoSans-Regular.ttf' | head -1)
 ffmpeg -loglevel error -y -f lavfi -i color=c=white:s=1080x2400 -vf "drawtext=fontfile=$FONT:text='ZEBRAQUARTZ 7781':fontsize=90:x=80:y=600:fontcolor=black" -frames:v 1 v/new1.png </dev/null 2>>shots/snaplog.txt
