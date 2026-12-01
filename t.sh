@@ -584,14 +584,24 @@ tapany "Search in a folder" >/dev/null 2>&1; sleep 3
 dump v13m; snap s-70-folder-sheet-tap
 grep -q "Choose a folder to search in" shots/ui-v13m.xml && check "FOLDER_TAP_SHEET_OPENS" || check "FOLDER_TAP_SHEET_MISSING"
 grep -q "TestOther" shots/ui-v13m.xml && check "FOLDER_SHEET_LISTS_SECOND_FOLDER" || check "FOLDER_SHEET_ONE_FOLDER_ONLY"
-tapany "TestOther" >/dev/null 2>&1; sleep 3
+# tapping a folder row now TOGGLES it (multi-select) and keeps the sheet open; Done closes
+tapany "TestOther" >/dev/null 2>&1; sleep 2
+dump v13m2; snap s-71a-folder-toggle-stays
+grep -q "Choose a folder to search in" shots/ui-v13m2.xml && check "FOLDER_TAP_KEEPS_SHEET_OPEN" || check "FOLDER_TAP_DISMISSED_SHEET"
+python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 2
 dump v13n; snap s-71-folder-tap-picked
 grep -q "Searching in:" shots/ui-v13n.xml && grep -q "TestOther" shots/ui-v13n.xml && check "FOLDER_TAP_APPLIES_SCOPE" || check "FOLDER_TAP_SCOPE_NOT_APPLIED"
 grep -q "No matching results" shots/ui-v13n.xml && check "FOLDER_TAP_RESTRICTS_RESULTS" || check "FOLDER_TAP_LEAKS_OTHER_FOLDERS"
 tapany "Search in a folder" >/dev/null 2>&1; sleep 3
-tapany "Screenshots" >/dev/null 2>&1; sleep 3
+tapany "Screenshots" >/dev/null 2>&1; sleep 2
+python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 2
 dump v13o; snap s-72-folder-tap-back
-if grep -q "Searching in:" shots/ui-v13o.xml && grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextView"' shots/ui-v13o.xml && ! grep -q "No matching results" shots/ui-v13o.xml; then check "FOLDER_TAP_SWITCH_BACK_FINDS"; else check "FOLDER_TAP_SWITCH_BACK_EMPTY"; fi
+if grep -q "2 folders" shots/ui-v13o.xml && grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextView"' shots/ui-v13o.xml && ! grep -q "No matching results" shots/ui-v13o.xml; then check "FOLDER_MULTISELECT_FINDS"; else check "FOLDER_MULTISELECT_EMPTY"; fi
+tapany "Search in a folder" >/dev/null 2>&1; sleep 3
+tapany "All folders" >/dev/null 2>&1; sleep 2
+python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 2
+dump v13p; snap s-72b-folder-all-again
+if grep -qP '<node[^>]*text="[^"]*[؀-ۿ][^"]*"[^>]*class="android.widget.TextView"' shots/ui-v13p.xml && ! grep -q "No matching results" shots/ui-v13p.xml; then check "FOLDER_BACK_TO_ALL_FINDS"; else check "FOLDER_BACK_TO_ALL_EMPTY"; fi
 # bulk move/remove from the Home multiselect bar + undo snackbar (approved mock)
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 12
