@@ -198,6 +198,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     // ------- mutations -------
     fun setCategory(id: Long, cat: String?) = viewModelScope.launch { dao.setCategory(id, cat, true) }
 
+    // ------- bulk move/remove (Home multiselect) -------
+    data class BulkEvent(val count: Int, val target: String?, val token: Long)
+    val bulkEvent = MutableStateFlow<BulkEvent?>(null)
+    private var lastBulk: List<CatState> = emptyList()
+
+    /** Move shots to a section (null = no section). Manual filing sticks across re-indexes. */
+    fun bulkMove(ids: List<Long>, target: String?) = viewModelScope.launch {
+        if (ids.isEmpty()) return@launch
+        lastBulk = dao.catStates(ids)
+        dao.moveToSection(ids, target)
+        bulkEvent.value = BulkEvent(ids.size, target, System.currentTimeMillis())
+    }
+
+    /** Restore the filing the last bulk move replaced. */
+    fun undoLastBulk() = viewModelScope.launch {
+        val old = lastBulk
+        lastBulk = emptyList()
+        for (s in old) dao.setCategory(s.id, s.category, s.catManual)
+        bulkEvent.value = null
+    }
+    fun clearBulkEvent() { bulkEvent.value = null }
+
     fun createCollection(nameAr: String, keywords: String = "") = viewModelScope.launch {
         val key = "custom_" + System.currentTimeMillis()
         db.collections().insertIgnore(Collection(key, nameAr, nameAr, custom = true, keywords = keywords))

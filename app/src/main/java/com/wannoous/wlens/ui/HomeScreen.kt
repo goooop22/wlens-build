@@ -3,21 +3,25 @@ package com.wannoous.wlens.ui
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -30,7 +34,7 @@ private sealed class Row {
 }
 
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     vm: MainViewModel,
@@ -54,6 +58,21 @@ fun HomeScreen(
     var filter by remember { mutableStateOf("all") }
     val selected = remember { mutableStateListOf<Long>() }
     var confirmDelete by remember { mutableStateOf(false) }
+    var moveSheet by remember { mutableStateOf(false) }
+    var moveCount by remember { mutableStateOf(0) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val bulkEvent by vm.bulkEvent.collectAsState()
+    val undoLabel = stringResource(R.string.undo)
+    val bulkMsg = bulkEvent?.let { ev ->
+        if (ev.target != null) stringResource(R.string.moved_snackbar, fmtNum(ev.count), sectionName(ev.target, collections))
+        else stringResource(R.string.removed_snackbar, fmtNum(ev.count))
+    }
+    LaunchedEffect(bulkEvent) {
+        if (bulkEvent != null) {
+            val res = snackbarHostState.showSnackbar(bulkMsg ?: "", actionLabel = undoLabel, duration = SnackbarDuration.Long)
+            if (res == SnackbarResult.ActionPerformed) vm.undoLastBulk() else vm.clearBulkEvent()
+        }
+    }
 
     val strToday = stringResource(R.string.today)
     val strYesterday = stringResource(R.string.yesterday)
@@ -77,15 +96,28 @@ fun HomeScreen(
         out
     }
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize()) {
         if (selected.isNotEmpty()) {
-            SelectionBar(
-                count = selected.size,
-                onSelectAll = { selected.clear(); selected.addAll(filtered.map { it.id }) },
-                onCancel = { selected.clear() },
-                onShare = { onShare(filtered.filter { selected.contains(it.id) }) },
-                onDelete = { confirmDelete = true }
-            )
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        stringResource(R.string.selected_count, fmtNum(selected.size)),
+                        fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1, softWrap = false, modifier = Modifier.weight(1f).padding(start = 8.dp)
+                    )
+                    TextButton(onClick = { selected.clear(); selected.addAll(filtered.map { it.id }) }) { Text(stringResource(R.string.select_all), maxLines = 1, softWrap = false) }
+                    TextButton(onClick = { selected.clear() }) { Text(stringResource(R.string.cancel), maxLines = 1, softWrap = false) }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Button(
+                        onClick = { confirmDelete = true },
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)
+                    ) { Text(stringResource(R.string.delete), maxLines = 1, softWrap = false) }
+                    OutlinedButton(onClick = { moveCount = selected.size; moveSheet = true }) { Text(stringResource(R.string.move_to_section), maxLines = 1, softWrap = false) }
+                    OutlinedButton(onClick = { val ids = selected.toList(); selected.clear(); vm.bulkMove(ids, null) }) { Text(stringResource(R.string.remove_from_section), maxLines = 1, softWrap = false) }
+                }
+            }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(end = 8.dp)) {
                 Box(modifier = Modifier.weight(1f)) {
@@ -209,6 +241,8 @@ fun HomeScreen(
             }
         }
     }
+        SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
+    }
 
     if (confirmDelete) {
         AlertDialog(
@@ -227,6 +261,76 @@ fun HomeScreen(
                 TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
             }
         )
+    }
+
+    if (moveSheet) {
+        ModalBottomSheet(onDismissRequest = { moveSheet = false }, containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+            var q by remember { mutableStateOf("") }
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+                Text(stringResource(R.string.move_sheet_title, fmtNum(moveCount)), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(R.string.move_sheet_sub), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = q, onValueChange = { q = it }, singleLine = true,
+                    placeholder = { Text(stringResource(R.string.move_sheet_search), maxLines = 1) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        val ids = selected.toList(); selected.clear(); moveSheet = false
+                        vm.bulkMove(ids, null)
+                    }.padding(horizontal = 4.dp, vertical = 14.dp)
+                ) {
+                    Icon(Icons.Filled.Close, null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(stringResource(R.string.move_sheet_remove), fontSize = 16.sp, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                Column(modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
+                    val matches: (String) -> Boolean = { q.isBlank() || sectionName(it, collections).contains(q.trim(), true) || it.contains(q.trim(), true) }
+                    val appList = appKeys.filter(matches)
+                    val catList = catKeys.filter(matches)
+                    if (appList.isNotEmpty()) {
+                        Text(stringResource(R.string.move_sheet_apps), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+                        for (k in appList) {
+                            MoveSectionRow(sectionName(k, collections), counts[k] ?: 0, Sec.tint(k)) {
+                                val ids = selected.toList(); selected.clear(); moveSheet = false
+                                vm.bulkMove(ids, k)
+                            }
+                        }
+                    }
+                    if (catList.isNotEmpty()) {
+                        Text(stringResource(R.string.move_sheet_mine), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
+                        for (k in catList) {
+                            MoveSectionRow(sectionName(k, collections), counts[k] ?: 0, Sec.tint(k)) {
+                                val ids = selected.toList(); selected.clear(); moveSheet = false
+                                vm.bulkMove(ids, k)
+                            }
+                        }
+                    }
+                    if (appList.isEmpty() && catList.isEmpty()) {
+                        Text(stringResource(R.string.no_results), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoveSectionRow(name: String, count: Int, tint: androidx.compose.ui.graphics.Color, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 4.dp, vertical = 14.dp)
+    ) {
+        Box(modifier = Modifier.size(34.dp).background(tint, RoundedCornerShape(10.dp)))
+        Spacer(Modifier.width(12.dp))
+        Text(name, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
+        Text(fmtNum(count), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

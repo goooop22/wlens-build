@@ -28,6 +28,17 @@
     <!-- Selection / bulk actions -->
     <string name="select_all">Select all</string>
     <string name="delete_selected">Delete (%1$s)</string>
+    <string name="selected_count">%1$s shots selected</string>
+    <string name="move_to_section">Move to section</string>
+    <string name="remove_from_section">Remove from section</string>
+    <string name="move_sheet_title">Move %1$s shots to</string>
+    <string name="move_sheet_sub">Pick the new section. Your choice sticks even if the app re-indexes.</string>
+    <string name="move_sheet_search">Search sections…</string>
+    <string name="move_sheet_remove">Remove from current section (no section)</string>
+    <string name="move_sheet_apps">App sections</string>
+    <string name="move_sheet_mine">My sections</string>
+    <string name="moved_snackbar">Moved %1$s shots to «%2$s»</string>
+    <string name="removed_snackbar">Removed %1$s shots from the section</string>
     <string name="close">Close</string>
     <string name="updating_sections">Updating…</string>
     <string name="cancel">Cancel</string>

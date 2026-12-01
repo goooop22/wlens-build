@@ -25,6 +25,17 @@
 
     <string name="select_all">تحديد الكل</string>
     <string name="delete_selected">حذف (%1$s)</string>
+    <string name="selected_count">%1$s لقطة محددة</string>
+    <string name="move_to_section">نقل لقسم</string>
+    <string name="remove_from_section">إخراج من القسم</string>
+    <string name="move_sheet_title">نقل %1$s لقطة إلى</string>
+    <string name="move_sheet_sub">اختر القسم الجديد. اختيارك يبقى حتى لو أعاد التطبيق الفهرسة.</string>
+    <string name="move_sheet_search">ابحث عن قسم…</string>
+    <string name="move_sheet_remove">إخراج من القسم الحالي (بدون قسم)</string>
+    <string name="move_sheet_apps">أقسام التطبيقات</string>
+    <string name="move_sheet_mine">أقسامي</string>
+    <string name="moved_snackbar">تم نقل %1$s لقطة إلى «%2$s»</string>
+    <string name="removed_snackbar">تم إخراج %1$s لقطة من القسم</string>
     <string name="close">إغلاق</string>
     <string name="updating_sections">جارٍ التحديث…</string>
     <string name="cancel">إلغاء</string>

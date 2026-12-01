@@ -76,6 +76,14 @@ interface ShotDao {
     @Query("UPDATE screenshots SET category = :cat, catManual = :manual WHERE id = :id")
     suspend fun setCategory(id: Long, cat: String?, manual: Boolean)
 
+    /** Snapshot of the current filing, for undoing a bulk move. */
+    @Query("SELECT id, category, catManual FROM screenshots WHERE id IN (:ids)")
+    suspend fun catStates(ids: List<Long>): List<CatState>
+
+    /** Bulk move: manual filing sticks (no rule re-files them); any old rule attribution is cleared. Null = no section. */
+    @Query("UPDATE screenshots SET category = :cat, catManual = 1, catRule = NULL, catRuleWords = '' WHERE id IN (:ids)")
+    suspend fun moveToSection(ids: List<Long>, cat: String?)
+
     @Query("SELECT category, COUNT(*) AS c FROM screenshots WHERE trashed = 0 AND category IS NOT NULL GROUP BY category")
     fun categoryCountsFlow(): Flow<List<CatCount>>
 
@@ -95,6 +103,7 @@ interface ShotDao {
 data class ShotState(val id: Long, val dateAdded: Long, val trashed: Boolean)
 data class CatCount(val category: String?, val c: Int)
 data class FolderCount(val path: String, val c: Int)
+data class CatState(val id: Long, val category: String?, val catManual: Boolean)
 
 @Dao
 interface CollectionDao {
