@@ -52,6 +52,7 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     var langDialog by remember { mutableStateOf(false) }
     var scopeDialog by remember { mutableStateOf(false) }
+    var rescanConfirm by remember { mutableStateOf(false) }
     var cleanDialog by remember { mutableStateOf(false) }
     var lockPicker by remember { mutableStateOf(false) }
 
@@ -72,7 +73,7 @@ fun SettingsScreen(
             stringResource(R.string.auto_scan), stringResource(R.string.auto_scan_sub),
             prefs.autoScan
         ) { v -> scope.launch { vm.settings.setAutoScan(v) } }
-        ClickRow(stringResource(R.string.rescan_now), stringResource(R.string.rescan_sub), null) { vm.rescanAll() }
+        ClickRow(stringResource(R.string.rescan_now), stringResource(R.string.rescan_sub), null) { rescanConfirm = true }
 
         // ---- search scope ----
         SectionLabel(stringResource(R.string.section_scope))
@@ -235,6 +236,20 @@ fun SettingsScreen(
                 }
             },
             confirmButton = { TextButton(onClick = { langDialog = false }) { Text(stringResource(R.string.cancel)) } }
+        )
+    }
+
+    if (rescanConfirm) {
+        AlertDialog(
+            onDismissRequest = { rescanConfirm = false },
+            title = { Text(stringResource(R.string.rescan_confirm_title)) },
+            text = { Text(stringResource(R.string.rescan_confirm_msg)) },
+            confirmButton = {
+                TextButton(onClick = { rescanConfirm = false; vm.rescanAll() }) { Text(stringResource(R.string.confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { rescanConfirm = false }) { Text(stringResource(R.string.cancel)) }
+            }
         )
     }
 

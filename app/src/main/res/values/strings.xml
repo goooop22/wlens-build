@@ -105,6 +105,9 @@
     <string name="auto_scan_sub">Runs in the background without internet</string>
     <string name="rescan_now">Re-index everything</string>
     <string name="rescan_sub">Clears the index and scans all shots again</string>
+    <string name="rescan_confirm_title">Re-index everything?</string>
+    <string name="rescan_confirm_msg">This clears the recognized text of every shot and reads them all again. With a large library this takes a long time. Your shots and sections stay untouched.</string>
+    <string name="confirm">Confirm</string>
 
     <string name="section_scope">Search scope</string>
     <string name="scope_screenshots">Screenshots only</string>

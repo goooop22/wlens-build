@@ -97,6 +97,9 @@
     <string name="auto_scan_sub">يعمل في الخلفية دون إنترنت</string>
     <string name="rescan_now">إعادة فهرسة كل شيء</string>
     <string name="rescan_sub">يمسح الفهرس ويفحص كل اللقطات من جديد</string>
+    <string name="rescan_confirm_title">إعادة فهرسة كل شيء؟</string>
+    <string name="rescan_confirm_msg">سيمسح هذا النص المقروء لكل لقطة ويعيد قراءتها جميعًا من جديد. مع مكتبة كبيرة مثل مكتبتك يستغرق هذا وقتًا طويلًا. لقطاتك وأقسامك لن تتأثر.</string>
+    <string name="confirm">تأكيد</string>
 
     <string name="section_scope">نطاق البحث</string>
     <string name="scope_screenshots">لقطات الشاشة فقط</string>
