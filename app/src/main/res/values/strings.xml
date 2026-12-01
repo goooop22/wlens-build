@@ -269,6 +269,7 @@
     <string name="folder_whatsapp">WhatsApp</string>
     <string name="folder_telegram">Telegram</string>
     <string name="folder_other">Other</string>
+    <string name="folders_selected_count">%1$s folders</string>
     <string name="folder_empty_title">Type a word to search inside %1$s</string>
     <string name="folder_empty_sub">%1$s shots in this folder</string>
     <string name="results_in_folder">%1$s matching results in %2$s</string>

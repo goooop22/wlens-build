@@ -84,6 +84,13 @@ interface ShotDao {
     @Query("UPDATE screenshots SET category = :cat, catManual = 1, catRule = NULL, catRuleWords = '' WHERE id IN (:ids)")
     suspend fun moveToSection(ids: List<Long>, cat: String?)
 
+    /** id -> stored folder path, for healing rows whose path is empty or stale (the scanner never rewrites it otherwise). */
+    @Query("SELECT id, path FROM screenshots")
+    suspend fun pathMap(): List<ShotPath>
+
+    @Query("UPDATE screenshots SET path = :path WHERE id = :id")
+    suspend fun setPath(id: Long, path: String)
+
     @Query("SELECT category, COUNT(*) AS c FROM screenshots WHERE trashed = 0 AND category IS NOT NULL GROUP BY category")
     fun categoryCountsFlow(): Flow<List<CatCount>>
 
@@ -104,6 +111,7 @@ data class ShotState(val id: Long, val dateAdded: Long, val trashed: Boolean)
 data class CatCount(val category: String?, val c: Int)
 data class FolderCount(val path: String, val c: Int)
 data class CatState(val id: Long, val category: String?, val catManual: Boolean)
+data class ShotPath(val id: Long, val path: String)
 
 @Dao
 interface CollectionDao {

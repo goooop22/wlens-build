@@ -183,6 +183,15 @@ object Indexer {
         }
 
         // insert new rows (incremental: existing rows keep their index)
+        // ...but heal rows whose stored folder path is empty or stale (MediaStore knows the truth):
+        // without this, folder scoping can never see them (insertIgnore alone never rewrites path).
+        val knownPaths = dao.pathMap().associate { it.id to it.path }
+        var healed = 0
+        for (f in found) {
+            val kp = knownPaths[f.id]
+            if (kp != null && kp != f.path) { dao.setPath(f.id, f.path); healed++ }
+        }
+        if (healed > 0) Log.i("WLensOCR", "healed folder paths on $healed shots")
         var newCount = 0
         for (f in found) {
             val inserted = dao.insertIgnore(

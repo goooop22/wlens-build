@@ -41,7 +41,7 @@ fun SearchScreen(
 ) {
     val query by vm.query.collectAsState()
     val results by vm.results.collectAsState()
-    val searchFolder by vm.searchFolder.collectAsState()
+    val searchFolders by vm.searchFolders.collectAsState()
     val folders by vm.folderGroups.collectAsState()
     val pending by vm.pendingCount.collectAsState()
     val total by vm.totalCount.collectAsState()
@@ -51,7 +51,8 @@ fun SearchScreen(
     var confirmDelete by remember { mutableStateOf(false) }
     var folderDialog by remember { mutableStateOf(false) }
     val folderTotal = folders.sumOf { it.count }
-    val folderCount = folders.firstOrNull { it.key == searchFolder }?.count ?: 0
+    val folderCount = folders.filter { it.key in searchFolders }.sumOf { it.count }
+    val scopeLabel = if (searchFolders.size == 1) folderName(searchFolders.first()) else stringResource(R.string.folders_selected_count, fmtNum(searchFolders.size))
 
     Column(modifier = Modifier.fillMaxSize()) {
         if (selected.isNotEmpty()) {
@@ -90,7 +91,7 @@ fun SearchScreen(
             }
             LayoutButton(cols) { vm.cycleLayout("search", cols) }
         }
-        if (searchFolder.isEmpty()) {
+        if (searchFolders.isEmpty()) {
             Text(
                 stringResource(R.string.searching_in) + stringResource(R.string.search_folder_all),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -109,12 +110,12 @@ fun SearchScreen(
             ) {
                 Icon(
                     Icons.Filled.Close, clearDesc, modifier = Modifier.size(20.dp)
-                        .clickable { vm.setSearchFolder("") },
+                        .clickable { vm.clearSearchFolders() },
                     tint = MaterialTheme.colorScheme.onSecondaryContainer
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    stringResource(R.string.searching_in) + folderName(searchFolder), fontSize = 14.sp,
+                    stringResource(R.string.searching_in) + scopeLabel, fontSize = 14.sp,
                     color = MaterialTheme.colorScheme.onSecondaryContainer, maxLines = 1
                 )
                 Spacer(Modifier.width(8.dp))
@@ -124,8 +125,8 @@ fun SearchScreen(
 
         if (query.isNotBlank()) {
             Text(
-                if (searchFolder.isEmpty()) stringResource(R.string.results_count, fmtNum(results.size))
-                else stringResource(R.string.results_in_folder, fmtNum(results.size), folderName(searchFolder)),
+                if (searchFolders.isEmpty()) stringResource(R.string.results_count, fmtNum(results.size))
+                else stringResource(R.string.results_in_folder, fmtNum(results.size), scopeLabel),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontSize = 14.sp,
                 modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
@@ -141,7 +142,7 @@ fun SearchScreen(
             )
         }
 
-        if (query.isBlank() && searchFolder.isNotEmpty()) {
+        if (query.isBlank() && searchFolders.isNotEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
@@ -149,7 +150,7 @@ fun SearchScreen(
                         modifier = Modifier.size(88.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp))
                     ) { Icon(Icons.Filled.Folder, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp)) }
                     Spacer(Modifier.height(20.dp))
-                    Text(stringResource(R.string.folder_empty_title, folderName(searchFolder)), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
+                    Text(stringResource(R.string.folder_empty_title, scopeLabel), fontWeight = FontWeight.Bold, fontSize = 18.sp, color = MaterialTheme.colorScheme.onBackground)
                     Spacer(Modifier.height(6.dp))
                     Text(stringResource(R.string.folder_empty_sub, fmtNum(folderCount)), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -235,7 +236,10 @@ fun SearchScreen(
         val shownFolders = folders.filter { folderFilter.isBlank() || folderName0(it.key, sheetCtx).contains(folderFilter.trim(), true) || it.key.contains(folderFilter.trim(), true) }
         ModalBottomSheet(onDismissRequest = { folderDialog = false }, containerColor = MaterialTheme.colorScheme.surfaceVariant) {
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp)) {
-                Text(stringResource(R.string.folder_sheet_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 4.dp, bottom = 12.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                    Text(stringResource(R.string.folder_sheet_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(start = 4.dp).weight(1f))
+                    TextButton(onClick = { folderDialog = false }) { Text(stringResource(R.string.done), maxLines = 1, softWrap = false) }
+                }
                 OutlinedTextField(
                     value = folderFilter, onValueChange = { folderFilter = it },
                     placeholder = { Text(stringResource(R.string.folder_find), maxLines = 1) },
@@ -245,11 +249,11 @@ fun SearchScreen(
                 Spacer(Modifier.height(8.dp))
                 LazyColumn(modifier = Modifier.heightIn(max = 460.dp)) {
                     item {
-                        FolderRow(stringResource(R.string.search_folder_all), folderTotal, searchFolder.isEmpty()) { vm.setSearchFolder(""); folderDialog = false }
+                        FolderRow(stringResource(R.string.search_folder_all), folderTotal, searchFolders.isEmpty()) { vm.clearSearchFolders() }
                     }
                     items(shownFolders.size, key = { shownFolders[it].key }) { i ->
                         val g = shownFolders[i]
-                        FolderRow(folderName(g.key), g.count, searchFolder == g.key) { vm.setSearchFolder(g.key); folderDialog = false }
+                        FolderRow(folderName(g.key), g.count, g.key in searchFolders) { vm.toggleSearchFolder(g.key) }
                     }
                 }
             }
@@ -287,7 +291,7 @@ private fun FolderRow(name: String, count: Int, selected: Boolean, onClick: () -
         Text(name, fontSize = 17.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, modifier = Modifier.weight(1f))
         Text(stringResource(R.string.group_items, fmtNum(count)), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(Modifier.width(8.dp))
-        RadioButton(selected = selected, onClick = onClick)
+        Checkbox(checked = selected, onCheckedChange = { onClick() })
     }
 }
 

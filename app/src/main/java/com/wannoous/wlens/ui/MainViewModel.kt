@@ -88,13 +88,30 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         l.groupBy { folderKey(it.path) }.map { (k, v) -> FolderGroup(k, v.sumOf { it.c }) }.sortedByDescending { it.count }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** Search only inside this folder group (a [folderKey]); empty = all folders. Its unread shots are read first. */
-    val searchFolder = MutableStateFlow("")
+    /** Search only inside these folder groups ([folderKey]s); empty = all folders. Their unread shots are read first. */
+    val searchFolders = MutableStateFlow<Set<String>>(emptySet())
+    private fun applyPriorityPaths(keys: Set<String>) {
+        Indexer.priorityPaths = if (keys.isEmpty()) emptyList() else folders.value.filter { folderKey(it.path) in keys }.map { it.path }
+        if (keys.isNotEmpty() && pendingCount.value > 0) scanNow()
+    }
+    /** Toggle one folder in/out of the scope (sheet rows are multi-select). */
+    fun toggleSearchFolder(input: String) {
+        val key = if (input.isEmpty()) "" else folderKey(input)
+        if (key.isEmpty()) return
+        val next = searchFolders.value.let { if (key in it) it - key else it + key }
+        searchFolders.value = next
+        applyPriorityPaths(next)
+    }
+    /** Replace the scope with one folder (deeplink) or all folders (empty). */
     fun setSearchFolder(input: String) {
         val key = if (input.isEmpty()) "" else folderKey(input)
-        searchFolder.value = key
-        Indexer.priorityPaths = if (key.isEmpty()) emptyList() else folders.value.filter { folderKey(it.path) == key }.map { it.path }
-        if (key.isNotEmpty() && pendingCount.value > 0) scanNow()
+        val next = if (key.isEmpty()) emptySet() else setOf(key)
+        searchFolders.value = next
+        applyPriorityPaths(next)
+    }
+    fun clearSearchFolders() {
+        searchFolders.value = emptySet()
+        applyPriorityPaths(emptySet())
     }
 
     // ------- search -------
@@ -103,7 +120,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val filterWeek = MutableStateFlow(false)
 
     // re-run the search when the folder changes and (every 2 s) while indexing adds text
-    private val folderTick = combine(searchFolder, pendingCount.sample(2000)) { fo, _ -> fo }
+    private val folderTick = combine(searchFolders, pendingCount.sample(2000)) { fo, _ -> fo }
 
     private val rawQuery = query.debounce(250).distinctUntilChanged()
 
@@ -114,7 +131,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 val lang = args[1] as Int
                 val week = args[2] as Boolean
                 @Suppress("UNCHECKED_CAST") val lk = args[3] as Set<String>
-                val folder = args[4] as String
+                @Suppress("UNCHECKED_CAST") val folder = args[4] as Set<String>
                 if (q.isBlank()) return@mapLatest emptyList()
                 try {
                     val match = Indexer.buildMatchQuery(q) ?: return@mapLatest emptyList()
@@ -123,7 +140,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
                     val raw = dao.rawSearch(SimpleSQLiteQuery(sql, arrayOf(match)))
                     android.util.Log.i("WLensSearch", "q='$q' match='$match' rawRows=${raw.size}")
-                    val ok = { s: Shot -> !Sec.hidden(s, lk) && (folder.isEmpty() || folderKey(s.path) == folder) && (lang == 0 || (s.langFlags and lang) != 0) && (!week || s.dateAdded >= weekAgo) }
+                    val ok = { s: Shot -> !Sec.hidden(s, lk) && (folder.isEmpty() || folderKey(s.path) in folder) && (lang == 0 || (s.langFlags and lang) != 0) && (!week || s.dateAdded >= weekAgo) }
                     val exact = raw.filter(ok).map { s -> toResult(s, q) }
                     // typo-tolerant pass: shots whose text has near matches for every query word
                     val seen = exact.map { it.shot.id }.toHashSet()
