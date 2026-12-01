@@ -371,6 +371,7 @@ private fun scanFolderLabel(path: String, ctx: android.content.Context): String 
     return if (kl == "camera" || kl == "download" || kl == "downloads") folderName0(kl, ctx) else folderName0(k, ctx)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
     val folders by vm.scanFolderList.collectAsState()

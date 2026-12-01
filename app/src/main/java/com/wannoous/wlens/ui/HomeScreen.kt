@@ -290,9 +290,8 @@ fun HomeScreen(
                 }
                 HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
                 Column(modifier = Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState())) {
-                    val matches: (String) -> Boolean = { q.isBlank() || sectionName(it, collections).contains(q.trim(), true) || it.contains(q.trim(), true) }
-                    val appList = appKeys.filter(matches)
-                    val catList = catKeys.filter(matches)
+                    val appList = appKeys.filter { q.isBlank() || sectionName(it, collections).contains(q.trim(), true) || it.contains(q.trim(), true) }
+                    val catList = catKeys.filter { q.isBlank() || sectionName(it, collections).contains(q.trim(), true) || it.contains(q.trim(), true) }
                     if (appList.isNotEmpty()) {
                         Text(stringResource(R.string.move_sheet_apps), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 8.dp))
                         for (k in appList) {
