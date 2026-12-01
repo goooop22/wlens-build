@@ -244,6 +244,7 @@ object Indexer {
             var processed = 0
             // shots that failed in this pass: skipped so one unreadable image cannot block the backlog behind it
             val failedIds = HashSet<Long>()
+            var allFailRuns = 0
             while (processed < 100000) {
                 val batch = dao.pendingOcrPrio(priorityPaths, ocrLimit + failedIds.size).filter { it.id !in failedIds }.take(ocrLimit)
                 if (batch.isEmpty()) break
@@ -257,6 +258,9 @@ object Indexer {
                     if (dao.byId(shot.id)?.ocrDone != true) failedIds.add(shot.id)
                 }
                 processed += batch.size
+                val okNow = batch.count { it.id !in failedIds }
+                allFailRuns = if (okNow == 0) allFailRuns + 1 else 0
+                if (allFailRuns >= 3) break // engine down: stop, retry next pass
             }
         }
         newCount
