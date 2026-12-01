@@ -242,8 +242,10 @@ object Indexer {
         // upgrade (full reset) completes in one background pass instead of 40-per-open.
         if (prefs.ocrArabic || prefs.ocrEnglish) {
             var processed = 0
+            // shots that failed in this pass: skipped so one unreadable image cannot block the backlog behind it
+            val failedIds = HashSet<Long>()
             while (processed < 100000) {
-                val batch = dao.pendingOcrPrio(priorityPaths, ocrLimit)
+                val batch = dao.pendingOcrPrio(priorityPaths, ocrLimit + failedIds.size).filter { it.id !in failedIds }.take(ocrLimit)
                 if (batch.isEmpty()) break
                 for (shot in batch) {
                     try {
@@ -252,10 +254,9 @@ object Indexer {
                         // Leave pending: a failed shot must never be marked done-empty.
                         Log.e("WLensOCR", "ocrOne threw for ${shot.name}: ${e.javaClass.simpleName}: ${e.message}")
                     }
+                    if (dao.byId(shot.id)?.ocrDone != true) failedIds.add(shot.id)
                 }
                 processed += batch.size
-                val doneNow = batch.count { dao.byId(it.id)?.ocrDone == true }
-                if (doneNow == 0) break // whole batch failed (engine down): stop, retry next pass
             }
         }
         newCount
