@@ -33,6 +33,7 @@ sleep 45
 adb root; adb wait-for-device; sleep 4
 adb install -r $APK
 adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES
+adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow >/dev/null 2>&1
 
 # --- synthetic battery ---
 pip3 install -q pillow arabic-reshaper python-bidi 2>>shots/pip.log || pip3 install -q --break-system-packages pillow arabic-reshaper python-bidi 2>>shots/pip.log
@@ -80,6 +81,7 @@ if [ -f "$OLD" ]; then
   adb uninstall $PKG >/dev/null 2>&1
   adb install -r $OLD >/dev/null 2>&1 && check "V11_INSTALLED"
   adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES
+adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow >/dev/null 2>&1
   adb logcat -c
   adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1
   for i in $(seq 1 120); do
@@ -96,6 +98,7 @@ if [ -f "$OLD" ]; then
   adb logcat -c
   adb install -r $APK >/dev/null 2>&1 && check "V12_INSTALLED_OVER_V11"
   adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES
+adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow >/dev/null 2>&1
   adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1
   for i in $(seq 1 150); do
     sleep 10
@@ -122,6 +125,7 @@ else
   adb shell pm clear $PKG >/dev/null 2>&1
   sleep 4
   adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES
+adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow >/dev/null 2>&1
   adb logcat -c
 fi
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1
@@ -554,13 +558,16 @@ for i in 1 2 3; do
 done
 # all-files ask now lives at delete time (the Settings card is gone): without the grant, deleting shows the in-app ask first; skipping it falls back to the per-delete system dialog
 go detail "name=Screenshot_code.png"
+sleep 1
+dump afask; snap s-89-allfiles-ask
+grep -q "Delete without the system prompt?" shots/ui-afask.xml && check "ALLFILES_ASK_SHOWN_ON_PHOTO_OPEN" || check "ALLFILES_ASK_MISSING"
+tapany "Continue without it" >/dev/null 2>&1; sleep 2
 settap "Delete" "حذف"
 sleep 1
 python3 taplast.py "Delete" >/dev/null 2>&1 || python3 taplast.py "حذف" >/dev/null 2>&1
-sleep 2
-dump afask; snap s-89-allfiles-ask
-grep -q "Delete without the system prompt?" shots/ui-afask.xml && check "ALLFILES_ASK_SHOWN_AT_DELETE" || check "ALLFILES_ASK_MISSING"
-tapany "Continue without it" >/dev/null 2>&1; sleep 3
+sleep 3
+dump afask2
+grep -q "Delete without the system prompt?" shots/ui-afask2.xml && check "ALLFILES_ASK_REPEATED_BAD" || check "ALLFILES_ASK_ONLY_ONCE"
 dump afsys
 grep -q "providers.media.module" shots/ui-afsys.xml && check "ALLFILES_SKIP_FALLS_BACK_TO_SYSTEM" || check "ALLFILES_SKIP_NO_SYSTEM_DIALOG"
 allowdlg; sleep 2

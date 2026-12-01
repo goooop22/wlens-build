@@ -153,7 +153,22 @@ class MainActivity : AppCompatActivity() {
         }
         pendingDeleteIds = shots.map { it.id }
         pendingDeleteUris = shots.map { Uri.parse(it.uri) }
-        // no Settings card anymore: the all-files offer appears here, at delete time, only when the grant is missing
+        // the all-files offer is shown only once ever (first photo open, or here if a delete comes first); after that, ungranted deletes go straight to the system dialog
+        if (!allFilesAsked()) {
+            markAllFilesAsked()
+            showAllFilesAsk.value = true
+        } else {
+            deleteViaSystemRequest()
+        }
+    }
+
+    private fun allFilesAsked() = getSharedPreferences("wlens_ocr", MODE_PRIVATE).getBoolean("allFilesAsked", false)
+    private fun markAllFilesAsked() { getSharedPreferences("wlens_ocr", MODE_PRIVATE).edit().putBoolean("allFilesAsked", true).apply() }
+
+    /** First time a photo is opened without the all-files grant: offer it once, never again. */
+    private fun maybeAskAllFilesOnOpen() {
+        if (android.os.Environment.isExternalStorageManager() || allFilesAsked()) return
+        markAllFilesAsked()
         showAllFilesAsk.value = true
     }
 
@@ -525,12 +540,15 @@ class MainActivity : AppCompatActivity() {
                             }
                         )
                     }
-                    is Overlay.Detail -> DetailScreen(
-                        vm, o.id, o.ids,
-                        onBack = { overlay = Overlay.None },
-                        onShare = { shareShot(it) },
-                        onTrash = { deleteForever(listOf(it)); overlay = Overlay.None }
-                    )
+                    is Overlay.Detail -> {
+                        LaunchedEffect(Unit) { maybeAskAllFilesOnOpen() }
+                        DetailScreen(
+                            vm, o.id, o.ids,
+                            onBack = { overlay = Overlay.None },
+                            onShare = { shareShot(it) },
+                            onTrash = { deleteForever(listOf(it)); overlay = Overlay.None }
+                        )
+                    }
                     is Overlay.ShotList -> {
                         val isCol = o.key.startsWith("col:")
                         val colKey = o.key.removePrefix("col:")
