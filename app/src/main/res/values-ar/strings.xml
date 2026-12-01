@@ -105,7 +105,9 @@
     <string name="scan_folders_title">اختيار المجلدات للفهرسة</string>
     <string name="scan_folders_sub">يُفهرس كل مجلد على حدة، وتبقى نتائج المجلدات المنتهية محفوظة.</string>
     <string name="scan_folders_search">ابحث عن مجلد...</string>
-    <string name="scan_folders_all">كل المجلدات</string>
+    <string name="scan_folders_all">مجلد لقطات الشاشة فقط</string>
+    <string name="scan_folders_select_all">تحديد الكل</string>
+    <string name="scan_folders_select_all_sub">%1$s مجلد</string>
     <string name="scan_folders_reset">إعادة الضبط</string>
     <string name="indexed_done">تم الفهرسة</string>
     <string name="indexing_folder">جاري فهرسة %1$s...</string>

@@ -384,6 +384,20 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(Modifier.height(8.dp))
+            val allKeys = folders.map { it.first }.toSet()
+            val allTicked = allKeys.isNotEmpty() && cur.containsAll(allKeys)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
+                    .clickable { picked = if (allTicked) emptySet() else allKeys }
+                    .padding(horizontal = 12.dp, vertical = 12.dp)
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.scan_folders_select_all), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                    Text(stringResource(R.string.scan_folders_select_all_sub, fmtNum(allKeys.size)), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Checkbox(checked = allTicked, onCheckedChange = { picked = if (allTicked) emptySet() else allKeys })
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth()

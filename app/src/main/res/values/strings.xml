@@ -113,7 +113,9 @@
     <string name="scan_folders_title">Choose folders to index</string>
     <string name="scan_folders_sub">Each folder is indexed on its own, and results for finished folders stay saved.</string>
     <string name="scan_folders_search">Search for a folder...</string>
-    <string name="scan_folders_all">All folders</string>
+    <string name="scan_folders_all">Screenshots folder only</string>
+    <string name="scan_folders_select_all">Select all</string>
+    <string name="scan_folders_select_all_sub">%1$s folders</string>
     <string name="scan_folders_reset">Reset</string>
     <string name="indexed_done">Indexed</string>
     <string name="indexing_folder">Indexing %1$s...</string>
