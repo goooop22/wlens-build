@@ -11,8 +11,10 @@ import com.wannoous.wlens.settings.Prefs
 import com.wannoous.wlens.settings.SettingsRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class SearchResult(val shot: Shot, val snippet: String, val matchStart: Int, val matchEnd: Int)
 
@@ -114,6 +116,38 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         applyPriorityPaths(emptySet())
     }
 
+    // ------- scan-folder picker (Settings > search scope > specific folders) -------
+    /** Device image folders from MediaStore (RELATIVE_PATH to image count), loaded when the picker opens. */
+    val scanFolderList = MutableStateFlow<List<Pair<String, Int>>>(emptyList())
+    fun loadScanFolders() = viewModelScope.launch(Dispatchers.IO) {
+        scanFolderList.value = Indexer.queryImageFolders(getApplication())
+        refreshScanFolderStats()
+    }
+
+    /** RELATIVE_PATH to (indexed shots, shots still waiting for OCR) - drives the done labels and the Settings progress card. */
+    val scanFolderStats = MutableStateFlow<Map<String, Pair<Int, Int>>>(emptyMap())
+    private suspend fun refreshScanFolderStats() = withContext(Dispatchers.IO) {
+        val m = HashMap<String, IntArray>()
+        for (r in dao.pathOcr()) { val a = m.getOrPut(r.path) { IntArray(2) }; a[0]++; if (!r.ocrDone) a[1]++ }
+        scanFolderStats.value = m.mapValues { it.value[0] to it.value[1] }
+    }
+
+    /** Apply the ticked folder set: empty = back to the default screenshots scope; otherwise scope 2 over exactly those folders.
+     *  Already-indexed data is never dropped (keep-on-remove); newly added folders OCR first. */
+    fun applyScanFolders(keys: Set<String>) = viewModelScope.launch {
+        val old = prefs.value.scopeFolders
+        if (keys.isEmpty()) {
+            settings.setScope(0, "")
+            settings.setScopeFolders(emptySet())
+        } else {
+            settings.setScopeFolders(keys)
+            settings.setScope(2, "")
+        }
+        val added = keys - old
+        Indexer.priorityPaths = (if (added.isNotEmpty()) added else keys).toList()
+        if (keys.isNotEmpty()) Indexer.incremental(getApplication(), settings.prefs.first(), ocrLimit = 60)
+    }
+
     // ------- search -------
     val query = MutableStateFlow("")
     val filterLang = MutableStateFlow(0)   // 0 all, 1 arabic, 2 english
@@ -121,6 +155,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // re-run the search when the folder changes and (every 2 s) while indexing adds text
     private val folderTick = combine(searchFolders, pendingCount.sample(2000)) { fo, _ -> fo }
+
+    init { viewModelScope.launch { pendingCount.sample(3000).collect { refreshScanFolderStats() } } }
 
     private val rawQuery = query.debounce(250).distinctUntilChanged()
 

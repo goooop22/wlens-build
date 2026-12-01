@@ -70,6 +70,22 @@ object Indexer {
     private val arabicRe = Regex("[\\u0600-\\u06FF]")
     private val latinRe = Regex("[A-Za-z]")
 
+    /** Device image folders from MediaStore: RELATIVE_PATH -> image count, biggest first. For the scan-folder picker. */
+    fun queryImageFolders(context: Context): List<Pair<String, Int>> {
+        val counts = HashMap<String, Int>()
+        context.contentResolver.query(
+            MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+            arrayOf(MediaStore.Images.Media.RELATIVE_PATH), null, null, null
+        )?.use { c ->
+            val i = c.getColumnIndexOrThrow(MediaStore.Images.Media.RELATIVE_PATH)
+            while (c.moveToNext()) {
+                val path = c.getString(i) ?: ""
+                if (path.isNotEmpty()) counts[path] = (counts[path] ?: 0) + 1
+            }
+        }
+        return counts.entries.sortedByDescending { it.value }.map { it.key to it.value }
+    }
+
     class Found(
         val id: Long, val uri: String, val name: String, val path: String,
         val dateAdded: Long, val width: Int, val height: Int, val sizeBytes: Long
@@ -104,7 +120,11 @@ object Indexer {
                 val isShot = lower.contains("screenshot") || lower.contains("لقطة")
                 val keep = when (prefs.scope) {
                     1 -> true
-                    2 -> prefs.scopeFolder.isNotEmpty() && path.startsWith(prefs.scopeFolder, ignoreCase = true)
+                    2 -> when {
+                        prefs.scopeFolders.isNotEmpty() -> prefs.scopeFolders.any { path.startsWith(it, ignoreCase = true) }
+                        prefs.scopeFolder.isNotEmpty() -> path.startsWith(prefs.scopeFolder, ignoreCase = true)
+                        else -> false
+                    }
                     else -> isShot
                 }
                 if (!keep) continue

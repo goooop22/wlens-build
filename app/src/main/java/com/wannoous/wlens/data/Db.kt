@@ -87,6 +87,8 @@ interface ShotDao {
     /** id -> stored folder path, for healing rows whose path is empty or stale (the scanner never rewrites it otherwise). */
     @Query("SELECT id, path FROM screenshots")
     suspend fun pathMap(): List<ShotPath>
+    @Query("SELECT path, ocrDone FROM screenshots WHERE trashed = 0")
+    suspend fun pathOcr(): List<PathOcr>
 
     @Query("UPDATE screenshots SET path = :path WHERE id = :id")
     suspend fun setPath(id: Long, path: String)
@@ -112,6 +114,7 @@ data class CatCount(val category: String?, val c: Int)
 data class FolderCount(val path: String, val c: Int)
 data class CatState(val id: Long, val category: String?, val catManual: Boolean)
 data class ShotPath(val id: Long, val path: String)
+data class PathOcr(val path: String, val ocrDone: Boolean)
 
 @Dao
 interface CollectionDao {

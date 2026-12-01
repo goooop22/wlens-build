@@ -16,7 +16,8 @@ data class Prefs(
     val ocrEnglish: Boolean = true,
     val autoScan: Boolean = true,
     val scope: Int = 0,               // 0 screenshots, 1 all photos, 2 folder
-    val scopeFolder: String = "",     // RELATIVE_PATH prefix when scope = 2
+    val scopeFolder: String = "",     // RELATIVE_PATH prefix when scope = 2 (legacy single folder)
+    val scopeFolders: Set<String> = emptySet(),  // RELATIVE_PATH prefixes picked in the scan-folder sheet when scope = 2
     val themeMode: Int = 0,           // 0 system, 1 light, 2 dark
     val pureBlack: Boolean = true,
     val scheme: Int = -1,             // -1 dynamic (wallpaper), else seed index
@@ -38,6 +39,7 @@ class SettingsRepository(private val context: Context) {
         val AUTO_SCAN = booleanPreferencesKey("auto_scan")
         val SCOPE = intPreferencesKey("scope")
         val SCOPE_FOLDER = stringPreferencesKey("scope_folder")
+        val SCOPE_FOLDERS = stringPreferencesKey("scope_folders")
         val THEME = intPreferencesKey("theme_mode")
         val PURE = booleanPreferencesKey("pure_black")
         val SCHEME = intPreferencesKey("scheme")
@@ -56,6 +58,7 @@ class SettingsRepository(private val context: Context) {
             autoScan = p[K.AUTO_SCAN] ?: true,
             scope = p[K.SCOPE] ?: 0,
             scopeFolder = p[K.SCOPE_FOLDER] ?: "",
+            scopeFolders = (p[K.SCOPE_FOLDERS] ?: "").split('\n').filter { it.isNotBlank() }.toSet(),
             themeMode = p[K.THEME] ?: 0,
             pureBlack = p[K.PURE] ?: true,
             scheme = p[K.SCHEME] ?: -1,
@@ -72,6 +75,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setOcrEnglish(v: Boolean) = context.ds.edit { it[K.OCR_EN] = v }
     suspend fun setAutoScan(v: Boolean) = context.ds.edit { it[K.AUTO_SCAN] = v }
     suspend fun setScope(v: Int, folder: String = "") = context.ds.edit { it[K.SCOPE] = v; it[K.SCOPE_FOLDER] = folder }
+    suspend fun setScopeFolders(folders: Set<String>) = context.ds.edit { it[K.SCOPE_FOLDERS] = folders.joinToString("\n") }
     suspend fun setThemeMode(v: Int) = context.ds.edit { it[K.THEME] = v }
     suspend fun setPureBlack(v: Boolean) = context.ds.edit { it[K.PURE] = v }
     suspend fun setScheme(v: Int) = context.ds.edit { it[K.SCHEME] = v }
@@ -94,6 +98,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun restoreAll(p: Prefs) = context.ds.edit {
         it[K.OCR_AR] = p.ocrArabic; it[K.OCR_EN] = p.ocrEnglish; it[K.AUTO_SCAN] = p.autoScan
         it[K.SCOPE] = p.scope; it[K.SCOPE_FOLDER] = p.scopeFolder
+        it[K.SCOPE_FOLDERS] = p.scopeFolders.joinToString("\n")
         it[K.THEME] = p.themeMode; it[K.PURE] = p.pureBlack; it[K.SCHEME] = p.scheme
         it[K.LANG] = p.uiLang; it[K.LOCK] = p.appLock; it[K.SEC_LOCK_ON] = p.sectionLockOn
         it[K.SEC_LOCKED] = p.lockedSections.joinToString(",")

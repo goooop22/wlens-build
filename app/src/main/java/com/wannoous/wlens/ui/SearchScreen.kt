@@ -309,10 +309,12 @@ fun folderKey(path: String): String {
     }
 }
 
-private fun folderName0(key: String, ctx: android.content.Context?): String = when (key) {
+fun folderName0(key: String, ctx: android.content.Context?): String = when (key) {
     "whatsapp" -> ctx?.getString(R.string.folder_whatsapp) ?: key
     "telegram" -> ctx?.getString(R.string.folder_telegram) ?: key
     "screenshots" -> ctx?.getString(R.string.folder_screenshots) ?: key
+    "camera" -> ctx?.getString(R.string.folder_camera) ?: key
+    "download", "downloads" -> ctx?.getString(R.string.folder_download) ?: key
     "other" -> ctx?.getString(R.string.folder_other) ?: key
     else -> key
 }
