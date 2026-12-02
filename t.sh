@@ -655,6 +655,38 @@ python3 dbtool.py q shots/rc1 "SELECT COUNT(*) FROM screenshots WHERE name='IMG_
 echo "$RP" | grep -q "(29,0)" && check "DELETED_DURING_PASS_REST_INDEXED" || check "DELETED_DURING_PASS_REST_INCOMPLETE"
 for i in $(seq 1 30); do adb shell rm -f /sdcard/Pictures/TestScan/IMG_race$i.png; done
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan >/dev/null 2>&1
+# stalled "remaining" counter: unreadable (corrupt) images must not keep it above 0, and the pass must resume after the app is killed
+for i in 1 2 3; do head -c 3000 /dev/urandom > /tmp/bad$i.png; adb push /tmp/bad$i.png /sdcard/Pictures/TestScan/IMG_bad$i.png >/dev/null; done
+for i in $(seq 1 20); do adb push /tmp/notext.png /sdcard/Pictures/TestScan/IMG_res$i.png >/dev/null; done
+for n in $(seq 1 3); do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan/IMG_bad$n.png >/dev/null 2>&1; done
+for n in $(seq 1 20); do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan/IMG_res$n.png >/dev/null 2>&1; done
+sleep 2
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 4
+adb shell am force-stop $PKG; sleep 2
+pulldb rk0; echo "KILL_MID_PASS_PENDING=$(python3 dbtool.py q shots/rk0 "SELECT COUNT(*) FROM screenshots WHERE name LIKE 'IMG_res%' AND ocrDone=0" | tr -d ' \n')" >> shots/snaplog.txt
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1
+RS=""; T0=$(date +%s); DT=-1
+for i in $(seq 1 30); do
+  sleep 4
+  pulldb rk1; RS=$(python3 dbtool.py q shots/rk1 "SELECT COUNT(*) FROM screenshots WHERE name LIKE 'IMG_res%' AND ocrDone=0" | tr -d ' \n')
+  [ "$RS" = "(0,)" ] && { DT=$(( $(date +%s) - T0 )); break; }
+done
+echo "RESUME_SECONDS=$DT RES_PENDING=$RS" >> shots/snaplog.txt
+[ "$RS" = "(0,)" ] && check "PASS_RESUMES_AFTER_KILL" || check "PASS_DID_NOT_RESUME_AFTER_KILL"
+python3 dbtool.py q shots/rk1 "SELECT COUNT(*), SUM(CASE WHEN ocrDone=0 THEN 1 ELSE 0 END) FROM screenshots WHERE name LIKE 'IMG_bad%'" >> shots/snaplog.txt
+python3 dbtool.py q shots/rk1 "SELECT COUNT(*), SUM(CASE WHEN ocrDone=0 THEN 1 ELSE 0 END) FROM screenshots WHERE name LIKE 'IMG_bad%'" | grep -q "(3, 3)" && check "BAD_IMAGES_STAY_PENDING" || check "BAD_IMAGES_NOT_INDEXED_OR_DONE"
+sleep 6
+adb exec-out run-as $PKG cat shared_prefs/wlens_ocr.xml > shots/ocrprefs.txt 2>/dev/null
+BADIDS=$(python3 dbtool.py q shots/rk1 "SELECT id FROM screenshots WHERE name LIKE 'IMG_bad%'" | grep -oP '\d+')
+ALLIN=1; [ -z "$BADIDS" ] && ALLIN=0
+for id in $BADIDS; do grep -oP 'name="unreadable">[^<]*' shots/ocrprefs.txt | grep -qE "(>|,)$id(,|$)" || ALLIN=0; done
+[ "$ALLIN" = "1" ] && check "BAD_IMAGES_MARKED_UNREADABLE" || check "BAD_IMAGES_NOT_MARKED"
+dump rkui; snap s-82-remaining-after-bad
+grep -q " left\"" shots/ui-rkui.xml && check "REMAINING_ROW_STILL_SHOWN" || check "REMAINING_REACHED_ZERO"
+for i in 1 2 3; do adb shell rm -f /sdcard/Pictures/TestScan/IMG_bad$i.png; done
+for i in $(seq 1 20); do adb shell rm -f /sdcard/Pictures/TestScan/IMG_res$i.png; done
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan >/dev/null 2>&1
 tapany "Change" >/dev/null 2>&1; sleep 3
 tapany "Screenshots folder only" >/dev/null 2>&1; sleep 2
 python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 3
