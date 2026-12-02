@@ -28,7 +28,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val prefs: StateFlow<Prefs> = settings.prefs
         .stateIn(viewModelScope, SharingStarted.Eagerly, Prefs())
 
+    private val perfT0 = android.os.SystemClock.elapsedRealtime()
+    private var perfEmits = 0
     val shots: StateFlow<List<Shot>> = dao.allFlow()
+        .onEach { perfEmits++; android.util.Log.i("WLensPerf", "shots emit #$perfEmits n=${it.size} t=${android.os.SystemClock.elapsedRealtime() - perfT0}ms") }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val trash: StateFlow<List<Shot>> = dao.trashFlow()
@@ -179,6 +182,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 @Suppress("UNCHECKED_CAST") val lk = args[3] as Set<String>
                 @Suppress("UNCHECKED_CAST") val folder = args[4] as Set<String>
                 if (q.isBlank()) return@mapLatest emptyList()
+                val perfS = android.os.SystemClock.elapsedRealtime()
                 try {
                     val match = Indexer.buildMatchQuery(q) ?: return@mapLatest emptyList()
                     val sql = "SELECT s.* FROM screenshots s JOIN shots_fts f ON s.id = f.rowid " +
@@ -198,6 +202,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         .map { s -> toResult(s, q) }
                         .toList()
                     android.util.Log.i("WLensSearch", "q='$q' folder='$folder' exact=${exact.size} fuzzy=${fuzzy.size}")
+                    android.util.Log.i("WLensPerf", "search q='$q' ms=${android.os.SystemClock.elapsedRealtime() - perfS} exact=${exact.size} fuzzy=${fuzzy.size}")
                     exact + fuzzy
                 } catch (e: Exception) {
                     android.util.Log.e("WLensSearch", "search failed for '$q': ${e.javaClass.simpleName}: ${e.message}")
