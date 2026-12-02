@@ -101,7 +101,30 @@ fun DetailScreen(
     val copiedMsg = stringResource(R.string.copied)
     val textCopiedMsg = stringResource(R.string.text_copied)
 
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    // swipe left/right on the detail page itself moves to the neighbouring shot of the list it was opened from
+    val navIds = if (neighborIds.isNotEmpty() && curId in neighborIds) neighborIds else listOf(curId)
+    val pageScroll = rememberScrollState()
+    LaunchedEffect(curId) { pageScroll.scrollTo(0) }
+    val rtlPage = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+    Column(modifier = Modifier
+        .fillMaxSize()
+        .pointerInput(curId, navIds) {
+            var total = 0f
+            androidx.compose.foundation.gestures.detectHorizontalDragGestures(
+                onDragStart = { total = 0f },
+                onDragCancel = { total = 0f },
+                onDragEnd = {
+                    val thresh = size.width * 0.25f
+                    val at = navIds.indexOf(curId)
+                    val goNext = if (rtlPage) total > thresh else total < -thresh
+                    val goPrev = if (rtlPage) total < -thresh else total > thresh
+                    if (goNext && at >= 0 && at < navIds.lastIndex) curId = navIds[at + 1]
+                    else if (goPrev && at > 0) curId = navIds[at - 1]
+                    total = 0f
+                }
+            ) { _, dx -> total += dx }
+        }
+        .verticalScroll(pageScroll)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)
