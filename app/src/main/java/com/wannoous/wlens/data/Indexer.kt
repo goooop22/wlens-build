@@ -175,6 +175,7 @@ object Indexer {
     @Volatile var priorityPaths: List<String> = emptyList()
 
     suspend fun incremental(context: Context, prefs: Prefs, ocrLimit: Int = 40): Int = withContext(Dispatchers.IO) { syncLock.withLock {
+        if (context.getFileStreamPath("perf_noscan").exists()) return@withContext 0 // test hook: the perf run seeds rows that are not in MediaStore
         val db = AppDb.get(context)
         val dao = db.shots()
 
