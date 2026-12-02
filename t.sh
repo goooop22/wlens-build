@@ -635,6 +635,26 @@ for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
 done
 echo "NOTEXT_ROW=$NT" >> shots/snaplog.txt
 echo "$NT" | grep -q "(1,0)" && check "TEXTFREE_IMAGE_NO_TEXT" || check "TEXTFREE_IMAGE_HAS_TEXT_OR_PENDING"
+# deleted-while-indexing: 30 plain images in the picked folder, delete one file while the pass is running; its row must be gone once the pass ends
+for i in $(seq 1 30); do adb push /tmp/notext.png /sdcard/Pictures/TestScan/IMG_race$i.png >/dev/null; done
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan >/dev/null 2>&1
+for i in $(seq 1 30); do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan/IMG_race$i.png >/dev/null 2>&1; done
+sleep 2
+adb shell am force-stop $PKG; sleep 1
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 6
+adb shell rm /sdcard/Pictures/TestScan/IMG_race15.png
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan/IMG_race15.png >/dev/null 2>&1
+RP=""
+for i in $(seq 1 24); do
+  sleep 5
+  pulldb rc1; RP=$(python3 dbtool.py q shots/rc1 "SELECT COUNT(*), SUM(CASE WHEN ocrDone=0 THEN 1 ELSE 0 END) FROM screenshots WHERE name LIKE 'IMG_race%'" | tr -d ' \n')
+  echo "$RP" | grep -q "(29,0)" && break
+done
+echo "RACE_ROWS=$RP" >> shots/snaplog.txt
+python3 dbtool.py q shots/rc1 "SELECT COUNT(*) FROM screenshots WHERE name='IMG_race15.png'" | grep -q "(0,)" && check "DELETED_DURING_PASS_ROW_GONE" || check "DELETED_DURING_PASS_ROW_STILL_THERE"
+echo "$RP" | grep -q "(29,0)" && check "DELETED_DURING_PASS_REST_INDEXED" || check "DELETED_DURING_PASS_REST_INCOMPLETE"
+for i in $(seq 1 30); do adb shell rm -f /sdcard/Pictures/TestScan/IMG_race$i.png; done
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan >/dev/null 2>&1
 tapany "Change" >/dev/null 2>&1; sleep 3
 tapany "Screenshots folder only" >/dev/null 2>&1; sleep 2
 python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 3
