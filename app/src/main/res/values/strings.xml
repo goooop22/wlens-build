@@ -309,4 +309,8 @@
     <string name="info_date">Date</string>
     <string name="read_progress">%1$s of %2$s shots read</string>
     <string name="read_remaining">%1$s left</string>
+    <string name="similar_show">Show similar results</string>
+    <string name="similar_hide">Hide similar results</string>
+    <string name="similar_title">Similar results</string>
+    <string name="similar_note">Words close to what you typed, they may differ</string>
 </resources>

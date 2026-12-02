@@ -300,4 +300,8 @@
     <string name="info_date">التاريخ</string>
     <string name="read_progress">تمت قراءة %1$s من %2$s صورة</string>
     <string name="read_remaining">المتبقي %1$s</string>
+    <string name="similar_show">عرض نتائج مشابهة</string>
+    <string name="similar_hide">إخفاء النتائج المشابهة</string>
+    <string name="similar_title">نتائج مشابهة</string>
+    <string name="similar_note">كلمات قريبة من كلمتك، قد تختلف عنها</string>
 </resources>
