@@ -157,7 +157,7 @@ object Indexer {
             while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) > maxDim) sample *= 2
             val opts = BitmapFactory.Options().apply { inSampleSize = sample }
             context.contentResolver.openInputStream(u)?.use { BitmapFactory.decodeStream(it, null, opts) }
-        } catch (e: Exception) { null }
+        } catch (e: Throwable) { null }
     }
 
     fun normalize(s: String): String {
@@ -252,9 +252,13 @@ object Indexer {
                 for (shot in batch) {
                     try {
                         ocrOne(context, db, shot, prefs, rules)
-                    } catch (e: Exception) {
-                        // Leave pending: a failed shot must never be marked done-empty.
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Throwable) {
+                        // Leave pending: a failed shot must never be marked done-empty. Errors (e.g. out of memory on one huge image)
+                        // are caught too: they used to abort the whole pass and leave later scans blocked.
                         Log.e("WLensOCR", "ocrOne threw for ${shot.name}: ${e.javaClass.simpleName}: ${e.message}")
+                        if (engineWorked) markUnreadable(context, shot.id)
                     }
                     if (dao.byId(shot.id)?.ocrDone != true) failedIds.add(shot.id)
                 }
@@ -275,6 +279,9 @@ object Indexer {
     } }
 
     /** Shots whose file could not be loaded (twice in a row): still retried each pass, but left out of the "remaining" counter so it can reach 0. */
+    /** True once some shot has been read in this process: only then is a failing shot blamed on the shot, not on a dead engine. */
+    @Volatile private var engineWorked = false
+
     val unreadable = kotlinx.coroutines.flow.MutableStateFlow<Set<Long>>(emptySet())
 
     fun loadUnreadable(context: Context) {
@@ -381,8 +388,11 @@ object Indexer {
         if (t == null) {
             // No engine produced a result: leave pending, never mark a failed shot as done.
             Log.w("WLensOCR", "no OCR engine produced text for ${shot.name}; leaving pending")
+            // the engine works for other shots, so this one is the problem: stop counting it as remaining (still retried)
+            if (engineWorked) markUnreadable(context, shot.id)
             return@withContext
         }
+        engineWorked = true
         var flags = 0
         if (arabicRe.containsMatchIn(t)) flags = flags or 1
         if (latinRe.containsMatchIn(t)) flags = flags or 2

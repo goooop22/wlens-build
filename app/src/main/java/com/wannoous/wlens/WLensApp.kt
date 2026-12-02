@@ -44,8 +44,12 @@ class WLensApp : Application() {
             try {
                 val prefs = SettingsRepository(this@WLensApp).prefs.first()
                 if (prefs.autoScan) Indexer.incremental(this@WLensApp, prefs)
-            } catch (e: Exception) { }
-            scanQueued = false
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+            } finally {
+                scanQueued = false
+            }
         }
     }
 }
