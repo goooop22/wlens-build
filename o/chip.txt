@@ -1,0 +1,19 @@
+(16000, 11210)
+CHIP_AR_SHOWN
+COUNT_IN_CHIP: text="عرض نتائج مشابهة 100+"
+HEADING_NOT_SHOWN_WHEN_CLOSED_OK
+CHIP_TAPPED
+OPEN_HIDE_CHIP_SHOWN
+OPEN_HEADING_SHOWN
+OPEN_NOTE_SHOWN
+OPEN_CARD_COUNT: 1
+HIDE_TAPPED
+HIDE_CLOSED_OK
+SHOW_CHIP_BACK_OK
+RESET_AFTER_NEW_SEARCH_OK
+HEADING_GONE_AFTER_NEW_SEARCH_OK
+12-02 16:29:16.571  7055  7055 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-02 16:29:16.575  7055  7055 I AndroidRuntime: Using default boot image
+12-02 16:29:16.575  7055  7055 I AndroidRuntime: Leaving lock profiling enabled
+12-02 16:29:16.655  7055  7055 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-02 16:29:17.746  7055  7055 D AndroidRuntime: Shutting down VM

@@ -1,0 +1,6 @@
+12-02 16:28:20.640  6741  6741 I WLensPerf: similar q='تحويلل' ms=1 similar=0
+12-02 16:28:20.704  6741  6741 I WLensSearch: q='تحويلل' match='"تحويلل*"' rawRows=0
+12-02 16:28:20.704  6741  6741 I WLensSearch: q='تحويلل' folder='[]' exact=0
+12-02 16:28:20.705  6741  6741 I WLensPerf: search q='تحويلل' ms=69 exact=0
+12-02 16:28:21.054  6741  6741 I WLensPerf: shots emit #1 n=16000 t=2780ms
+12-02 16:28:21.659  6741  6741 I WLensPerf: similar q='تحويلل' ms=564 similar=100
