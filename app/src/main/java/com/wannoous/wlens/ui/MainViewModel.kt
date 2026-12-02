@@ -213,6 +213,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** Changes when the set of read shots changes a lot, so the similar pass reruns after the list loads or indexing progresses (not on every tick). */
+    private val readBucket: Flow<Int> = visibleShots.map { l -> val n = l.count { it.ocrDone }; if (n == 0) 0 else 1 + n / 50 }.distinctUntilChanged()
+
     /** "Show similar results" control: off by default and reset by every new query. */
     val showSimilar = MutableStateFlow(false)
     fun setShowSimilar(v: Boolean) { showSimilar.value = v }
@@ -222,7 +225,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val similarResults: StateFlow<List<SearchResult>> =
         combine(
             combine(results, rawQuery) { r, q -> r to q },
-            combine(filterLang, filterWeek, lockedNow, folderTick) { lang, week, lk, fo -> listOf<Any>(lang, week, lk, fo) }
+            combine(filterLang, filterWeek, lockedNow, folderTick, readBucket) { lang, week, lk, fo, _ -> listOf<Any>(lang, week, lk, fo) }
         ) { t, f -> t to f }
             .mapLatest { (t, f) ->
                 val (exactList, q) = t
