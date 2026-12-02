@@ -61,7 +61,11 @@ settap "App language" "لغة التطبيق"
 tapany "العربية" >/dev/null 2>&1; sleep 3
 dump c0-settings-ar
 open "تحويلل"
+adb logcat -d | grep -E "WLensPerf|WLensSearch" > shots/chip-log1.txt
 dump c1-typo-closed
+sleep 12
+adb logcat -d | grep -E "WLensPerf|WLensSearch" > shots/chip-log1b.txt
+dump c1b-typo-closed-later
 has "عرض نتائج مشابهة" c1-typo-closed && say "CHIP_AR_SHOWN" || say "CHIP_AR_MISSING"
 has "نتائج مشابهة" c1-typo-closed && say "COUNT_IN_CHIP: $(grep -oE 'text="عرض نتائج مشابهة[^"]*"' shots/c1-typo-closed.xml | head -1)"
 has "إخفاء النتائج المشابهة" c1-typo-closed && say "HIDE_CHIP_WRONGLY_SHOWN" || say "HEADING_NOT_SHOWN_WHEN_CLOSED_OK"
