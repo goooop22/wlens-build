@@ -55,10 +55,19 @@ run_variant() {
     say "$TAG search: $(adb logcat -d | grep 'WLensPerf: search' | tail -1 | sed 's/.*WLensPerf: //')"
     say "$TAG render: $(adb logcat -d | grep -m1 'WLensPerf: render' | sed 's/.*WLensPerf: //')"
     say "$TAG similar: $(adb logcat -d | grep 'WLensPerf: similar' | tail -1 | sed 's/.*WLensPerf: //')"
+    if [ "$q" = "تحويلل" ]; then
+      sleep 4
+      adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-perf-$TAG-typo.xml >/dev/null 2>&1
+      say "$TAG chip_text: $(grep -oE 'text="[^"]*(similar results|نتائج مشابهة)[^"]*"' shots/ui-perf-$TAG-typo.xml | head -2 | tr '\n' ' ')"
+      adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+      python3 - <<'PY' > shots/chip-xy.txt
+import re,subprocess
+PY
+      adb shell input tap 540 400; sleep 3
+      adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-perf-$TAG-typo2.xml >/dev/null 2>&1
+      say "$TAG after_chip_tap: $(grep -oE 'text="[^"]*(Similar results|Hide similar|نتائج مشابهة|إخفاء)[^"]*"' shots/ui-perf-$TAG-typo2.xml | head -3 | tr '\n' ' ')"
+    fi
   done
-  # similar-results chip on the typo query (NEW only has it)
-  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-perf-$TAG-typo.xml >/dev/null 2>&1
-  say "$TAG chip_text: $(grep -oE 'text="[^"]*(similar results|نتائج مشابهة)[^"]*"' shots/ui-perf-$TAG-typo.xml | head -2 | tr '\n' ' ')"
   # result cap: common word with 400+ matches, cap 400 / 100 / 50 (NEW variant only)
   if [ "$TAG" = "NEW" ]; then
     for cap in 400 100 50 400 100 50; do
