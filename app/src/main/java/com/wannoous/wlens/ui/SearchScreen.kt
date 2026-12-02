@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -44,6 +45,8 @@ fun SearchScreen(
 ) {
     val query by vm.query.collectAsState()
     val results by vm.results.collectAsState()
+    val similar by vm.similarResults.collectAsState()
+    val showSim by vm.showSimilar.collectAsState()
     val searchFolders by vm.searchFolders.collectAsState()
     val folders by vm.folderGroups.collectAsState()
     val pending by vm.pendingCount.collectAsState()
@@ -167,7 +170,7 @@ fun SearchScreen(
                     Text(stringResource(R.string.folder_empty_sub, fmtNum(folderCount)), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-        } else if (query.isNotBlank() && results.isEmpty()) {
+        } else if (query.isNotBlank() && results.isEmpty() && !showSim && similar.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.no_results), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -188,7 +191,7 @@ fun SearchScreen(
                         modifier = Modifier.fillMaxWidth().combinedClickable(
                             onClick = {
                                 if (selected.isNotEmpty()) { if (isSel) selected.remove(r.shot.id) else selected.add(r.shot.id) }
-                                else onOpenShot(r.shot.id, results.map { it.shot.id })
+                                else onOpenShot(r.shot.id, (results + (if (showSim) similar else emptyList())).map { it.shot.id })
                             },
                             onLongClick = { if (isSel) selected.remove(r.shot.id) else selected.add(r.shot.id) }
                         )
@@ -211,6 +214,35 @@ fun SearchScreen(
                         }
                     }
                 }
+                if (similar.isNotEmpty() || showSim) {
+                    item(key = "similar_chip") { SimilarChip(showSim) { vm.setShowSimilar(!showSim) } }
+                }
+                if (showSim) {
+                    item(key = "similar_head") { SimilarHeader() }
+                    items(similar.size, key = { "s" + similar[it].shot.id }) { i ->
+                        val r = similar[i]
+                        Card(
+                            shape = RoundedCornerShape(20.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
+                            modifier = Modifier.fillMaxWidth().combinedClickable(
+                                onClick = { onOpenShot(r.shot.id, (results + similar).map { it.shot.id }) },
+                                onLongClick = { }
+                            )
+                        ) {
+                            Row(modifier = Modifier.padding(14.dp)) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(shortName(r.shot.name), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(highlightSnippet(r, MaterialTheme.colorScheme.tertiary), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3)
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(fmtDate(r.shot.dateAdded), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                ShotThumb(r.shot, modifier = Modifier.size(72.dp, 110.dp))
+                            }
+                        }
+                    }
+                }
             }
         } else {
             androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
@@ -229,13 +261,27 @@ fun SearchScreen(
                             modifier = Modifier.fillMaxWidth().aspectRatio(thumbAspect(cols)).combinedClickable(
                                 onClick = {
                                     if (selected.isNotEmpty()) { if (isSel) selected.remove(sh.id) else selected.add(sh.id) }
-                                    else onOpenShot(sh.id, results.map { it.shot.id })
+                                    else onOpenShot(sh.id, (results + (if (showSim) similar else emptyList())).map { it.shot.id })
                                 },
                                 onLongClick = { if (isSel) selected.remove(sh.id) else selected.add(sh.id) }
                             ),
                             label = shortName(sh.name)
                         )
                         if (isSel) SelectedOverlay(Modifier.matchParentSize())
+                    }
+                }
+                if (similar.isNotEmpty() || showSim) {
+                    item(key = "similar_chip", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { SimilarChip(showSim) { vm.setShowSimilar(!showSim) } }
+                }
+                if (showSim) {
+                    item(key = "similar_head", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { SimilarHeader() }
+                    items(similar.size, key = { "s" + similar[it].shot.id }) { i ->
+                        val sh = similar[i].shot
+                        ShotThumb(
+                            sh,
+                            modifier = Modifier.fillMaxWidth().aspectRatio(thumbAspect(cols)).alpha(0.75f).clickable { onOpenShot(sh.id, (results + similar).map { it.shot.id }) },
+                            label = shortName(sh.name)
+                        )
                     }
                 }
             }
@@ -344,8 +390,8 @@ fun folderName(key: String): String = when (key) {
 fun folderLabel(path: String): String = path.trimEnd('/').substringAfterLast('/').ifEmpty { path }
 
 @Composable
-fun highlightSnippet(r: SearchResult): androidx.compose.ui.text.AnnotatedString {
-    val accent = MaterialTheme.colorScheme.primary
+fun highlightSnippet(r: SearchResult, color: androidx.compose.ui.graphics.Color? = null): androidx.compose.ui.text.AnnotatedString {
+    val accent = color ?: MaterialTheme.colorScheme.primary
     return buildAnnotatedString {
         if (r.matchStart < 0) {
             append(r.snippet)
@@ -356,5 +402,23 @@ fun highlightSnippet(r: SearchResult): androidx.compose.ui.text.AnnotatedString 
             }
             append(r.snippet.substring(minOf(r.matchEnd, r.snippet.length)))
         }
+    }
+}
+
+@Composable
+private fun SimilarChip(on: Boolean, onToggle: () -> Unit) {
+    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
+        AssistChip(
+            onClick = onToggle,
+            label = { Text(stringResource(if (on) R.string.similar_hide else R.string.similar_show), maxLines = 1) }
+        )
+    }
+}
+
+@Composable
+private fun SimilarHeader() {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp)) {
+        Text(stringResource(R.string.similar_title), fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onBackground)
+        Text(stringResource(R.string.similar_note), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
