@@ -274,6 +274,31 @@ object Indexer {
         newCount
     } }
 
+    /** Shots whose file could not be loaded (twice in a row): still retried each pass, but left out of the "remaining" counter so it can reach 0. */
+    val unreadable = kotlinx.coroutines.flow.MutableStateFlow<Set<Long>>(emptySet())
+
+    fun loadUnreadable(context: Context) {
+        val raw = context.getSharedPreferences("wlens_ocr", Context.MODE_PRIVATE).getString("unreadable", "") ?: ""
+        unreadable.value = unreadable.value + raw.split(',').mapNotNull { it.toLongOrNull() }
+    }
+
+    private fun saveUnreadable(context: Context) {
+        context.getSharedPreferences("wlens_ocr", Context.MODE_PRIVATE).edit()
+            .putString("unreadable", unreadable.value.joinToString(",")).apply()
+    }
+
+    private fun markUnreadable(context: Context, id: Long) {
+        if (id in unreadable.value) return
+        unreadable.value = unreadable.value + id
+        saveUnreadable(context)
+    }
+
+    private fun clearUnreadable(context: Context, id: Long) {
+        if (id !in unreadable.value) return
+        unreadable.value = unreadable.value - id
+        saveUnreadable(context)
+    }
+
     /** Ids the user deleted from inside the app during this run; a pass that started earlier must not re-insert them. */
     val deletedIds: MutableSet<Long> = java.util.Collections.synchronizedSet(HashSet<Long>())
 
@@ -291,12 +316,15 @@ object Indexer {
     }
 
     private suspend fun ocrOne(context: Context, db: AppDb, shot: Shot, prefs: Prefs, rules: List<Categorizer.GroupRule> = emptyList(), forceFresh: Boolean = false) = withContext(Dispatchers.IO) {
-        val bmp = loadBitmap(context, shot.uri)
+        // one retry after a short wait (permission racing, transient IO) before calling the file unreadable
+        val bmp = loadBitmap(context, shot.uri) ?: run { kotlinx.coroutines.delay(500); loadBitmap(context, shot.uri) }
         if (bmp == null) {
-            // Leave pending so a later pass retries (permission racing, transient IO).
-            Log.w("WLensOCR", "bitmap load failed for ${shot.name}; leaving pending")
+            // Leave pending so a later pass retries, but stop counting it as "remaining": it cannot be read now.
+            Log.w("WLensOCR", "bitmap load failed twice for ${shot.name}; leaving pending, not counted as remaining")
+            markUnreadable(context, shot.id)
             return@withContext
         }
+        clearUnreadable(context, shot.id)
         // an exact copy (same fingerprint, byte size and dimensions) that was already read: reuse its result
         val hash0 = try { Dup.dhash(bmp) } catch (e: Exception) { "" }
         if (!forceFresh && hash0.length == 64 && shot.sizeBytes > 0) {

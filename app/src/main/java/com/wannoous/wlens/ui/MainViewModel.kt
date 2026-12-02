@@ -41,8 +41,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .map { list -> list.mapNotNull { c -> c.category?.let { it to c.c } }.toMap() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
-    val pendingCount: StateFlow<Int> = dao.pendingCountFlow()
+    // unreadable files (could not be loaded) do not count as remaining, so the counter can reach 0
+    val pendingCount: StateFlow<Int> = combine(dao.pendingIdsFlow(), com.wannoous.wlens.data.Indexer.unreadable) { ids, bad -> ids.count { it !in bad } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    init { com.wannoous.wlens.data.Indexer.loadUnreadable(getApplication()) }
 
     val totalCount: StateFlow<Int> = dao.countFlow()
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
