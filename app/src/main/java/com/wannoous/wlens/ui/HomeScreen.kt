@@ -110,12 +110,12 @@ fun HomeScreen(
                     TextButton(onClick = { selected.clear() }) { Text(stringResource(R.string.cancel), maxLines = 1, softWrap = false) }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = { val ids = selected.toList(); selected.clear(); vm.bulkMove(ids, null) }) { Text(stringResource(R.string.remove_from_section), maxLines = 1, softWrap = false) }
+                    OutlinedButton(onClick = { moveCount = selected.size; moveSheet = true }) { Text(stringResource(R.string.move_to_section), maxLines = 1, softWrap = false) }
                     Button(
                         onClick = { confirmDelete = true },
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error, contentColor = MaterialTheme.colorScheme.onError)
                     ) { Text(stringResource(R.string.delete), maxLines = 1, softWrap = false) }
-                    OutlinedButton(onClick = { moveCount = selected.size; moveSheet = true }) { Text(stringResource(R.string.move_to_section), maxLines = 1, softWrap = false) }
-                    OutlinedButton(onClick = { val ids = selected.toList(); selected.clear(); vm.bulkMove(ids, null) }) { Text(stringResource(R.string.remove_from_section), maxLines = 1, softWrap = false) }
                 }
             }
         } else {
