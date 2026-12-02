@@ -16,15 +16,6 @@ adb install -r $NEW >/dev/null 2>&1 || say "INSTALL_FAILED"
 adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES
 adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow >/dev/null 2>&1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 15
-adb shell am force-stop $PKG; sleep 2
-mkdir -p seeddb; for f in wlens.db wlens.db-wal wlens.db-shm; do adb exec-out run-as $PKG cat databases/$f > seeddb/$f 2>/dev/null; done
-python3 seed.py seeddb/wlens.db 16000 | tee -a $L
-rm -f seeddb/wlens.db-wal seeddb/wlens.db-shm
-adb push seeddb/wlens.db /data/local/tmp/seeded.db >/dev/null
-adb shell "run-as $PKG sh -c 'mkdir -p databases files; cp /data/local/tmp/seeded.db databases/wlens.db; touch files/perf_noscan'"
-# Arabic + dark like his phone: through the app's own language setting
-adb shell cmd uimode night yes >/dev/null 2>&1
-adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://go?to=settings'" >/dev/null 2>&1; sleep 8
 dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/$1.xml >/dev/null 2>&1; cp shots/$1.xml shots/ui-$1.xml; adb exec-out screencap -p > shots/$1.png; }
 tapany() { for lbl in "$@"; do if python3 tap.py "$lbl" >/dev/null 2>&1; then return 0; fi; done; return 1; }
 settap() {
@@ -46,6 +37,18 @@ settap() {
 }
 adb shell settings put global hide_error_dialogs 1
 
+# Arabic + dark like his phone, set on the first launch so the seeded DB copy later does not touch it
+adb shell cmd uimode night yes >/dev/null 2>&1
+adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://go?to=settings'" >/dev/null 2>&1; sleep 8
+settap "App language" "لغة التطبيق"
+tapany "العربية" >/dev/null 2>&1; sleep 3
+dump c0-settings-ar
+adb shell am force-stop $PKG; sleep 2
+mkdir -p seeddb; for f in wlens.db wlens.db-wal wlens.db-shm; do adb exec-out run-as $PKG cat databases/$f > seeddb/$f 2>/dev/null; done
+python3 seed.py seeddb/wlens.db 16000 | tee -a $L
+rm -f seeddb/wlens.db-wal seeddb/wlens.db-shm
+adb push seeddb/wlens.db /data/local/tmp/seeded.db >/dev/null
+adb shell "run-as $PKG sh -c 'mkdir -p databases files; cp /data/local/tmp/seeded.db databases/wlens.db; touch files/perf_noscan'"
 tapt() { # tap center of the first node whose text contains $1 in dump $2
   python3 - "$1" shots/$2.xml <<'PY' > shots/xy.txt
 import re,sys
@@ -57,9 +60,6 @@ PY
   XY=$(cat shots/xy.txt); [ -n "$XY" ] && adb shell input tap $XY && return 0; return 1; }
 has() { grep -q "$1" shots/$2.xml; }
 open() { adb logcat -c; adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=$(enc "$1")'" >/dev/null 2>&1; sleep 14; }
-settap "App language" "لغة التطبيق"
-tapany "العربية" >/dev/null 2>&1; sleep 3
-dump c0-settings-ar
 open "تحويلل"
 adb logcat -d | grep -E "WLensPerf|WLensSearch" > shots/chip-log1.txt
 dump c1-typo-closed
