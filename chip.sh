@@ -48,7 +48,7 @@ mkdir -p seeddb; for f in wlens.db wlens.db-wal wlens.db-shm; do adb exec-out ru
 python3 seed.py seeddb/wlens.db 16000 | tee -a $L
 rm -f seeddb/wlens.db-wal seeddb/wlens.db-shm
 adb push seeddb/wlens.db /data/local/tmp/seeded.db >/dev/null
-adb shell "run-as $PKG sh -c 'mkdir -p databases files; cp /data/local/tmp/seeded.db databases/wlens.db; touch files/perf_noscan'"
+adb shell "run-as $PKG sh -c 'mkdir -p databases files; rm -f databases/wlens.db databases/wlens.db-wal databases/wlens.db-shm; cp /data/local/tmp/seeded.db databases/wlens.db; touch files/perf_noscan'"
 tapt() { # tap center of the first node whose text contains $1 in dump $2
   python3 - "$1" shots/$2.xml <<'PY' > shots/xy.txt
 import re,sys
