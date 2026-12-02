@@ -227,6 +227,7 @@ object Indexer {
         if (healed > 0) Log.i("WLensOCR", "healed folder paths on $healed shots")
         var newCount = 0
         for (f in found) {
+            if (f.id in deletedIds) continue // user deleted it after this pass took its MediaStore snapshot
             val inserted = dao.insertIgnore(
                 Shot(f.id, f.uri, f.name, f.path, f.dateAdded, f.width, f.height, f.sizeBytes)
             )
@@ -263,8 +264,18 @@ object Indexer {
                 if (allFailRuns >= 3) break // engine down: stop, retry next pass
             }
         }
+        // files deleted while this pass was running: drop any row that is gone from the store now
+        val storeNow = allStoreIds(context)
+        for (st in dao.indexState()) {
+            if (!st.trashed && st.id !in storeNow) {
+                dao.delete(st.id); AppDb.ftsDelete(db, st.id); db.tags().clearShot(st.id)
+            }
+        }
         newCount
     } }
+
+    /** Ids the user deleted from inside the app during this run; a pass that started earlier must not re-insert them. */
+    val deletedIds: MutableSet<Long> = java.util.Collections.synchronizedSet(HashSet<Long>())
 
     /** Bump when the OCR engine or its models change; forces a one-time re-OCR of the whole library. */
     private const val OCR_ENGINE_VER = "paddle5"
@@ -292,7 +303,7 @@ object Indexer {
             val twin = db.shots().exactCopyOf(hash0, shot.sizeBytes, shot.width, shot.height, shot.id)
             if (twin != null && twin.text.isNotBlank()) {
                 bmp.recycle()
-                val cur0 = db.shots().byId(shot.id) ?: shot
+                val cur0 = db.shots().byId(shot.id) ?: return@withContext // deleted while being read: do not bring the row back
                 db.shots().upsert(cur0.copy(
                     text = twin.text, ocrDone = true, langFlags = twin.langFlags,
                     category = if (cur0.catManual) cur0.category else twin.category, textSig = twin.textSig, phash = hash0,
@@ -348,7 +359,7 @@ object Indexer {
         if (arabicRe.containsMatchIn(t)) flags = flags or 1
         if (latinRe.containsMatchIn(t)) flags = flags or 2
         val sig = if (t.isBlank()) "" else normalize(t).take(160)
-        val cur = db.shots().byId(shot.id) ?: shot
+        val cur = db.shots().byId(shot.id) ?: return@withContext // deleted while being read: do not bring the row back
         val ruleHit = if (chatApp == null && !t.isBlank()) Categorizer.matchCustom(rules, shot.name, shot.path, t) else null
         val cat = when {
             cur.catManual -> cur.category

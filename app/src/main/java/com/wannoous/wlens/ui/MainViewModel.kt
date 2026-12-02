@@ -330,6 +330,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
 
     fun removeRows(ids: List<Long>) = viewModelScope.launch {
+        com.wannoous.wlens.data.Indexer.deletedIds.addAll(ids)
         for (id in ids) { dao.delete(id); AppDb.ftsDelete(db, id); db.tags().clearShot(id) }
     }
 
