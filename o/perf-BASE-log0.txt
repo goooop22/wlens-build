@@ -1,0 +1,1 @@
+12-02 14:55:57.454  6572  6572 I WLensPerf: shots emit #1 n=16000 t=3129ms

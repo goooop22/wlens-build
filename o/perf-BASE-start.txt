@@ -1,0 +1,7 @@
+Starting: Intent { cmp=com.Wannoous.wlens/com.wannoous.wlens.MainActivity }
+Status: ok
+LaunchState: COLD
+Activity: com.Wannoous.wlens/com.wannoous.wlens.MainActivity
+TotalTime: 2760
+WaitTime: 2767
+Complete

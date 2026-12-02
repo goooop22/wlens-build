@@ -1,0 +1,85 @@
+-rw-r--r-- 1 runner runner 55366266 Dec  2 14:51 app/build/outputs/apk/debug/app-x86_64-debug.apk
+-rw-r--r-- 1 runner runner 55316402 Dec  2 14:53 base/app/build/outputs/apk/debug/app-x86_64-debug.apk
+(16000, 11210)
+=== BASE ===
+TotalTime: 2760
+WaitTime: 2767
+BASE first_full_list: 12-02 14:55:57.454  6572  6572 I WLensPerf: shots emit #1 n=16000 t=3129ms
+BASE list_emits_in_first_14s: 1
+           Java Heap:    44072                          61356
+           TOTAL PSS:   123507            TOTAL RSS:   215976       TOTAL SWAP PSS:      155
+BASE home_count_node: text="16,000 shots" 
+Total frames rendered: 68
+Janky frames: 64 (94.12%)
+Janky frames (legacy): 65 (95.59%)
+50th percentile: 85ms
+90th percentile: 150ms
+95th percentile: 150ms
+99th percentile: 200ms
+BASE search: search q='تحويل' ms=1416 exact=400 fuzzy=100
+BASE render: 
+BASE similar: 
+BASE search: search q='تحويل مبلغ' ms=1120 exact=0 fuzzy=100
+BASE render: 
+BASE similar: 
+BASE search: search q='كهرباء' ms=1374 exact=400 fuzzy=100
+BASE render: 
+BASE similar: 
+BASE search: search q='تحويلل' ms=268 exact=0 fuzzy=100
+BASE render: 
+BASE similar: 
+BASE chip_text: 
+BASE after_chip_tap: 
+BASE search: search q='payment' ms=2225 exact=400 fuzzy=100
+BASE render: 
+BASE similar: 
+BASE groups_suggestions: text="238 shots contain phone numbers" 
+12-02 14:57:29.276  7166  7166 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-02 14:57:29.280  7166  7166 I AndroidRuntime: Using default boot image
+12-02 14:57:29.280  7166  7166 I AndroidRuntime: Leaving lock profiling enabled
+12-02 14:57:29.362  7166  7166 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-02 14:57:30.471  7166  7166 D AndroidRuntime: Shutting down VM
+=== NEW ===
+TotalTime: 1961
+WaitTime: 1963
+NEW first_full_list: 12-02 14:57:36.523  7312  7312 I WLensPerf: shots emit #1 n=16000 t=2634ms
+NEW list_emits_in_first_14s: 1
+           Java Heap:    34904                          52180
+           TOTAL PSS:    86179            TOTAL RSS:   180312       TOTAL SWAP PSS:      156
+NEW home_count_node: text="16,000 shots" 
+Total frames rendered: 77
+Janky frames: 70 (90.91%)
+Janky frames (legacy): 73 (94.81%)
+50th percentile: 93ms
+90th percentile: 150ms
+95th percentile: 150ms
+99th percentile: 150ms
+NEW search: search q='تحويل' ms=135 exact=400
+NEW render: render n=400 since_query_start_ms=173
+NEW similar: similar q='تحويل' ms=2080 similar=100
+NEW search: search q='تحويل مبلغ' ms=3 exact=0
+NEW render: 
+NEW similar: similar q='تحويل مبلغ' ms=1505 similar=100
+NEW search: search q='كهرباء' ms=367 exact=400
+NEW render: render n=400 since_query_start_ms=568
+NEW similar: similar q='كهرباء' ms=1081 similar=100
+NEW search: search q='تحويلل' ms=32 exact=0
+NEW render: 
+NEW similar: similar q='تحويلل' ms=480 similar=100
+NEW chip_text: text="Show similar results 100+" 
+NEW after_chip_tap: 
+NEW search: search q='payment' ms=408 exact=400
+NEW render: render n=400 since_query_start_ms=433
+NEW similar: similar q='payment' ms=3110 similar=75
+CAP 400: search q='تحويل' ms=314 exact=400 | render n=400 since_query_start_ms=335
+CAP 100: search q='تحويل' ms=23 exact=100 | render n=100 since_query_start_ms=50
+CAP 50: search q='تحويل' ms=9 exact=50 | render n=50 since_query_start_ms=18
+CAP 400: search q='تحويل' ms=274 exact=400 | render n=400 since_query_start_ms=285
+CAP 100: search q='تحويل' ms=16 exact=100 | render n=100 since_query_start_ms=29
+CAP 50: search q='تحويل' ms=12 exact=50 | render n=50 since_query_start_ms=28
+NEW groups_suggestions: text="238 shots contain phone numbers" 
+12-02 14:59:55.816  7887  7887 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-02 14:59:55.819  7887  7887 I AndroidRuntime: Using default boot image
+12-02 14:59:55.819  7887  7887 I AndroidRuntime: Leaving lock profiling enabled
+12-02 14:59:55.896  7887  7887 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-02 14:59:57.009  7887  7887 D AndroidRuntime: Shutting down VM
