@@ -133,7 +133,10 @@ fun DetailScreen(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            TextButton(onClick = onBack) { Text("‹ " + stringResource(R.string.done)) }
+            // top chip: red "حذف", same delete path as the delete button below (asks to confirm, then opens the next shot)
+            TextButton(onClick = { confirmDeleteShot = true }) {
+                Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error, maxLines = 1, softWrap = false)
+            }
         }
 
         Box(

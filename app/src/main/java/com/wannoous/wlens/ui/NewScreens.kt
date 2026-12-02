@@ -177,7 +177,6 @@ fun DuplicatesScreen(vm: MainViewModel, onBack: () -> Unit, onTrash: (List<Shot>
                     if (kept.isEmpty()) kept.addAll(allDups.map { it.id }) else kept.clear()
                 }) { Text(stringResource(R.string.select_all)) }
             }
-            TextButton(onClick = onBack) { Text("‹ " + stringResource(R.string.done)) }
         }
 
         if (groups.isEmpty() && nearPairs.isEmpty()) {

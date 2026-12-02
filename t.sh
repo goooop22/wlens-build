@@ -596,6 +596,9 @@ adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 ffmpeg -loglevel error -y -f lavfi -i "testsrc2=size=1080x2400:duration=0.1" -frames:v 1 /tmp/scanpick.png </dev/null 2>>shots/snaplog.txt
 adb shell mkdir -p /sdcard/Pictures/TestScan
 adb push /tmp/scanpick.png /sdcard/Pictures/TestScan/IMG_scanpick1.png >/dev/null
+ffmpeg -loglevel error -y -f lavfi -i "color=c=gray:size=1080x2400,noise=alls=60:allf=t" -frames:v 1 /tmp/notext.png </dev/null 2>>shots/snaplog.txt
+adb push /tmp/notext.png /sdcard/Pictures/TestScan/IMG_notext1.png >/dev/null
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan/IMG_notext1.png >/dev/null 2>&1
 adb push /tmp/scanpick.png /sdcard/Pictures/TestScan/Screenshot_namerule1.png >/dev/null
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan/Screenshot_namerule1.png >/dev/null 2>&1
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan/IMG_scanpick1.png >/dev/null 2>&1
@@ -623,6 +626,15 @@ for i in 1 2 3 4 5 6; do
   pulldb sc1; python3 dbtool.py q shots/sc1 "SELECT COUNT(*) FROM screenshots WHERE name='IMG_scanpick1.png'" | grep -q "(1,)" && { FOUND=1; break; }
 done
 [ "$FOUND" = "1" ] && check "SCAN_PICKED_FOLDER_INDEXED" || check "SCAN_PICKED_FOLDER_NOT_INDEXED"
+# text-free image: no garbage text may be saved for it (OCR confidence filter)
+NT=""
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+  pulldb nt1; NT=$(python3 dbtool.py q shots/nt1 "SELECT ocrDone, length(text) FROM screenshots WHERE name='IMG_notext1.png'" | tr -d ' \n')
+  echo "$NT" | grep -q "(1," && break
+  sleep 5
+done
+echo "NOTEXT_ROW=$NT" >> shots/snaplog.txt
+echo "$NT" | grep -q "(1,0)" && check "TEXTFREE_IMAGE_NO_TEXT" || check "TEXTFREE_IMAGE_HAS_TEXT_OR_PENDING"
 tapany "Change" >/dev/null 2>&1; sleep 3
 tapany "Screenshots folder only" >/dev/null 2>&1; sleep 2
 python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 3

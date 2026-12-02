@@ -92,6 +92,13 @@ object PaddleOcr {
             keptY.add(ycPx / h0)
             val crop = cropQuad(all, w0, h0, box) ?: continue
             val t = recognizeLine(r, crop.first, crop.second, crop.third).trim()
+            // a face, a pattern or a texture can pass the detector; its "text" is low-confidence or a stray character or two
+            val cf = lastLineConf
+            val alnum = t.count { it.isLetterOrDigit() }
+            if (t.isNotEmpty() && (cf < 0.55f || (alnum <= 2 && cf < 0.85f))) {
+                android.util.Log.i("WLensOCR", "dropped low-confidence line (conf=$cf, chars=$alnum)")
+                continue
+            }
             if (t.isNotEmpty()) {
                 val yc = (box[1] + box[3] + box[5] + box[7]) / 4f / h0
                 lines.add(Line(t, yc))
@@ -523,9 +530,13 @@ object PaddleOcr {
      * Arabic line (it emits nothing for them). Find stretches of the line with ink but no output,
      * re-read just those stretches on their own, then merge everything in visual order.
      */
+    /** Mean recognizer confidence of the line recognizeLine just read; used to drop garbage from text-free photos. */
+    private var lastLineConf = 1f
+
     private fun recognizeLine(sess: OrtSession, crop: IntArray, cw: Int, ch: Int): String {
         val r = recRaw(sess, crop, cw, ch) ?: return ""
         val toks = tokens(r)
+        lastLineConf = if (toks.isEmpty()) 0f else toks.map { it.conf }.average().toFloat()
         val t = r.t
         val iso = HashSet<Int>()
         for (i in toks.indices) {

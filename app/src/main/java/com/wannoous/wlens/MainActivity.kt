@@ -42,7 +42,7 @@ import kotlinx.coroutines.launch
 
 private sealed class Overlay {
     object None : Overlay()
-    data class Detail(val id: Long, val ids: List<Long> = emptyList()) : Overlay()
+    data class Detail(val id: Long, val ids: List<Long> = emptyList(), val from: Overlay? = null) : Overlay()
     data class ShotList(val title: String, val key: String) : Overlay()
     object Appearance : Overlay()
     object Backup : Overlay()
@@ -435,8 +435,10 @@ class MainActivity : AppCompatActivity() {
 
         // system back: close overlay first, then return to home tab; exit only from home
         BackHandler(enabled = overlay !is Overlay.None) {
-            if (overlay is Overlay.Backup) backupJob?.cancel()
-            overlay = Overlay.None
+            val cur = overlay
+            if (cur is Overlay.Backup) backupJob?.cancel()
+            // a shot opened from a section, group, search: back returns there, not home
+            overlay = (cur as? Overlay.Detail)?.from ?: Overlay.None
         }
         BackHandler(enabled = overlay is Overlay.None && tab != Tab.HOME) { tab = Tab.HOME }
 
@@ -505,7 +507,7 @@ class MainActivity : AppCompatActivity() {
                     is Overlay.None -> when (tab) {
                         Tab.HOME -> HomeScreen(
                             vm,
-                            onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids) },
+                            onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids, overlay.takeIf { it !is Overlay.None }) },
                             onGoSearch = { overlay = Overlay.Search },
                             onTrash = { deleteForever(it) },
                             onShare = { shareShots(it) },
@@ -540,9 +542,18 @@ class MainActivity : AppCompatActivity() {
                         LaunchedEffect(Unit) { maybeAskAllFilesOnOpen() }
                         DetailScreen(
                             vm, o.id, o.ids,
-                            onBack = { overlay = Overlay.None },
+                            onBack = { overlay = o.from ?: Overlay.None },
                             onShare = { shareShot(it) },
-                            onTrash = { deleteForever(listOf(it)); overlay = Overlay.None }
+                            onTrash = {
+                                deleteForever(listOf(it))
+                                // open the next shot of the same list (the one after it, or the previous when it was last);
+                                // no neighbours known (opened alone) or it was the only one: back to where it was opened from
+                                val ids = o.ids
+                                val at = ids.indexOf(it.id)
+                                val rest = ids.filter { id -> id != it.id }
+                                val nextId = if (at < 0 || rest.isEmpty()) null else rest[minOf(at, rest.size - 1)]
+                                overlay = if (nextId != null) Overlay.Detail(nextId, rest, o.from) else (o.from ?: Overlay.None)
+                            }
                         )
                     }
                     is Overlay.ShotList -> {
@@ -554,7 +565,7 @@ class MainActivity : AppCompatActivity() {
                         val title = if (isCol) sectionName(colKey, collectionsNow) else stringResource(R.string.suggest_phones, fmtNum(vm.phoneCount.value))
                         ShotListScreen(
                             title, list,
-                            onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids) },
+                            onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids, overlay.takeIf { it !is Overlay.None }) },
                             onBack = { overlay = Overlay.None },
                             cols = prefsS.layouts["list"] ?: 3,
                             onCycleLayout = { vm.cycleLayout("list", prefsS.layouts["list"] ?: 3) },
@@ -577,7 +588,7 @@ class MainActivity : AppCompatActivity() {
                     is Overlay.Dups -> DuplicatesScreen(vm, onBack = { overlay = Overlay.None }, onTrash = { deleteForever(it) })
                     is Overlay.Search -> SearchScreen(
                         vm,
-                        onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids) },
+                        onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids, overlay.takeIf { it !is Overlay.None }) },
                         onShare = { shareShots(it) },
                         onTrash = { deleteForever(it) },
                         onBack = { overlay = Overlay.None }

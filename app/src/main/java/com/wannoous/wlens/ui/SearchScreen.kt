@@ -9,6 +9,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -54,6 +57,15 @@ fun SearchScreen(
     val folderCount = folders.filter { it.key in searchFolders }.sumOf { it.count }
     val scopeLabel = if (searchFolders.size == 1) folderName(searchFolders.first()) else stringResource(R.string.folders_selected_count, fmtNum(searchFolders.size))
 
+    // opening search from Home: field focused and keyboard up (not when coming back to a typed query)
+    val searchFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        if (query.isEmpty()) {
+            try { searchFocus.requestFocus(); keyboard?.show() } catch (e: Exception) { }
+        }
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         if (selected.isNotEmpty()) {
             SelectionBar(
@@ -84,7 +96,7 @@ fun SearchScreen(
                     unfocusedBorderColor = MaterialTheme.colorScheme.outline,
                     focusedBorderColor = MaterialTheme.colorScheme.primary
                 ),
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f).focusRequester(searchFocus)
             )
             IconButton(onClick = { folderDialog = true }) {
                 Icon(Icons.Filled.Folder, stringResource(R.string.search_folder_pick), tint = MaterialTheme.colorScheme.primary)

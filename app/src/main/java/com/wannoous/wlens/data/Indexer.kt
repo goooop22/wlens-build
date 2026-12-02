@@ -267,7 +267,7 @@ object Indexer {
     } }
 
     /** Bump when the OCR engine or its models change; forces a one-time re-OCR of the whole library. */
-    private const val OCR_ENGINE_VER = "paddle4"
+    private const val OCR_ENGINE_VER = "paddle5"
 
     /** User-triggered re-read of one shot with the current engine (skips the exact-copy shortcut). */
     suspend fun rereadShot(context: Context, db: AppDb, shotId: Long, prefs: Prefs): Boolean = withContext(Dispatchers.IO) {
