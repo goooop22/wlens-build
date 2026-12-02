@@ -47,7 +47,7 @@ object Dup {
     class Group(val keep: Shot, val dups: List<Shot>, val matchPct: Int)
 
     /** Groups of near-identical shots. The original that stays is the oldest one. */
-    fun groups(shots: List<Shot>): List<Group> {
+    fun groups(shots: List<Shot>, textOf: (Shot) -> String = { it.text }): List<Group> {
         val items = shots.filter { it.phash.length == 64 }
             .mapNotNull { s -> parse(s.phash)?.let { s to it } }
         val used = HashSet<Long>()
@@ -64,7 +64,7 @@ object Dup {
                     val (b, hb) = sorted[j]
                     if (b.id in used) continue
                     val d = hamming(ha, hb)
-                    if (d <= 10 && sameText(a.text, b.text)) {
+                    if (d <= 10 && sameText(textOf(a), textOf(b))) {
                         members.add(b); used.add(b.id); if (d > worst) worst = d
                     }
                 }
@@ -82,7 +82,7 @@ object Dup {
      * fingerprint and near-identical text. Exact groups above own the same-dimension case.
      * Conservative by design: the UI never pre-selects these for deletion.
      */
-    fun nearPairs(shots: List<Shot>, maxDist: Int = 8): List<Pair<Shot, Shot>> {
+    fun nearPairs(shots: List<Shot>, maxDist: Int = 8, textOf: (Shot) -> String = { it.text }): List<Pair<Shot, Shot>> {
         val items = shots.filter { it.phash.length == 64 && !it.trashed }
             .mapNotNull { s -> parse(s.phash)?.let { s to it } }
         val out = ArrayList<Pair<Shot, Shot>>()
@@ -91,7 +91,7 @@ object Dup {
             for (j in i + 1 until items.size) {
                 val (b, hb) = items[j]
                 if (a.width == b.width && a.height == b.height) continue // exact-dup territory
-                if (hamming(ha, hb) <= maxDist && sameText(a.text, b.text)) out.add(a to b)
+                if (hamming(ha, hb) <= maxDist && sameText(textOf(a), textOf(b))) out.add(a to b)
             }
         }
         return out.sortedByDescending { it.second.dateAdded }
