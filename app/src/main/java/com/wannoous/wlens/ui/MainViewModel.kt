@@ -30,7 +30,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val perfT0 = android.os.SystemClock.elapsedRealtime()
     private var perfEmits = 0
-    val shots: StateFlow<List<Shot>> = dao.allFlow()
+    /** At most one re-emit per [ms]: first value at once, the latest one after the pause. Keeps indexing (one write per image) from reloading big lists constantly. */
+    private fun <T> Flow<T>.throttleLatest(ms: Long): Flow<T> = conflate().transform { emit(it); kotlinx.coroutines.delay(ms) }
+
+    // light rows (no OCR text) reloaded at most twice a second while the table changes
+    val shots: StateFlow<List<Shot>> = dao.tickFlow().throttleLatest(500).map { dao.allLightOnce() }
         .onEach { perfEmits++; android.util.Log.i("WLensPerf", "shots emit #$perfEmits n=${it.size} t=${android.os.SystemClock.elapsedRealtime() - perfT0}ms") }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -45,7 +49,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     // unreadable files (could not be loaded) do not count as remaining, so the counter can reach 0
-    val pendingCount: StateFlow<Int> = combine(dao.pendingIdsFlow(), com.wannoous.wlens.data.Indexer.unreadable) { ids, bad -> ids.count { it !in bad } }
+    val pendingCount: StateFlow<Int> = combine(dao.pendingCountFlow(), com.wannoous.wlens.data.Indexer.unreadable) { n, bad -> n to bad }
+        .mapLatest { (n, bad) -> if (bad.isEmpty()) n else (n - bad.toList().chunked(900).sumOf { dao.pendingAmong(it) }).coerceAtLeast(0) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     init { com.wannoous.wlens.data.Indexer.loadUnreadable(getApplication()) }
@@ -171,6 +176,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     init { viewModelScope.launch { pendingCount.sample(3000).collect { refreshScanFolderStats() } } }
 
+    private val normCache = HashMap<Long, Pair<Int, String>>()
+    private companion object { const val FUZZY_POOL = 4000 }
+
     private val rawQuery = query.debounce(250).distinctUntilChanged()
 
     val results: StateFlow<List<SearchResult>> =
@@ -195,12 +203,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     // typo-tolerant pass: shots whose text has near matches for every query word
                     val seen = exact.map { it.shot.id }.toHashSet()
                     val toks = Indexer.normalize(q).split(' ').filter { it.isNotBlank() }
-                    val fuzzy = visibleShots.value.asSequence()
-                        .filter { it.id !in seen && it.text.isNotBlank() && ok(it) }
-                        .filter { Fuzzy.matchesAll(toks, Indexer.normalize(it.text)) }
-                        .take(100)
-                        .map { s -> toResult(s, q) }
-                        .toList()
+                    // bounded: only the newest FUZZY_POOL read shots that pass the filters are checked (texts fetched in chunks, normalized text cached)
+                    val pool = visibleShots.value.asSequence().filter { it.ocrDone && it.id !in seen && ok(it) }.take(FUZZY_POOL).toList()
+                    val fuzzy = ArrayList<SearchResult>()
+                    for (chunk in pool.chunked(500)) {
+                        val texts = dao.textsFor(chunk.map { it.id }).associate { it.id to it.text }
+                        for (sh in chunk) {
+                            val t = texts[sh.id] ?: continue
+                            if (t.isBlank()) continue
+                            val cached = normCache[sh.id]
+                            val norm = if (cached != null && cached.first == t.hashCode()) cached.second
+                                else Indexer.normalize(t).also { if (normCache.size > 6000) normCache.clear(); normCache[sh.id] = t.hashCode() to it }
+                            if (Fuzzy.matchesAll(toks, norm)) { fuzzy.add(toResult(sh.copy(text = t), q)); if (fuzzy.size >= 100) break }
+                        }
+                        if (fuzzy.size >= 100) break
+                    }
                     android.util.Log.i("WLensSearch", "q='$q' folder='$folder' exact=${exact.size} fuzzy=${fuzzy.size}")
                     android.util.Log.i("WLensPerf", "search q='$q' ms=${android.os.SystemClock.elapsedRealtime() - perfS} exact=${exact.size} fuzzy=${fuzzy.size}")
                     exact + fuzzy
@@ -232,16 +249,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ------- smart suggestions -------
-    val dupGroups: StateFlow<List<Dup.Group>> = visibleShots.debounce(400)
-        .mapLatest { list -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Dup.groups(list) } }
+    val dupGroups: StateFlow<List<Dup.Group>> = visibleShots.debounce(1500)
+        .mapLatest { list -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Dup.groups(list, lazyText()) } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val duplicateCount: StateFlow<Int> = dupGroups.map { g -> g.sumOf { it.dups.size } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     /** Similar-but-not-exact pairs (crop / re-save). Never auto-selected anywhere. */
-    val nearDupPairs: StateFlow<List<Pair<Shot, Shot>>> = visibleShots.debounce(400)
-        .mapLatest { list -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Dup.nearPairs(list) } }
+    val nearDupPairs: StateFlow<List<Pair<Shot, Shot>>> = visibleShots.debounce(1500)
+        .mapLatest { list -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Dup.nearPairs(list, textOf = lazyText()) } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _reReading = MutableStateFlow<Set<Long>>(emptySet())
@@ -257,11 +274,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    val phoneCount: StateFlow<Int> = visibleShots.map { list ->
-        list.count { it.text.isNotBlank() && EntityExtractor.hasPhone(it.text) }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+    /** Text of one shot read straight from the DB when a duplicate candidate needs it (the grid list carries no text). Per computation cache. */
+    private fun lazyText(): (Shot) -> String {
+        val cache = HashMap<Long, String>()
+        return { s ->
+            cache.getOrPut(s.id) {
+                db.openHelper.readableDatabase.query("SELECT text FROM screenshots WHERE id = ?", arrayOf<Any>(s.id)).use { c -> if (c.moveToFirst()) (c.getString(0) ?: "") else "" }
+            }
+        }
+    }
 
-    fun phoneShots(): List<Shot> = visibleShots.value.filter { it.text.isNotBlank() && EntityExtractor.hasPhone(it.text) }
+    // ids of shots whose text holds a phone number: recomputed at most every 3 s, starting 1.5 s after launch, off the main thread
+    private val phoneIds: StateFlow<Set<Long>> = kotlinx.coroutines.flow.flow {
+        kotlinx.coroutines.delay(1500)
+        emitAll(dao.tickFlow().throttleLatest(3000))
+    }.map { dao.textsOnce().asSequence().filter { EntityExtractor.hasPhone(it.text) }.map { it.id }.toSet() }
+        .flowOn(kotlinx.coroutines.Dispatchers.Default)
+        .distinctUntilChanged()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    val phoneCount: StateFlow<Int> = combine(visibleShots, phoneIds) { list, ids -> list.count { it.id in ids } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    fun phoneShots(): List<Shot> = visibleShots.value.filter { it.id in phoneIds.value }
 
     // ------- mutations -------
     fun setCategory(id: Long, cat: String?) = viewModelScope.launch { dao.setCategory(id, cat, true) }
@@ -334,7 +369,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun tagsFor(shotId: Long): Flow<List<Tag>> = db.tags().forShotFlow(shotId)
 
-    fun shotFlow(id: Long): Flow<Shot?> = shots.map { list -> list.firstOrNull { it.id == id } ?: trash.value.firstOrNull { it.id == id } }
+    fun shotFlow(id: Long): Flow<Shot?> = combine(
+        shots.map { list -> list.firstOrNull { it.id == id } ?: trash.value.firstOrNull { it.id == id } },
+        dao.textFlow(id)
+    ) { shot, text -> if (shot != null && shot.text.isEmpty() && !text.isNullOrEmpty()) shot.copy(text = text) else shot }
 
 
     fun removeRows(ids: List<Long>) = viewModelScope.launch {

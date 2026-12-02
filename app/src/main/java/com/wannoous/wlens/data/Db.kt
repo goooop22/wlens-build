@@ -10,6 +10,26 @@ interface ShotDao {
     @Query("SELECT * FROM screenshots WHERE trashed = 0 ORDER BY dateAdded DESC")
     fun allFlow(): Flow<List<Shot>>
 
+    /** Cheap "something changed" signal: Room re-runs it after every write to the table; the value is not used. */
+    @Query("SELECT COUNT(*) FROM screenshots")
+    fun tickFlow(): Flow<Int>
+
+    /** The grid list: every column except the OCR text (kept out of memory; read on demand with textFlow/textsFor). */
+    @Query("SELECT id, uri, name, path, dateAdded, width, height, sizeBytes, '' AS text, ocrDone, langFlags, category, catManual, trashed, textSig, starred, phash, catRule, catRuleWords FROM screenshots WHERE trashed = 0 ORDER BY dateAdded DESC")
+    suspend fun allLightOnce(): List<Shot>
+
+    @Query("SELECT text FROM screenshots WHERE id = :id")
+    fun textFlow(id: Long): Flow<String?>
+
+    @Query("SELECT id, text FROM screenshots WHERE id IN (:ids)")
+    suspend fun textsFor(ids: List<Long>): List<IdText>
+
+    @Query("SELECT id, text FROM screenshots WHERE trashed = 0 AND text != ''")
+    suspend fun textsOnce(): List<IdText>
+
+    @Query("SELECT COUNT(*) FROM screenshots WHERE ocrDone = 0 AND trashed = 0 AND id IN (:ids)")
+    suspend fun pendingAmong(ids: List<Long>): Int
+
     @Query("SELECT * FROM screenshots WHERE trashed = 1 ORDER BY dateAdded DESC")
     fun trashFlow(): Flow<List<Shot>>
 
@@ -111,6 +131,8 @@ interface ShotDao {
     @Query("SELECT COUNT(*) FROM screenshots WHERE trashed = 0")
     fun countFlow(): Flow<Int>
 }
+
+data class IdText(val id: Long, val text: String)
 
 data class ShotState(val id: Long, val dateAdded: Long, val trashed: Boolean)
 data class CatCount(val category: String?, val c: Int)
