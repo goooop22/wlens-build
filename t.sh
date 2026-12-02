@@ -687,11 +687,15 @@ grep -q " left\"" shots/ui-rkui.xml && check "REMAINING_ROW_STILL_SHOWN" || chec
 for i in 1 2 3; do adb shell rm -f /sdcard/Pictures/TestScan/IMG_bad$i.png; done
 for i in $(seq 1 20); do adb shell rm -f /sdcard/Pictures/TestScan/IMG_res$i.png; done
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/TestScan >/dev/null 2>&1
+tapany "Settings" "الإعدادات" >/dev/null 2>&1; sleep 3
+dump scr0; snap s-81a-before-scope-reset
 tapany "Change" >/dev/null 2>&1; sleep 3
+dump scr1; snap s-81b-scope-sheet
 tapany "Screenshots folder only" >/dev/null 2>&1; sleep 2
 python3 lpress.py "Done" -1 50 >/dev/null 2>&1; sleep 3
 dump scr; snap s-81-scope-reset
 grep -q "Screenshots only" shots/ui-scr.xml && check "SCAN_RESET_DEFAULT" || check "SCAN_RESET_FAILED"
+adb exec-out run-as $PKG cat shared_prefs/wlens_ocr.xml > shots/scanprefs-after-reset.txt 2>/dev/null; grep -oE 'name="(scope|scanScope|scanMode|scanFolders)[^>]*>[^<]*' shots/scanprefs-after-reset.txt >> shots/snaplog.txt 2>&1
 pulldb sc2; python3 dbtool.py q shots/sc2 "SELECT COUNT(*) FROM screenshots WHERE name='IMG_scanpick1.png'" | grep -q "(1,)" && check "SCAN_KEEPS_RESULTS_AFTER_RESET" || check "SCAN_RESET_DROPPED_RESULTS"
 # interactive folder-scope test: real taps through the sheet, with TWO real folders on device
 sleep 2
@@ -724,38 +728,65 @@ adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 2
 # bulk move/remove from the Home multiselect bar + undo snackbar (approved mock)
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 12
-pulldb bmb; B=$(python3 dbtool.py q shots/bmb "SELECT COUNT(*) FROM screenshots WHERE category='fblite' AND catManual=1" | grep -oP '\(\K[0-9]+')
+selN() { grep -oP '\K[0-9]+(?= shots selected)' shots/ui-$1.xml | head -1; }
+snapK() { grep -oP "$2 \K[0-9]+" shots/ui-$1.xml | head -1; }
+dbs() { pulldb $1; python3 bulkcheck.py snap shots/$1 shots/db-$1.txt >/dev/null 2>&1; }
+# --- A: move 2 selected shots into Facebook Lite (home, All) ---
+dbs bmA0
 python3 lpress.py "Screenshot_" 0 900 >/dev/null 2>&1; sleep 2
 python3 lpress.py "Screenshot_" 1 50 >/dev/null 2>&1; sleep 2
 dump bmv0; snap s-73-bulk-bar
+NSEL=$(selN bmv0); echo "bulk selected count shown: $NSEL" >> shots/snaplog.txt
 grep -q "shots selected" shots/ui-bmv0.xml && check "BULK_COUNT_SHOWN" || check "BULK_COUNT_MISSING"
 grep -q "Move to section" shots/ui-bmv0.xml && ! grep -q "Remove from section" shots/ui-bmv0.xml && check "BULK_MOVE_BUTTONS_SHOWN" || check "BULK_MOVE_BUTTONS_MISSING"
 grep -qP 'text="Delete \(' shots/ui-bmv0.xml && check "BULK_DELETE_STILL_NUMBERED" || check "BULK_DELETE_NO_NUMBER"
 tapany "Move to section" >/dev/null 2>&1; sleep 3
 dump bmv1; snap s-74-move-sheet
-grep -q "Move 2 shots to" shots/ui-bmv1.xml && check "MOVE_SHEET_SHOWN" || check "MOVE_SHEET_MISSING"
+grep -q "Move $NSEL shots to" shots/ui-bmv1.xml && check "MOVE_SHEET_SHOWN" || check "MOVE_SHEET_MISSING"
 grep -q "App sections" shots/ui-bmv1.xml && grep -q "Remove from current section" shots/ui-bmv1.xml && check "MOVE_SHEET_CONTENT_OK" || check "MOVE_SHEET_CONTENT_MISSING"
 python3 lpress.py "Facebook Lite" -1 50 >/dev/null 2>&1; sleep 2
-pulldb bma; A=$(python3 dbtool.py q shots/bma "SELECT COUNT(*) FROM screenshots WHERE category='fblite' AND catManual=1" | grep -oP '\(\K[0-9]+')
-[ "$A" = "$((B + 2))" ] && check "MOVE_APPLIED_STICKS_MANUAL" || check "MOVE_APPLY_MISMATCH_B${B}_A${A}"
+dump bmv1s
+KMOVE=$(snapK bmv1s "Moved")
+dbs bmA1
+RES=$(python3 bulkcheck.py moved shots/bmA0 shots/bmA1 "$NSEL" 2>&1); echo "MOVE: $RES sel=$NSEL snackbar=$KMOVE" >> shots/snaplog.txt
+echo "$RES" | grep -q "^changed $NSEL matching $NSEL" && check "MOVE_APPLIED_STICKS_MANUAL" || check "MOVE_APPLY_MISMATCH_SEL${NSEL}_$(echo $RES | tr ' ' '_' | cut -c1-40)"
+[ -n "$KMOVE" ] && [ "$KMOVE" = "$NSEL" ] && check "MOVE_SNACKBAR_COUNT_MATCHES_SELECTION" || check "MOVE_SNACKBAR_COUNT_MISMATCH_SEL${NSEL}_SNACK${KMOVE}"
+# --- B: remove the shots in the Facebook Lite chip from that section ---
+adb shell input keyevent KEYCODE_BACK >/dev/null 2>&1; sleep 1
 adb shell dumpsys window | grep -q "mCurrentFocus.*wlens" || { adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 6; }
 tapany "Facebook Lite" >/dev/null 2>&1; sleep 2
+dbs bmB0
 python3 lpress.py "Screenshot_" 0 900 >/dev/null 2>&1; sleep 2
 python3 lpress.py "Screenshot_" 1 50 >/dev/null 2>&1; sleep 2
-dump bmr0; grep -q "Remove from section" shots/ui-bmr0.xml && check "REMOVE_BUTTON_ON_SECTION" || check "REMOVE_BUTTON_MISSING_ON_SECTION"
+dump bmr0; snap s-75b-remove-bar
+NSEL2=$(selN bmr0)
+grep -q "Remove from section" shots/ui-bmr0.xml && check "REMOVE_BUTTON_ON_SECTION" || check "REMOVE_BUTTON_MISSING_ON_SECTION"
 tapany "Remove from section" >/dev/null 2>&1; sleep 2
 dump bmr; snap s-76-remove-snackbar
-grep -q "Removed 2 shots from the section" shots/ui-bmr.xml && check "REMOVE_SNACKBAR_SHOWN" || check "REMOVE_SNACKBAR_MISSING"
-pulldb bmr2; python3 dbtool.py q shots/bmr2 "SELECT COUNT(*) FROM screenshots WHERE id IN (SELECT id FROM screenshots WHERE trashed = 0 ORDER BY dateAdded DESC LIMIT 2) AND category IS NULL AND catManual = 1" | grep -q "(2,)" && check "REMOVE_FROM_SECTION_APPLIED" || check "REMOVE_FROM_SECTION_MISMATCH"
+KREM=$(snapK bmr "Removed")
+grep -q "Removed .* shots from the section" shots/ui-bmr.xml && check "REMOVE_SNACKBAR_SHOWN" || check "REMOVE_SNACKBAR_MISSING"
+dbs bmB1
+RES=$(python3 bulkcheck.py removed shots/bmB0 shots/bmB1 "$NSEL2" 2>&1); echo "REMOVE: $RES sel=$NSEL2 snackbar=$KREM" >> shots/snaplog.txt
+echo "$RES" | grep -q "^changed $NSEL2 matching $NSEL2" && check "REMOVE_FROM_SECTION_APPLIED" || check "REMOVE_FROM_SECTION_MISMATCH_SEL${NSEL2}_$(echo $RES | tr ' ' '_' | cut -c1-40)"
+[ -n "$KREM" ] && [ "$KREM" = "$NSEL2" ] && check "REMOVE_SNACKBAR_COUNT_MATCHES_SELECTION" || check "REMOVE_SNACKBAR_COUNT_MISMATCH_SEL${NSEL2}_SNACK${KREM}"
+# --- C: move, then Undo: every row must return to its exact previous section ---
+tapany "All" >/dev/null 2>&1; sleep 2
+dbs bmC0
 python3 lpress.py "Screenshot_" 0 900 >/dev/null 2>&1; sleep 2
 python3 lpress.py "Screenshot_" 1 50 >/dev/null 2>&1; sleep 2
+NSEL3=$(selN bmv0); dump bmc0; NSEL3=$(selN bmc0)
 tapany "Move to section" >/dev/null 2>&1; sleep 3
 python3 lpress.py "Facebook Lite" -1 50 >/dev/null 2>&1; sleep 1
 dump bmv2; snap s-75-move-snackbar
-grep -q "Moved 2 shots to" shots/ui-bmv2.xml && grep -q "Undo" shots/ui-bmv2.xml && check "MOVE_SNACKBAR_UNDO_SHOWN" || check "MOVE_SNACKBAR_MISSING"
+KMOVE2=$(snapK bmv2 "Moved")
+grep -q "Moved .* shots to" shots/ui-bmv2.xml && grep -q "Undo" shots/ui-bmv2.xml && check "MOVE_SNACKBAR_UNDO_SHOWN" || check "MOVE_SNACKBAR_MISSING"
+[ -n "$KMOVE2" ] && [ "$KMOVE2" = "$NSEL3" ] && check "MOVE2_SNACKBAR_COUNT_MATCHES_SELECTION" || check "MOVE2_SNACKBAR_COUNT_MISMATCH_SEL${NSEL3}_SNACK${KMOVE2}"
+dbs bmC1
 tapany "Undo" >/dev/null 2>&1; sleep 2
-pulldb bmu; A2=$(python3 dbtool.py q shots/bmu "SELECT COUNT(*) FROM screenshots WHERE category='fblite' AND catManual=1" | grep -oP '\(\K[0-9]+')
-[ "$A2" = "$B" ] && check "MOVE_UNDO_RESTORES" || check "MOVE_UNDO_MISMATCH_B${B}_A2${A2}"
+dbs bmC2
+RES=$(python3 bulkcheck.py same shots/bmC0 shots/bmC2 2>&1); echo "UNDO: $RES" >> shots/snaplog.txt
+echo "$RES" | grep -q "^diff 0 " && check "MOVE_UNDO_RESTORES" || check "MOVE_UNDO_MISMATCH_$(echo $RES | tr ' ' '_' | cut -c1-60)"
+python3 bulkcheck.py moved shots/bmC0 shots/bmC1 "$NSEL3" >/dev/null 2>&1 && check "MOVE2_APPLIED_BEFORE_UNDO" || check "MOVE2_NOT_APPLIED_BEFORE_UNDO"
 # new shots while the app is open / in the background
 FONT=$(find /usr/share/fonts -name 'NotoSans-Regular.ttf' | head -1)
 ffmpeg -loglevel error -y -f lavfi -i color=c=white:s=1080x2400 -vf "drawtext=fontfile=$FONT:text='ZEBRAQUARTZ 7781':fontsize=90:x=80:y=600:fontcolor=black" -frames:v 1 v/new1.png </dev/null 2>>shots/snaplog.txt
