@@ -677,7 +677,7 @@ python3 lpress.py "Screenshot_" 0 900 >/dev/null 2>&1; sleep 2
 python3 lpress.py "Screenshot_" 1 50 >/dev/null 2>&1; sleep 2
 dump bmv0; snap s-73-bulk-bar
 grep -q "shots selected" shots/ui-bmv0.xml && check "BULK_COUNT_SHOWN" || check "BULK_COUNT_MISSING"
-grep -q "Move to section" shots/ui-bmv0.xml && grep -q "Remove from section" shots/ui-bmv0.xml && check "BULK_MOVE_BUTTONS_SHOWN" || check "BULK_MOVE_BUTTONS_MISSING"
+grep -q "Move to section" shots/ui-bmv0.xml && ! grep -q "Remove from section" shots/ui-bmv0.xml && check "BULK_MOVE_BUTTONS_SHOWN" || check "BULK_MOVE_BUTTONS_MISSING"
 grep -qP 'text="Delete \(' shots/ui-bmv0.xml && check "BULK_DELETE_STILL_NUMBERED" || check "BULK_DELETE_NO_NUMBER"
 tapany "Move to section" >/dev/null 2>&1; sleep 3
 dump bmv1; snap s-74-move-sheet
@@ -686,8 +686,11 @@ grep -q "App sections" shots/ui-bmv1.xml && grep -q "Remove from current section
 python3 lpress.py "Facebook Lite" -1 50 >/dev/null 2>&1; sleep 2
 pulldb bma; A=$(python3 dbtool.py q shots/bma "SELECT COUNT(*) FROM screenshots WHERE category='fblite' AND catManual=1" | grep -oP '\(\K[0-9]+')
 [ "$A" = "$((B + 2))" ] && check "MOVE_APPLIED_STICKS_MANUAL" || check "MOVE_APPLY_MISMATCH_B${B}_A${A}"
+adb shell input keyevent 4; sleep 1
+tapany "Facebook Lite" >/dev/null 2>&1; sleep 2
 python3 lpress.py "Screenshot_" 0 900 >/dev/null 2>&1; sleep 2
 python3 lpress.py "Screenshot_" 1 50 >/dev/null 2>&1; sleep 2
+dump bmr0; grep -q "Remove from section" shots/ui-bmr0.xml && check "REMOVE_BUTTON_ON_SECTION" || check "REMOVE_BUTTON_MISSING_ON_SECTION"
 tapany "Remove from section" >/dev/null 2>&1; sleep 2
 dump bmr; snap s-76-remove-snackbar
 grep -q "Removed 2 shots from the section" shots/ui-bmr.xml && check "REMOVE_SNACKBAR_SHOWN" || check "REMOVE_SNACKBAR_MISSING"
