@@ -22,10 +22,30 @@ python3 seed.py seeddb/wlens.db 16000 | tee -a $L
 rm -f seeddb/wlens.db-wal seeddb/wlens.db-shm
 adb push seeddb/wlens.db /data/local/tmp/seeded.db >/dev/null
 adb shell "run-as $PKG sh -c 'mkdir -p databases files; cp /data/local/tmp/seeded.db databases/wlens.db; touch files/perf_noscan'"
-# Arabic: app language override, then fall back to system locale
-adb shell cmd locale set-app-locales $PKG --locales ar >/dev/null 2>&1 || say "APP_LOCALE_CMD_FAILED"
-say "LOCALES: $(adb shell cmd locale get-app-locales $PKG 2>&1 | head -2 | tr '\n' ' ')"
-dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/$1.xml >/dev/null 2>&1; adb exec-out screencap -p > shots/$1.png; }
+# Arabic + dark like his phone: through the app's own language setting
+adb shell cmd uimode night yes >/dev/null 2>&1
+adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://go?to=settings'" >/dev/null 2>&1; sleep 8
+dump() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/$1.xml >/dev/null 2>&1; cp shots/$1.xml shots/ui-$1.xml; adb exec-out screencap -p > shots/$1.png; }
+tapany() { for lbl in "$@"; do if python3 tap.py "$lbl" >/dev/null 2>&1; then return 0; fi; done; return 1; }
+settap() {
+  for i in 1 2 3 4 5 6; do
+    dump scroll
+    for lbl in "$@"; do
+      if grep -qF "text=\"$lbl\"" shots/ui-scroll.xml 2>/dev/null; then tapany "$@" >/dev/null 2>&1; sleep 2; return 0; fi
+    done
+    adb shell input swipe 540 1600 540 700 >/dev/null 2>&1; sleep 1
+  done
+  for i in 1 2 3 4 5 6; do
+    dump scroll
+    for lbl in "$@"; do
+      if grep -qF "text=\"$lbl\"" shots/ui-scroll.xml 2>/dev/null; then tapany "$@" >/dev/null 2>&1; sleep 2; return 0; fi
+    done
+    adb shell input swipe 540 700 540 1600 >/dev/null 2>&1; sleep 1
+  done
+  tapany "$@" >/dev/null 2>&1; sleep 2
+}
+adb shell settings put global hide_error_dialogs 1
+
 tapt() { # tap center of the first node whose text contains $1 in dump $2
   python3 - "$1" shots/$2.xml <<'PY' > shots/xy.txt
 import re,sys
@@ -37,6 +57,9 @@ PY
   XY=$(cat shots/xy.txt); [ -n "$XY" ] && adb shell input tap $XY && return 0; return 1; }
 has() { grep -q "$1" shots/$2.xml; }
 open() { adb logcat -c; adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=$(enc "$1")'" >/dev/null 2>&1; sleep 14; }
+settap "App language" "لغة التطبيق"
+tapany "العربية" >/dev/null 2>&1; sleep 3
+dump c0-settings-ar
 open "تحويلل"
 dump c1-typo-closed
 has "عرض نتائج مشابهة" c1-typo-closed && say "CHIP_AR_SHOWN" || say "CHIP_AR_MISSING"
