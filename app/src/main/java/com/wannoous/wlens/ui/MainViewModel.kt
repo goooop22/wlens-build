@@ -181,6 +181,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val rawQuery = query.debounce(250).distinctUntilChanged()
 
+    @Volatile var perfQ0 = 0L // test hook
     val results: StateFlow<List<SearchResult>> =
         combine(rawQuery, filterLang, filterWeek, lockedNow, folderTick) { q, lang, week, lk, fo -> listOf(q, lang, week, lk, fo) }
             .mapLatest { args ->
@@ -191,10 +192,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 @Suppress("UNCHECKED_CAST") val folder = args[4] as Set<String>
                 if (q.isBlank()) return@mapLatest emptyList()
                 val perfS = android.os.SystemClock.elapsedRealtime()
+                perfQ0 = perfS
                 try {
                     val match = Indexer.buildMatchQuery(q) ?: return@mapLatest emptyList()
+                    val perfCap = try { getApplication<Application>().getFileStreamPath("perf_cap").readText().trim().toInt() } catch (e: Exception) { 400 } // test hook
                     val sql = "SELECT s.* FROM screenshots s JOIN shots_fts f ON s.id = f.rowid " +
-                            "WHERE shots_fts MATCH ? AND s.trashed = 0 ORDER BY s.dateAdded DESC LIMIT 400"
+                            "WHERE shots_fts MATCH ? AND s.trashed = 0 ORDER BY s.dateAdded DESC LIMIT $perfCap"
                     val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
                     val raw = dao.rawSearch(SimpleSQLiteQuery(sql, arrayOf(match)))
                     android.util.Log.i("WLensSearch", "q='$q' match='$match' rawRows=${raw.size}")

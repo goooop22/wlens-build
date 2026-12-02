@@ -1,7 +1,7 @@
 name: perf
 on:
   push:
-    branches: [perf-1]
+    branches: [perf-2]
 permissions:
   contents: write
 jobs:

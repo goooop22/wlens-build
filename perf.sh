@@ -4,6 +4,7 @@ BASE=base/app/build/outputs/apk/debug/app-x86_64-debug.apk
 mkdir -p shots
 L=shots/perf.txt
 say() { echo "$@" | tee -a $L; }
+adb shell settings put global hide_error_dialogs 1
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
@@ -46,13 +47,29 @@ run_variant() {
   for i in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1700 540 600 250; sleep 0.4; done
   adb shell dumpsys gfxinfo $PKG | grep -E "Total frames rendered|Janky frames|50th percentile|90th percentile|95th percentile|99th percentile" | tee -a $L
   adb shell input keyevent KEYCODE_BACK; sleep 1
-  # searches (exact word, two words, rare word, typo that needs the typo-tolerant pass)
+  # searches: exact word, two words, rare word, typo, english; first-render time from the render log
   for q in "تحويل" "تحويل مبلغ" "كهرباء" "تحويلل" "payment"; do
     adb logcat -c
     adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=$(enc "$q")'" >/dev/null 2>&1
-    sleep 7
-    say "$TAG search: $(adb logcat -d | grep 'WLensPerf search' | tail -1)"
+    sleep 8
+    say "$TAG search: $(adb logcat -d | grep 'WLensPerf: search' | tail -1 | sed 's/.*WLensPerf: //')"
+    say "$TAG render: $(adb logcat -d | grep -m1 'WLensPerf: render' | sed 's/.*WLensPerf: //')"
+    say "$TAG similar: $(adb logcat -d | grep 'WLensPerf: similar' | tail -1 | sed 's/.*WLensPerf: //')"
   done
+  # similar-results chip on the typo query (NEW only has it)
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-perf-$TAG-typo.xml >/dev/null 2>&1
+  say "$TAG chip_text: $(grep -oE 'text="[^"]*(similar results|نتائج مشابهة)[^"]*"' shots/ui-perf-$TAG-typo.xml | head -2 | tr '\n' ' ')"
+  # result cap: common word with 400+ matches, cap 400 / 100 / 50 (NEW variant only)
+  if [ "$TAG" = "NEW" ]; then
+    for cap in 400 100 50 400 100 50; do
+      adb shell "run-as $PKG sh -c 'echo $cap > files/perf_cap'"
+      adb logcat -c
+      adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=$(enc "تحويل")'" >/dev/null 2>&1
+      sleep 8
+      say "CAP $cap: $(adb logcat -d | grep 'WLensPerf: search' | tail -1 | sed 's/.*WLensPerf: //') | $(adb logcat -d | grep -m1 'WLensPerf: render' | sed 's/.*WLensPerf: //')"
+    done
+    adb shell "run-as $PKG sh -c 'rm -f files/perf_cap'"
+  fi
   # smart suggestions on the groups screen (phone count, duplicates)
   adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://go?to=groups'" >/dev/null 2>&1
   sleep 14

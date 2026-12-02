@@ -46,6 +46,7 @@ fun SearchScreen(
     val query by vm.query.collectAsState()
     val results by vm.results.collectAsState()
     val similar by vm.similarResults.collectAsState()
+    SideEffect { if (results.isNotEmpty()) android.util.Log.i("WLensPerf", "render n=${results.size} since_query_start_ms=${android.os.SystemClock.elapsedRealtime() - vm.perfQ0}") }
     val showSim by vm.showSimilar.collectAsState()
     val searchFolders by vm.searchFolders.collectAsState()
     val folders by vm.folderGroups.collectAsState()
