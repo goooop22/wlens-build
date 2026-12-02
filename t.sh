@@ -738,7 +738,7 @@ grep -q "App sections" shots/ui-bmv1.xml && grep -q "Remove from current section
 python3 lpress.py "Facebook Lite" -1 50 >/dev/null 2>&1; sleep 2
 pulldb bma; A=$(python3 dbtool.py q shots/bma "SELECT COUNT(*) FROM screenshots WHERE category='fblite' AND catManual=1" | grep -oP '\(\K[0-9]+')
 [ "$A" = "$((B + 2))" ] && check "MOVE_APPLIED_STICKS_MANUAL" || check "MOVE_APPLY_MISMATCH_B${B}_A${A}"
-adb shell input keyevent 4; sleep 1
+adb shell dumpsys window | grep -q "mCurrentFocus.*wlens" || { adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 6; }
 tapany "Facebook Lite" >/dev/null 2>&1; sleep 2
 python3 lpress.py "Screenshot_" 0 900 >/dev/null 2>&1; sleep 2
 python3 lpress.py "Screenshot_" 1 50 >/dev/null 2>&1; sleep 2
