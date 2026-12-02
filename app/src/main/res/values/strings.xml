@@ -313,4 +313,5 @@
     <string name="similar_hide">Hide similar results</string>
     <string name="similar_title">Similar results</string>
     <string name="similar_note">Words close to what you typed, they may differ</string>
+    <string name="similar_show_n">Show similar results %1$s</string>
 </resources>

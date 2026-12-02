@@ -215,7 +215,7 @@ fun SearchScreen(
                     }
                 }
                 if (similar.isNotEmpty() || showSim) {
-                    item(key = "similar_chip") { SimilarChip(showSim) { vm.setShowSimilar(!showSim) } }
+                    item(key = "similar_chip") { SimilarChip(showSim, similar.size) { vm.setShowSimilar(!showSim) } }
                 }
                 if (showSim) {
                     item(key = "similar_head") { SimilarHeader() }
@@ -271,7 +271,7 @@ fun SearchScreen(
                     }
                 }
                 if (similar.isNotEmpty() || showSim) {
-                    item(key = "similar_chip", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { SimilarChip(showSim) { vm.setShowSimilar(!showSim) } }
+                    item(key = "similar_chip", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { SimilarChip(showSim, similar.size) { vm.setShowSimilar(!showSim) } }
                 }
                 if (showSim) {
                     item(key = "similar_head", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) { SimilarHeader() }
@@ -406,11 +406,11 @@ fun highlightSnippet(r: SearchResult, color: androidx.compose.ui.graphics.Color?
 }
 
 @Composable
-private fun SimilarChip(on: Boolean, onToggle: () -> Unit) {
+private fun SimilarChip(on: Boolean, n: Int, onToggle: () -> Unit) {
     Box(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp), contentAlignment = Alignment.Center) {
         AssistChip(
             onClick = onToggle,
-            label = { Text(stringResource(if (on) R.string.similar_hide else R.string.similar_show), maxLines = 1) }
+            label = { Text(if (on) stringResource(R.string.similar_hide) else if (n > 0) stringResource(R.string.similar_show_n, fmtNum(n) + (if (n >= 100) "+" else "")) else stringResource(R.string.similar_show), maxLines = 1) }
         )
     }
 }
