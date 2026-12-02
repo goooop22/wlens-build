@@ -489,7 +489,7 @@ private fun FullViewer(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            translationX = (p - index) * w + dragX + (if (isCur) offset.x else 0f)
+                            translationX = (if (rtl) -1f else 1f) * (p - index) * w + dragX + (if (isCur) offset.x else 0f)
                             translationY = if (isCur) offset.y else 0f
                             scaleX = if (isCur) scale else 1f
                             scaleY = if (isCur) scale else 1f
@@ -514,6 +514,8 @@ private fun FullViewer(
                             awaitFirstDown(requireUnconsumed = false)
                             var pinching = false
                             var dragging = false
+                            var sumX = 0f
+                            var sumY = 0f
                             do {
                                 val event = awaitPointerEvent()
                                 val pressed = event.changes.count { it.pressed }
@@ -530,12 +532,19 @@ private fun FullViewer(
                                         offset += d
                                         ch.consume()
                                     } else {
-                                        if (!dragging && abs(d.x) > 8f && abs(d.x) > abs(d.y)) dragging = true
+                                        // slow swipes move only a few px per event: judge the drag by the total since the finger went down
+                                        var step = 0f
+                                        if (!dragging) {
+                                            sumX += d.x; sumY += d.y
+                                            if (abs(sumX) > viewConfiguration.touchSlop && abs(sumX) > abs(sumY)) { dragging = true; step = sumX }
+                                        } else step = d.x
                                         if (dragging) {
-                                            var nx = dragX + d.x
-                                            val pastStart = index == 0 && nx > 0
-                                            val pastEnd = index == ids.lastIndex && nx < 0
-                                            if (pastStart || pastEnd) nx *= 0.35f
+                                            var nx = dragX + step
+                                            // the previous shot sits to the right in LTR and to the left in RTL: damp only the side with nothing behind it
+                                            val towardPrev = if (rtl) nx < 0 else nx > 0
+                                            val pastStart = index == 0 && towardPrev
+                                            val pastEnd = index == ids.lastIndex && !towardPrev && nx != 0f
+                                            if (pastStart || pastEnd) nx = dragX + step * 0.35f
                                             dragX = nx
                                             ch.consume()
                                         }
@@ -543,7 +552,7 @@ private fun FullViewer(
                                 }
                             } while (event.changes.any { it.pressed })
                             if (dragging) {
-                                val thresh = w * 0.2f
+                                val thresh = w * 0.15f
                                 val goNext = if (rtl) dragX > thresh else dragX < -thresh
                                 val goPrev = if (rtl) dragX < -thresh else dragX > thresh
                                 when {
