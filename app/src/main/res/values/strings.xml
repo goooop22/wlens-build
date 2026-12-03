@@ -9,7 +9,7 @@
     <string name="nav_settings">Settings</string>
 
     <!-- Home -->
-    <string name="home_title">My Shots</string>
+    <string name="home_title">W Lens</string>
     <string name="home_count">%1$s shots</string>
     <string name="home_search_hint">Search…</string>
     <string name="filter_all">All</string>
@@ -340,4 +340,6 @@
     <string name="upd_monthly">Monthly</string>
     <string name="upd_manual">Manual only</string>
     <string name="upd_new_badge">New version available</string>
+    <string name="index_notif">Background reading notification</string>
+    <string name="index_notif_sub">Keeps reading going even if you leave the app</string>
 </resources>

@@ -7,7 +7,7 @@
     <string name="nav_groups">المجموعات</string>
     <string name="nav_settings">الإعدادات</string>
 
-    <string name="home_title">لقطاتي</string>
+    <string name="home_title">W Lens</string>
     <string name="home_count">%1$s لقطة</string>
     <string name="home_search_hint">ابحث…</string>
     <string name="filter_all">الكل</string>
@@ -331,4 +331,6 @@
     <string name="upd_monthly">شهرياً</string>
     <string name="upd_manual">يدوياً فقط</string>
     <string name="upd_new_badge">يتوفر إصدار جديد</string>
+    <string name="index_notif">إشعار القراءة في الخلفية</string>
+    <string name="index_notif_sub">تبقى القراءة شغّالة حتى لو خرجت من التطبيق</string>
 </resources>

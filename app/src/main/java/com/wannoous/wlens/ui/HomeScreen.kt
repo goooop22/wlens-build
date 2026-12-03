@@ -124,7 +124,7 @@ fun HomeScreen(
                     if (filter == Sec.FAV) {
                         BigTitle(stringResource(R.string.fav_title), stringResource(R.string.home_count, fmtNum(filtered.size)))
                     } else {
-                        BigTitle(
+                        ShineTitle(
                             stringResource(R.string.home_title),
                             stringResource(R.string.home_count, fmtNum(if (filter == "all") shots.size else filtered.size))
                         )
