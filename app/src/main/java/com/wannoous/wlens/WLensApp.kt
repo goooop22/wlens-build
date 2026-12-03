@@ -43,7 +43,12 @@ class WLensApp : Application() {
             delay(1500) // debounce bursts
             try {
                 val prefs = SettingsRepository(this@WLensApp).prefs.first()
-                if (prefs.autoScan) Indexer.incremental(this@WLensApp, prefs)
+                if (prefs.autoScan) {
+                    // a backlog of unread shots: hand it to the foreground service so the phone does not freeze it when the app is left
+                    val backlog = com.wannoous.wlens.data.AppDb.get(this@WLensApp).shots().pendingOcrPrio(emptyList(), 1).isNotEmpty()
+                    if (backlog && com.wannoous.wlens.work.IndexService.start(this@WLensApp)) return@launch
+                    Indexer.incremental(this@WLensApp, prefs)
+                }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Throwable) {

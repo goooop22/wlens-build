@@ -419,7 +419,8 @@ object Indexer {
     fun buildMatchQuery(raw: String): String? {
         val tokens = normalize(raw).split(' ').filter { it.isNotBlank() }
         if (tokens.isEmpty()) return null
-        return tokens.joinToString(" AND ") { t ->
+        // FTS4 standard syntax on the phone's SQLite: words side by side mean AND, OR works, no parentheses and no AND keyword
+        return tokens.joinToString(" ") { t ->
             val safe = t.replace("\"", "")
             // Arabic attaches ال / و / ب / ل / ف / ك to the word: match the bare word, the word with those prefixes,
             // and (when the query itself starts with ال) the word without it.
@@ -429,7 +430,7 @@ object Indexer {
             if (safe.any { it in '\u0600'..'\u06FF' }) {
                 for (p in ARABIC_PREFIXES) forms.add(p + bare)
             }
-            forms.joinToString(" OR ", "(", ")") { "\"$it*\"" }
+            forms.joinToString(" OR ") { "\"$it*\"" }
         }
     }
 }
