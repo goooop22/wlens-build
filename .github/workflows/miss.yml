@@ -1,7 +1,7 @@
 name: miss
 on:
   push:
-    branches: [perf-5]
+    branches: [perf-6]
 permissions:
   contents: write
 jobs:

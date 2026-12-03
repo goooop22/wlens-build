@@ -19,15 +19,12 @@ def add(text, path, age_min):
              catManual=0, trashed=0, textSig=text[:160], starred=0, phash="%064x" % (i*7919), catRule=None, catRuleWords="")
     rows.append(tuple(d.get(c) for c in cols)); fts.append((d["id"], d["name"].lower(), norm(text)))
 S = "Pictures/Screenshots/"
-add("وصلتك الفاتورة الشهرية للكهرباء", S, 1)          # الفاتورة
-add("ظهرت النتائج النهائية للامتحان", S, 2)            # النتائج
-add("تم التحويل بالبنك الاهلي", S, 3)                  # التحويل / بالبنك
-add("وصلت الرسالة من احمد", S, 4)                      # الرسالة
-add("فاتورة المياه جاهزة", S, 5)                       # control: bare word
-add("تحويل ناجح الي الحساب", S, 6)                     # control: bare word
-add("طلب جديد تم والحمد لله", S, 7)                    # والحمد
-for k in range(450): add("ملاحظه كلمه نادره رقم %d" % k, S, 100 + k)   # 450 newer shots with the word
-for k in range(3): add("ملاحظه كلمه نادره قديمه %d" % k, "Pictures/Other/", 100000 + k)  # 3 older shots in another folder
+pad = "نص طويل قبل الكلمه لاجل ان يكون المقتطف واضحا وفيه كلمات كثيره "
+add(pad + "فاتورة الكهرباء وصلت", S, 1)
+add(pad + "فاتوره المياه وصلت", S, 2)
+add(pad + "فَاتُورَة الغاز وصلت", S, 3)
+add(pad + "الفاتورة الشهرية وصلت", S, 4)
+add(pad + "بالفاتورة المرفقة وصلت", S, 5)
 con.executemany("INSERT INTO screenshots(%s) VALUES(%s)" % (",".join(cols), ",".join("?"*len(cols))), rows)
 con.executemany("INSERT INTO shots_fts(rowid,name,text) VALUES(?,?,?)", fts)
 con.commit(); con.execute("PRAGMA wal_checkpoint(TRUNCATE)")

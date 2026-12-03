@@ -30,19 +30,10 @@ q() { # query, folder, label
   sleep 7
   say "QUERY [$1] folder=[$2] -> $(adb logcat -d | grep 'WLensPerf: search' | tail -1 | sed 's/.*WLensPerf: //')"
 }
-# bare words that exist exactly (controls)
 q "فاتورة" ""
-q "تحويل" ""
-# same words as a user would type them, but the shot has them with a prefix letter (ال / ب / و)
-q "الفاتورة" ""
-q "نتائج" ""
-q "بنك" ""
-q "رسالة" ""
-q "حمد لله" ""
-q "الحمد" ""
-# 450 newer shots in Screenshots + 3 older in Other, all with the rare word
-q "نادره" ""
-q "نادره" "other"
-q "نادره قديمه" "Other"
+adb exec-out screencap -p > shots/hl1.png
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-hl1.xml >/dev/null 2>&1
+q "فاتوره" ""
+adb exec-out screencap -p > shots/hl2.png
 adb logcat -d | grep -E "FATAL|AndroidRuntime" | head -5 >> $L
 cat $L
