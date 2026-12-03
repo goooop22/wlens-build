@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -22,9 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wannoous.wlens.BuildConfig
@@ -84,15 +88,46 @@ fun SettingsScreen(
         // ---- search scope ----
         SectionLabel(stringResource(R.string.section_scope))
         val ctxScope = LocalContext.current
-        val scopeLabel = when (prefs.scope) {
+        val scopeTitle = when (prefs.scope) {
             1 -> stringResource(R.string.scope_all_images)
-            2 -> {
-                val names = prefs.scopeFolders.map { scanFolderLabel(it, ctxScope) }.sorted().joinToString(listSep())
-                stringResource(R.string.scope_folders) + (if (names.isEmpty()) "" else ": " + names)
-            }
+            2 -> stringResource(R.string.scope_folders_title)
             else -> stringResource(R.string.scope_screenshots)
         }
-        ClickRow(scopeLabel, null, stringResource(R.string.change)) { scanFolderSheet = true }
+        val scopeNames = if (prefs.scope == 2) prefs.scopeFolders.map { scanFolderLabel(it, ctxScope) }.sorted() else emptyList()
+        val shownNames = if (scopeNames.size > 4) scopeNames.take(4) else scopeNames
+        val moreCount = scopeNames.size - shownNames.size
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
+                .padding(horizontal = 18.dp, vertical = 14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(scopeTitle, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                    if (scopeNames.isNotEmpty()) {
+                        Spacer(Modifier.height(3.dp))
+                        Text(pluralStringResource(R.plurals.scope_folders_count, scopeNames.size, scopeNames.size), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                OutlinedButton(onClick = { scanFolderSheet = true }) { Text(stringResource(R.string.change)) }
+            }
+            if (scopeNames.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (n in shownNames) {
+                        Text(n, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surfaceVariant), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp))
+                    }
+                    if (moreCount > 0) {
+                        Text(stringResource(R.string.scope_more, moreCount), fontSize = 14.sp, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f).compositeOver(MaterialTheme.colorScheme.surfaceVariant), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp))
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(stringResource(R.string.scope_change_hint), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
 
         // ---- chosen scan folders: live per-folder progress + done state (index persists; unticking never drops data) ----
         if (prefs.scope == 2 && prefs.scopeFolders.isNotEmpty()) {
@@ -362,6 +397,7 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
     val prefs by vm.prefs.collectAsState()
     var picked by remember { mutableStateOf<Set<String>?>(null) }
     var q by remember { mutableStateOf("") }
+    var reindexKey by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { vm.loadScanFolders() }
     // initialize once the device folders arrive: current choice, all folders for "all photos", Screenshots folder(s) for the default scope
     LaunchedEffect(folders) {
@@ -374,6 +410,16 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
         }
     }
     val cur = picked ?: emptySet()
+    reindexKey?.let { rk ->
+        val n = folders.firstOrNull { it.first == rk }?.second ?: 0
+        AlertDialog(
+            onDismissRequest = { reindexKey = null },
+            title = { Text(stringResource(R.string.reindex_folder_title, scanFolderDisplay(rk))) },
+            text = { Text(pluralStringResource(R.plurals.reindex_folder_msg, n, fmtNum(n))) },
+            confirmButton = { TextButton(onClick = { vm.reindexFolder(rk); reindexKey = null }) { Text(stringResource(R.string.reindex_folder_confirm)) } },
+            dismissButton = { TextButton(onClick = { reindexKey = null }) { Text(stringResource(R.string.cancel)) } }
+        )
+    }
     val defaults = vm.defaultScanFolders()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -440,6 +486,15 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                             }
                             Text(fmtNum(total), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(8.dp))
+                            if (key in cur && (st?.first ?: 0) > 0) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.size(32.dp).clip(CircleShape)
+                                        .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), CircleShape)
+                                        .clickable { reindexKey = key }
+                                ) { Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.reindex_folder), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) }
+                                Spacer(Modifier.width(8.dp))
+                            }
                             Checkbox(checked = key in cur, onCheckedChange = { picked = if (key in cur) cur - key else cur + key })
                         }
                     }

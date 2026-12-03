@@ -254,6 +254,12 @@ object ChatUi {
             // band. OCR sometimes drops the space inside the phrase or splits it into two boxes, so compare
             // space-insensitively and try adjacent line pairs too.
             if (whatsappHeader(lines)) return "whatsapp"
+            // composer unread (OCR can miss a short "Aa" on a pale bar): a blue header bar, blue sent bubbles and at
+            // least three message lines mid-screen is still Messenger. Anything less stays undecided (null).
+            val blueTop0 = top != null && top.sat > 0.02f && top.hue in 200f..275f
+            val blueBubble0 = mid != null && mid.blueBubble >= 0.01f
+            val bodyLines = lines.count { it.second in 0.20f..0.80f && norm(it.first).length >= 2 }
+            if (blueTop0 && blueBubble0 && bodyLines >= 3) return "messenger"
             val head = lines.filter { it.second <= 0.22f }.sortedBy { it.second }
                 .map { norm(it.first) }.filter { it.length <= 40 }
             for (i in head.indices) {

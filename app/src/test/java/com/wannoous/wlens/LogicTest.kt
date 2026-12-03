@@ -65,6 +65,18 @@ class LogicTest {
         assertEquals("fblite", com.wannoous.wlens.categorize.ChatUi.detect(lines("رسالة" to 0.93f), mid = com.wannoous.wlens.categorize.ChatUi.Mid(0f, 0f, 0.02f)))
         assertEquals("chats", com.wannoous.wlens.categorize.ChatUi.detect(lines("أحمد المحمدي الآن متصل" to 0.06f)))
     }
+    @Test fun messengerWithUnreadComposer() {
+        val blueTop = com.wannoous.wlens.categorize.ChatUi.Bar(0.9f, 209f)
+        val blueMid = com.wannoous.wlens.categorize.ChatUi.Mid(0f, 0f, 0.12f)
+        val body = lines("انت مجنون" to 0.33f, "انتي اسمك حنين" to 0.50f, "انت مالك" to 0.59f, "امشي ياله" to 0.67f)
+        assertEquals("messenger", com.wannoous.wlens.categorize.ChatUi.detect(body, top = blueTop, mid = blueMid))
+        // blue header and blue colour but fewer than three message lines: undecided
+        assertEquals(null, com.wannoous.wlens.categorize.ChatUi.detect(body.take(2), top = blueTop, mid = blueMid))
+        // message lines without a blue header bar: undecided
+        assertEquals(null, com.wannoous.wlens.categorize.ChatUi.detect(body, mid = blueMid))
+        // blue header and message lines without blue bubbles: undecided
+        assertEquals(null, com.wannoous.wlens.categorize.ChatUi.detect(body, top = blueTop, mid = com.wannoous.wlens.categorize.ChatUi.Mid(0f, 0f, 0f)))
+    }
     @Test fun appNamesInTextDoNotMakeChats() {
         val txt = "Messenger\nfacebook\n.DownloadWhatsAppStatus\nwhatsapp\nرسائل\nmessages\nchat"
         assertEquals(null, com.wannoous.wlens.categorize.Categorizer.categorize("shot.png", "", txt))

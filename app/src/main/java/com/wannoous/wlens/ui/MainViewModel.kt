@@ -383,15 +383,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Move shots to a section (null = no section). Manual filing sticks across re-indexes. */
     fun bulkMove(ids: List<Long>, target: String?) = viewModelScope.launch {
         if (ids.isEmpty()) return@launch
+        lastRemovedId = null
         lastBulk = dao.catStates(ids)
         dao.moveToSection(ids, target)
         bulkEvent.value = BulkEvent(ids.size, target, System.currentTimeMillis())
     }
 
     private var lastUnstarId: Long? = null
+    private var lastRemovedId: Long? = null
+    /** Set to the shot id when the user undoes a remove-from-section: the detail screen goes back to that shot. */
+    val removalUndone = MutableStateFlow<Long?>(null)
 
     /** Detail button: take one shot out of the section it was opened from. Favorites only drops the star. Never deletes the image. */
     fun removeFromSection(id: Long, key: String) = viewModelScope.launch {
+        lastRemovedId = id
         if (key == Sec.FAV) {
             lastBulk = emptyList()
             lastUnstarId = id
@@ -412,9 +417,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         lastUnstarId?.let { dao.setStarred(it, true) }
         lastUnstarId = null
         for (s in old) dao.setCategory(s.id, s.category, s.catManual)
+        lastRemovedId?.let { removalUndone.value = it }
+        lastRemovedId = null
         bulkEvent.value = null
     }
-    fun clearBulkEvent() { bulkEvent.value = null }
+    fun clearBulkEvent() { lastRemovedId = null; bulkEvent.value = null }
 
     fun createCollection(nameAr: String, keywords: String = "") = viewModelScope.launch {
         val key = "custom_" + System.currentTimeMillis()
@@ -478,6 +485,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         for (s in all) { dao.upsert(s.copy(ocrDone = false, text = "", textSig = "")) }
         val p = prefs.value
         Indexer.incremental(getApplication(), p, ocrLimit = 60)
+    }
+
+    /** Re-reads one folder only: clears the OCR text of the shots whose RELATIVE_PATH is [path] (same reset as rescanAll, one folder) and OCRs that folder first. */
+    fun reindexFolder(path: String) = viewModelScope.launch {
+        withContext(Dispatchers.IO) { dao.resetOcrPath(path) }
+        refreshScanFolderStats()
+        Indexer.priorityPaths = listOf(path)
+        Indexer.incremental(getApplication(), prefs.value, ocrLimit = 60)
+        refreshScanFolderStats()
     }
 
     fun scanNow() = viewModelScope.launch {

@@ -359,4 +359,18 @@
     <string name="type_settings_sub">Drag to reorder, and use the switch to show or hide a type.</string>
     <string name="type_hidden_note">A hidden type disappears from the filter strip. You can bring it back here any time.</string>
     <string name="new_group_sub">Create a category</string>
+    <string name="scope_folders_title">Selected folders</string>
+    <plurals name="scope_folders_count">
+        <item quantity="one">%d folder searched by the app</item>
+        <item quantity="other">%d folders searched by the app</item>
+    </plurals>
+    <string name="scope_more">+%d more</string>
+    <string name="scope_change_hint">Tap “Change” to see and edit all folders</string>
+    <string name="reindex_folder">Re-index folder</string>
+    <string name="reindex_folder_title">Re-index folder %s?</string>
+    <plurals name="reindex_folder_msg">
+        <item quantity="one">The recognized text of %s shot in this folder only will be cleared and read again. Other folders, your shots and your sections are not affected.</item>
+        <item quantity="other">The recognized text of %s shots in this folder only will be cleared and read again. Other folders, your shots and your sections are not affected.</item>
+    </plurals>
+    <string name="reindex_folder_confirm">Re-index</string>
 </resources>

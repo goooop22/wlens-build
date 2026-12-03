@@ -350,4 +350,26 @@
     <string name="type_settings_sub">اسحب للترتيب، وبدّل المفتاح لإظهار النوع أو إخفائه.</string>
     <string name="type_hidden_note">النوع المخفي لا يظهر في شريط التصفية، ويمكنك إعادته من هنا في أي وقت.</string>
     <string name="new_group_sub">أنشئ فئة</string>
+    <string name="scope_folders_title">المجلدات المحددة</string>
+    <plurals name="scope_folders_count">
+        <item quantity="zero">لا مجلدات يبحث فيها التطبيق</item>
+        <item quantity="one">مجلد واحد يبحث فيه التطبيق</item>
+        <item quantity="two">مجلدان يبحث فيهما التطبيق</item>
+        <item quantity="few">%d مجلدات يبحث فيها التطبيق</item>
+        <item quantity="many">%d مجلدًا يبحث فيها التطبيق</item>
+        <item quantity="other">%d مجلد يبحث فيها التطبيق</item>
+    </plurals>
+    <string name="scope_more">و%d أخرى</string>
+    <string name="scope_change_hint">اضغط «تغيير» لعرض كل المجلدات وتعديلها</string>
+    <string name="reindex_folder">إعادة فهرسة المجلد</string>
+    <string name="reindex_folder_title">إعادة فهرسة مجلد %s؟</string>
+    <plurals name="reindex_folder_msg">
+        <item quantity="zero">لا توجد لقطات في هذا المجلد. بقية المجلدات ولقطاتك وأقسامك لن تتأثر.</item>
+        <item quantity="one">سيُمسح النص المقروء للقطة واحدة في هذا المجلد فقط ويُقرأ من جديد. بقية المجلدات ولقطاتك وأقسامك لن تتأثر.</item>
+        <item quantity="two">سيُمسح النص المقروء للقطتين في هذا المجلد فقط ويُقرأ من جديد. بقية المجلدات ولقطاتك وأقسامك لن تتأثر.</item>
+        <item quantity="few">سيُمسح النص المقروء لـ %s لقطات في هذا المجلد فقط ويُقرأ من جديد. بقية المجلدات ولقطاتك وأقسامك لن تتأثر.</item>
+        <item quantity="many">سيُمسح النص المقروء لـ %s لقطة في هذا المجلد فقط ويُقرأ من جديد. بقية المجلدات ولقطاتك وأقسامك لن تتأثر.</item>
+        <item quantity="other">سيُمسح النص المقروء لـ %s لقطة في هذا المجلد فقط ويُقرأ من جديد. بقية المجلدات ولقطاتك وأقسامك لن تتأثر.</item>
+    </plurals>
+    <string name="reindex_folder_confirm">إعادة الفهرسة</string>
 </resources>

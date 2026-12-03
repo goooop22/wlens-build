@@ -62,6 +62,9 @@ interface ShotDao {
     @Query("UPDATE screenshots SET ocrDone = 0, text = '', textSig = '', phash = ''")
     suspend fun resetOcrAll(): Int
 
+    @Query("UPDATE screenshots SET ocrDone = 0, text = '', textSig = '', phash = '' WHERE path = :path")
+    suspend fun resetOcrPath(path: String): Int
+
     @Query("SELECT * FROM screenshots")
     suspend fun allOnce(): List<Shot>
 
