@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.FileDownload
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -395,6 +396,7 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
     val prefs by vm.prefs.collectAsState()
     var picked by remember { mutableStateOf<Set<String>?>(null) }
     var q by remember { mutableStateOf("") }
+    var reindexKey by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { vm.loadScanFolders() }
     // initialize once the device folders arrive: current choice, all folders for "all photos", Screenshots folder(s) for the default scope
     LaunchedEffect(folders) {
@@ -407,6 +409,16 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
         }
     }
     val cur = picked ?: emptySet()
+    reindexKey?.let { rk ->
+        val n = folders.firstOrNull { it.first == rk }?.second ?: 0
+        AlertDialog(
+            onDismissRequest = { reindexKey = null },
+            title = { Text(stringResource(R.string.reindex_folder_title, scanFolderDisplay(rk))) },
+            text = { Text(stringResource(R.string.reindex_folder_msg, fmtNum(n))) },
+            confirmButton = { TextButton(onClick = { vm.reindexFolder(rk); reindexKey = null }) { Text(stringResource(R.string.reindex_folder_confirm)) } },
+            dismissButton = { TextButton(onClick = { reindexKey = null }) { Text(stringResource(R.string.cancel)) } }
+        )
+    }
     val defaults = vm.defaultScanFolders()
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -473,6 +485,13 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                             }
                             Text(fmtNum(total), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(8.dp))
+                            if (key in cur && (st?.first ?: 0) > 0) {
+                                IconButton(
+                                    onClick = { reindexKey = key },
+                                    modifier = Modifier.size(40.dp).border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), CircleShape)
+                                ) { Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.reindex_folder), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp)) }
+                                Spacer(Modifier.width(8.dp))
+                            }
                             Checkbox(checked = key in cur, onCheckedChange = { picked = if (key in cur) cur - key else cur + key })
                         }
                     }

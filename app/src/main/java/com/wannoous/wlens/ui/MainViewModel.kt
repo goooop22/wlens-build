@@ -480,6 +480,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         Indexer.incremental(getApplication(), p, ocrLimit = 60)
     }
 
+    /** Re-reads one folder only: clears the OCR text of the shots whose RELATIVE_PATH is [path] (same reset as rescanAll, one folder) and OCRs that folder first. */
+    fun reindexFolder(path: String) = viewModelScope.launch {
+        withContext(Dispatchers.IO) { dao.resetOcrPath(path) }
+        refreshScanFolderStats()
+        Indexer.priorityPaths = listOf(path)
+        Indexer.incremental(getApplication(), prefs.value, ocrLimit = 60)
+        refreshScanFolderStats()
+    }
+
     fun scanNow() = viewModelScope.launch {
         Indexer.incremental(getApplication(), prefs.value, ocrLimit = 60)
     }
