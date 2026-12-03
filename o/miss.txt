@@ -1,0 +1,18 @@
+(460,)
+QUERY [فاتورة] folder=[] -> search q='فاتورة' ms=2 exact=2
+QUERY [تحويل] folder=[] -> search q='تحويل' ms=2 exact=2
+QUERY [الفاتورة] folder=[] -> search q='الفاتورة' ms=1 exact=2
+QUERY [نتائج] folder=[] -> search q='نتائج' ms=23 exact=1
+QUERY [بنك] folder=[] -> search q='بنك' ms=47 exact=1
+QUERY [رسالة] folder=[] -> search q='رسالة' ms=74 exact=1
+QUERY [حمد لله] folder=[] -> search q='حمد لله' ms=96 exact=1
+QUERY [الحمد] folder=[] -> search q='الحمد' ms=37 exact=1
+QUERY [فاتورة المياه] folder=[] -> search q='فاتورة المياه' ms=14 exact=1
+QUERY [فاتورة الشهرية] folder=[] -> search q='فاتورة الشهرية' ms=84 exact=1
+QUERY [فاتورة تحويل] folder=[] -> search q='فاتورة تحويل' ms=45 exact=0
+QUERY [وصلت احمد] folder=[] -> search q='وصلت احمد' ms=70 exact=1
+QUERY [تحويل ناجح] folder=[] -> search q='تحويل ناجح' ms=104 exact=1
+QUERY [نادره] folder=[] -> search q='نادره' ms=193 exact=400
+QUERY [نادره] folder=[other] -> search q='نادره' ms=180 exact=0
+QUERY [نادره قديمه] folder=[Other] -> search q='نادره قديمه' ms=39 exact=3
+12-03 07:13:45.952  6554  6554 E WLensSearch: similar search failed for 'نادره قديمه': ChildCancelledException: Child of the scoped flow was cancelled
