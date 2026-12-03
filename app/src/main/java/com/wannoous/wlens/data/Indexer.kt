@@ -243,9 +243,14 @@ object Indexer {
         // upgrade (full reset) completes in one background pass instead of 40-per-open.
         if (prefs.ocrArabic || prefs.ocrEnglish) {
             // a big backlog was just found (first run, many new shots): keep the process alive while it is read
-            if (!com.wannoous.wlens.work.IndexService.running && dao.pendingOcrPrio(emptyList(), 26).size > 25) {
-                com.wannoous.wlens.work.IndexService.start(context)
+            var svcTried = false
+            fun maybeService() {
+                if (svcTried || com.wannoous.wlens.work.IndexService.running) return
+                val n = dao.pendingOcrPrio(emptyList(), 26).size
+                Log.i("WLensSvc", "backlog check: pending>=$n running=${com.wannoous.wlens.work.IndexService.running}")
+                if (n > 25) { svcTried = true; com.wannoous.wlens.work.IndexService.start(context) }
             }
+            maybeService()
             var processed = 0
             // shots that failed in this pass: skipped so one unreadable image cannot block the backlog behind it
             val failedIds = HashSet<Long>()
@@ -253,6 +258,7 @@ object Indexer {
             while (processed < 100000) {
                 val batch = dao.pendingOcrPrio(priorityPaths, ocrLimit + failedIds.size).filter { it.id !in failedIds }.take(ocrLimit)
                 if (batch.isEmpty()) break
+                maybeService()
                 for (shot in batch) {
                     try {
                         ocrOne(context, db, shot, prefs, rules)

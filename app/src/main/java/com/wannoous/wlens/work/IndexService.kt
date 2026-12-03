@@ -103,7 +103,7 @@ class IndexService : Service() {
 
         /** True when the service was started; false when the system refused (app not in the foreground). */
         fun start(ctx: Context): Boolean = try {
-            ctx.startForegroundService(Intent(ctx, IndexService::class.java)); true
+            ctx.startForegroundService(Intent(ctx, IndexService::class.java)); Log.i("WLensSvc", "start requested"); true
         } catch (e: Exception) {
             Log.e("WLensSvc", "start refused: ${e.javaClass.simpleName}: ${e.message}"); false
         }
