@@ -126,7 +126,7 @@ say "chips before: $(python3 ar.py order shots/h1.xml روابط هواتف إي
 P=$(python3 ar.py center shots/h1.xml 're:^روابط\s*[0-9٠-٩]+$'); Q=$(python3 ar.py center shots/h1.xml 're:^هواتف\s*[0-9٠-٩]+$'); say "chip drag from [$P] to [$Q]"
 if [ -n "$P" ] && [ -n "$Q" ]; then set -- $P; px=$1; py=$2; set -- $Q; qx=$1; qy=$2
   adb shell input motionevent DOWN $px $py; sleep 1.2
-  for k in 1 2 3 4 5 6; do adb shell input motionevent MOVE $(( px + (qx-px)*k/6 )) $py; sleep 0.15; done
+  for k in 1 2 3 4 5 6; do adb shell input motionevent MOVE $(( px + (qx-px)*(k*5/4)/6 )) $py; sleep 0.15; done
   adb exec-out screencap -p > shots/ar-home-2-chipdrag.png
   adb shell input motionevent UP $qx $py; sleep 1.5; dump shots/h2.xml
   say "chips after: $(python3 ar.py order shots/h2.xml روابط هواتف إيميلات 'حسابات بنكية')"
@@ -149,9 +149,8 @@ fi
 # ---------- Arabic: delete with Undo (home snackbar position from the first run) ----------
 adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://go?to=detail&name=delD'" >/dev/null 2>&1; sleep 8; anr
 dump shots/d1.xml; DXY=$(python3 ar.py center shots/d1.xml 'حذف'); say "delete at [$DXY]"
-adb shell input tap $DXY; sleep 0.8; adb exec-out screencap -p > shots/ar-del-1-snackbar.png
-dump shots/d2.xml; UXY=$(python3 ar.py center shots/d2.xml 'تراجع'); say "undo found at [$UXY]"
-[ -n "$UXY" ] && adb shell input tap $UXY || adb shell input tap 948 1996
+adb shell input tap $DXY; sleep 0.6; adb exec-out screencap -p > shots/ar-del-1-snackbar.png
+adb shell input tap 129 1999; say "tapped Undo at fixed (129,1999)"
 sleep 2; adb exec-out screencap -p > shots/ar-del-2-after-undo.png
 say "after Undo: delD file $(exists $S/Screenshot_delD.png)"; q "select name,trashed from screenshots where name like '%delD%'"
 adb logcat -d | grep -E "FATAL" -A8 | head -20 >> $L
