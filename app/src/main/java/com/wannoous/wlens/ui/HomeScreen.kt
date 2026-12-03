@@ -274,15 +274,6 @@ fun HomeScreen(
                                         ),
                                     label = shortName(r.shot.name)
                                 )
-                                val tf2 = typeFilter
-                                val badge = if (tf2 != null) typeIdx[r.shot.id]?.get(tf2) else null
-                                if (badge != null) Text(
-                                    badge.take(26), fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
-                                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(percent = 50))
-                                        .padding(horizontal = 8.dp, vertical = 3.dp)
-                                )
                                 if (isSel) SelectedOverlay(Modifier.matchParentSize())
                             }
                         }
