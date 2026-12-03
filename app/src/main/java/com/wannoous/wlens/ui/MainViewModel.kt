@@ -54,6 +54,31 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     init { com.wannoous.wlens.data.Indexer.loadUnreadable(getApplication()) }
+    init { viewModelScope.launch { dao.untrashAll() } }
+
+    // ------- delete with undo: the row is hidden at once, the real file delete happens when the snackbar expires -------
+    data class PendingDelete(val shot: Shot, val token: Long)
+    val pendingDelete = MutableStateFlow<PendingDelete?>(null)
+    var deleteCommit: ((Shot) -> Unit)? = null
+
+    fun softDelete(s: Shot) {
+        pendingDelete.value?.let { deleteCommit?.invoke(it.shot) }
+        viewModelScope.launch {
+            dao.setTrashed(listOf(s.id), true)
+            pendingDelete.value = PendingDelete(s, System.currentTimeMillis())
+        }
+    }
+    fun undoDelete() {
+        val p = pendingDelete.value ?: return
+        pendingDelete.value = null
+        viewModelScope.launch { dao.setTrashed(listOf(p.shot.id), false) }
+    }
+    fun commitDelete() {
+        val p = pendingDelete.value ?: return
+        pendingDelete.value = null
+        deleteCommit?.invoke(p.shot)
+    }
+    fun untrash(ids: List<Long>) = viewModelScope.launch { dao.setTrashed(ids, false) }
 
     val totalCount: StateFlow<Int> = dao.countFlow()
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)

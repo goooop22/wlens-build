@@ -334,4 +334,5 @@
     <string name="index_notif">إشعار القراءة في الخلفية</string>
     <string name="index_notif_sub">تبقى القراءة شغّالة حتى لو خرجت من التطبيق</string>
     <string name="remove_from_section">إزالة من قسم %1$s</string>
+    <string name="deleted_snackbar">تم حذف الصورة</string>
 </resources>

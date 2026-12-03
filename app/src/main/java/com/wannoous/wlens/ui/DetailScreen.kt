@@ -161,7 +161,7 @@ fun DetailScreen(
                 )
             }
             // top chip: red "حذف", same delete path as the delete button below (asks to confirm, then opens the next shot)
-            TextButton(onClick = { confirmDeleteShot = true }) {
+            TextButton(onClick = { onTrash(s) }) {
                 Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error, maxLines = 1, softWrap = false)
             }
         }
@@ -275,26 +275,11 @@ fun DetailScreen(
                 }
             }
             OutlinedButton(
-                onClick = { confirmDeleteShot = true }, modifier = Modifier.fillMaxWidth(),
+                onClick = { onTrash(s) }, modifier = Modifier.fillMaxWidth(),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
             ) {
                 Text(stringResource(R.string.delete), fontSize = 13.sp, maxLines = 1, softWrap = false)
-            }
-            if (confirmDeleteShot) {
-                AlertDialog(
-                    onDismissRequest = { confirmDeleteShot = false },
-                    confirmButton = {
-                        TextButton(onClick = { confirmDeleteShot = false; onTrash(s) }) {
-                            Text(stringResource(R.string.delete))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { confirmDeleteShot = false }) { Text(stringResource(R.string.cancel)) }
-                    },
-                    title = { Text(stringResource(R.string.confirm_delete_title)) },
-                    text = { Text(stringResource(R.string.confirm_delete_body, "1")) }
-                )
             }
         }
 
@@ -629,17 +614,29 @@ private fun InfoLine(label: String, value: String) {
 }
 
 
-/** Snackbar with Undo for "remove from section" done on screens that sit over Home (Detail, section lists). Home hosts its own. */
+/** One Undo snackbar for the whole app: bulk move / remove from section, and a pending delete (file removed only after it expires). */
 @Composable
 fun SectionUndoHost(vm: MainViewModel, modifier: Modifier = Modifier) {
     val host = remember { androidx.compose.material3.SnackbarHostState() }
     val ev by vm.bulkEvent.collectAsState()
+    val del by vm.pendingDelete.collectAsState()
+    val collections by vm.collections.collectAsState()
     val undoLabel = stringResource(R.string.undo)
-    val msg = ev?.let { stringResource(R.string.removed_snackbar, fmtNum(it.count)) }
+    val msg = ev?.let {
+        if (it.target != null) stringResource(R.string.moved_snackbar, fmtNum(it.count), sectionName(it.target, collections))
+        else stringResource(R.string.removed_snackbar, fmtNum(it.count))
+    }
+    val delMsg = stringResource(R.string.deleted_snackbar)
     LaunchedEffect(ev) {
         if (ev != null) {
             val res = host.showSnackbar(msg ?: "", actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Long)
             if (res == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.undoLastBulk() else vm.clearBulkEvent()
+        }
+    }
+    LaunchedEffect(del) {
+        if (del != null) {
+            val res = host.showSnackbar(delMsg, actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Short)
+            if (res == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.undoDelete() else vm.commitDelete()
         }
     }
     androidx.compose.material3.SnackbarHost(host, modifier = modifier.padding(bottom = 12.dp))

@@ -140,6 +140,12 @@ class MainActivity : AppCompatActivity() {
         } catch (e: Exception) { }
     }
 
+    /** Detail delete: immediate, with Undo. With all-files access the file is only deleted when the snackbar expires. Without it the system dialog is the confirmation, so no undo. */
+    private fun deleteFromDetail(shot: Shot) {
+        vm.deleteCommit = { deleteForever(listOf(it)) }
+        if (android.os.Environment.isExternalStorageManager()) vm.softDelete(shot) else deleteForever(listOf(shot))
+    }
+
     private fun deleteForever(shots: List<Shot>) {
         if (shots.isEmpty()) return
         if (android.os.Environment.isExternalStorageManager()) {
@@ -149,6 +155,8 @@ class MainActivity : AppCompatActivity() {
                 catch (e: Exception) { false }
             }.map { it.id }
             if (done.isNotEmpty()) vm.removeRows(done)
+            val failed = shots.map { it.id }.filter { it !in done }
+            if (failed.isNotEmpty()) vm.untrash(failed)
             if (done.size < shots.size) Toast.makeText(this, R.string.delete_some_failed, Toast.LENGTH_LONG).show()
             return
         }
@@ -588,7 +596,7 @@ class MainActivity : AppCompatActivity() {
                                 overlay = if (nextId != null) Overlay.Detail(nextId, rest, o.from) else (o.from ?: Overlay.None)
                             },
                             onTrash = {
-                                deleteForever(listOf(it))
+                                deleteFromDetail(it)
                                 // open the next shot of the same list (the one after it, or the previous when it was last);
                                 // no neighbours known (opened alone) or it was the only one: back to where it was opened from
                                 val ids = o.ids
@@ -646,7 +654,7 @@ class MainActivity : AppCompatActivity() {
                         onOpenSearch = { overlay = Overlay.Search }
                     )
                 }
-                if (overlay !is Overlay.None) SectionUndoHost(vm, Modifier.align(Alignment.BottomCenter))
+                SectionUndoHost(vm, Modifier.align(Alignment.BottomCenter))
             }
         }
 

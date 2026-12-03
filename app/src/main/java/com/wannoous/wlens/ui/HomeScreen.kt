@@ -61,18 +61,6 @@ fun HomeScreen(
     var moveSheet by remember { mutableStateOf(false) }
     var moveCount by remember { mutableStateOf(0) }
     val snackbarHostState = remember { SnackbarHostState() }
-    val bulkEvent by vm.bulkEvent.collectAsState()
-    val undoLabel = stringResource(R.string.undo)
-    val bulkMsg = bulkEvent?.let { ev ->
-        if (ev.target != null) stringResource(R.string.moved_snackbar, fmtNum(ev.count), sectionName(ev.target, collections))
-        else stringResource(R.string.removed_snackbar, fmtNum(ev.count))
-    }
-    LaunchedEffect(bulkEvent) {
-        if (bulkEvent != null) {
-            val res = snackbarHostState.showSnackbar(bulkMsg ?: "", actionLabel = undoLabel, duration = SnackbarDuration.Long)
-            if (res == SnackbarResult.ActionPerformed) vm.undoLastBulk() else vm.clearBulkEvent()
-        }
-    }
 
     val strToday = stringResource(R.string.today)
     val strYesterday = stringResource(R.string.yesterday)

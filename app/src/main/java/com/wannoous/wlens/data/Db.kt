@@ -90,6 +90,10 @@ interface ShotDao {
     @Query("DELETE FROM screenshots WHERE id = :id")
     suspend fun delete(id: Long)
 
+    /** In-app trash no longer exists: a row still marked trashed is a delete that never finished (app closed during the undo window). */
+    @Query("UPDATE screenshots SET trashed = 0 WHERE trashed = 1")
+    suspend fun untrashAll()
+
     @Query("UPDATE screenshots SET trashed = :trashed WHERE id IN (:ids)")
     suspend fun setTrashed(ids: List<Long>, trashed: Boolean)
 
