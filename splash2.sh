@@ -60,5 +60,9 @@ adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; slee
 adb shell input keyevent KEYCODE_HOME
 say "SVC after reopen+HOME 10s: db=$(cnt) notif=$(notif) log=$(adb logcat -d | grep WLensSvc | tr '\n' ';' | sed 's/[^;]*WLensSvc: //g')"
 for i in 1 2 3 4 5 6; do sleep 20; say "SVC wait $i: pid=$(adb shell pidof $PKG|tr -d '\r') db=$(cnt) notif=$(notif)"; done
+adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://go?to=detail&name=Screenshot_20261201_5.png'" >/dev/null 2>&1; sleep 8
+adb exec-out screencap -p > shots/detail-1.png
+adb shell input swipe 540 1700 540 500 300; sleep 1; adb shell input swipe 540 1700 540 500 300; sleep 2
+adb exec-out screencap -p > shots/detail-2.png
 adb logcat -d | grep -E "WLensSvc|FATAL" | head -10 >> $L
 cat $L
