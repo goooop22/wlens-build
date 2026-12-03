@@ -22,19 +22,19 @@ mkcopies() { for n in "$@"; do adb shell "cp /sdcard/Pictures/Screenshots/Screen
 go() { adb shell am force-stop $PKG; sleep 2; adb shell am start -a android.intent.action.VIEW -d "wlens://go?to=$1" -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep ${2:-8}; }
 SUF=c1; mkcopies app_wa app_tg app_ms
 adb shell am force-stop $PKG; adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 90
-go developer 6; dump shots/dev.xml; cap dev-screen; say "DEV: $(python3 ui.py texts shots/dev.xml | cut -c1-200)"
-go settings 6; cap set-top; dump shots/s0.xml; say "SET0: $(python3 ui.py texts shots/s0.xml | cut -c1-500)"
-for i in 1 2 3 4; do adb shell input swipe 540 1900 540 500 400; sleep 1; cap set-$i; dump shots/s$i.xml; say "SET$i: $(python3 ui.py texts shots/s$i.xml | cut -c1-400)"; done
 dupround() { tag=$1
- go dups 10; dump shots/$tag-1.xml; cap $tag-1; say "$tag DUPS: $(python3 ui.py texts shots/$tag-1.xml | cut -c1-300)"
+ go dups 10; dump shots/$tag-1.xml; cap $tag-1; say "$tag DUPS: $(python3 ui.py texts shots/$tag-1.xml | cut -c1-120)"
+ say "$tag PID_BEFORE: $(adb shell pidof $PKG)"
  adb logcat -c
- tapt has "حذف" && sleep 1; cap $tag-2; dump shots/$tag-2.xml; say "$tag AFTER_TAP: $(python3 ui.py texts shots/$tag-2.xml | cut -c1-300)"
- for b in "سماح" "متابعة" "تخطي" "المتابعة بدون" "حذف"; do :; done
- sleep 5; cap $tag-3; dump shots/$tag-3.xml; say "$tag AFTER5s: $(python3 ui.py texts shots/$tag-3.xml | cut -c1-300)"
- say "$tag PID: $(adb shell pidof $PKG)"
+ tapt has "نهائيًا" ; sleep 2; cap $tag-2; dump shots/$tag-2.xml; say "$tag AFTER_TAP: $(python3 ui.py texts shots/$tag-2.xml | cut -c1-300)"
+ if grep -q "المتابعة بدون" shots/$tag-2.xml; then tapt has "المتابعة بدون"; sleep 3; cap $tag-3; dump shots/$tag-3.xml; say "$tag SYSTEM_DLG: $(python3 ui.py texts shots/$tag-3.xml | cut -c1-300)"
+   for lbl in "السماح" "Allow" "حذف" "Delete"; do if grep -q "text=\"$lbl\"" shots/$tag-3.xml; then tapt exact "$lbl"; say "$tag TAPPED $lbl"; break; fi; done; sleep 4; fi
+ cap $tag-4; dump shots/$tag-4.xml; say "$tag AFTER: $(python3 ui.py texts shots/$tag-4.xml | cut -c1-300)"
+ sleep 4; cap $tag-5; dump shots/$tag-5.xml; say "$tag AFTER4s: $(python3 ui.py texts shots/$tag-5.xml | cut -c1-200)"
+ say "$tag PID_AFTER: $(adb shell pidof $PKG)"
  say "$tag TOP: $(adb shell dumpsys activity activities | grep -m1 topResumedActivity)"
- adb logcat -d -b crash > shots/$tag-crash.txt; adb logcat -d -s AndroidRuntime:E ActivityManager:I > shots/$tag-err.txt
- say "$tag CRASHLINES: $(wc -l < shots/$tag-crash.txt)"; }
+ adb logcat -d -b crash > shots/$tag-crash.txt; adb logcat -d | grep -E "AndroidRuntime|FATAL|Process .*died|am_crash|am_proc_died|wlens" | head -40 > shots/$tag-err.txt
+ say "$tag CRASHLINES: $(wc -l < shots/$tag-crash.txt) ERRLINES: $(wc -l < shots/$tag-err.txt)"; }
 dupround A
 adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE deny
 SUF=c2; mkcopies app_fl app_other app_ms_kbd; sleep 60
