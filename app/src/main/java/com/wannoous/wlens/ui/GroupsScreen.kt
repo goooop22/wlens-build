@@ -279,14 +279,22 @@ fun SectionIcon(key: String, locked: Boolean, custom: Boolean) {
         "whatsapp" -> Color(0xFF25D366) to "whatsapp"
         "telegram" -> Color(0xFF26A5E4) to "telegram"
         "messenger" -> Color(0xFF7B4DFF) to "messenger"
-        "fblite" -> Color(0xFF1877F2) to "facebook"
+        "fblite" -> Color(0xFF1877F2) to "fblite"
+        "facebook" -> Color(0xFF1877F2) to "facebook"
         else -> null
     }
     if (brand != null) {
         if (brand.second == "facebook" && !locked) {
-            // Facebook's logo is already a full circle with the "f" cut out: draw it blue over a white disc so the "f" reads white and the logo fills the whole avatar
+            // Facebook: its logo as is, a blue disc with a white "f" filling the whole avatar
             Box(modifier = Modifier.size(34.dp).background(Color.White, androidx.compose.foundation.shape.CircleShape)) {
                 LogoIcon("facebook", brand.first, Modifier.fillMaxSize())
+            }
+        } else if (brand.second == "fblite" && !locked) {
+            // Facebook Lite has its own icon: a white disc with a blue "f" (the inverse of Facebook's). The logo path is a disc with the "f" cut out,
+            // so a blue disc under it, covered by the white path, leaves only the "f" blue.
+            Box(modifier = Modifier.size(34.dp).background(Color.White, androidx.compose.foundation.shape.CircleShape)) {
+                Box(modifier = Modifier.fillMaxSize().padding(1.dp).background(brand.first, androidx.compose.foundation.shape.CircleShape))
+                LogoIcon("facebook", Color.White, Modifier.fillMaxSize())
             }
         } else
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(34.dp).background(brand.first, androidx.compose.foundation.shape.CircleShape)) {
