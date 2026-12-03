@@ -28,7 +28,7 @@ dupround() { tag=$1
  adb logcat -c
  tapt has "نهائيًا" ; sleep 2; cap $tag-2; dump shots/$tag-2.xml; say "$tag AFTER_TAP: $(python3 ui.py texts shots/$tag-2.xml | cut -c1-300)"
  if grep -q "المتابعة بدون" shots/$tag-2.xml; then tapt has "المتابعة بدون"; sleep 3; cap $tag-3; dump shots/$tag-3.xml; say "$tag SYSTEM_DLG: $(python3 ui.py texts shots/$tag-3.xml | cut -c1-300)"
-   for lbl in "السماح" "Allow" "حذف" "Delete"; do if grep -q "text=\"$lbl\"" shots/$tag-3.xml; then tapt exact "$lbl"; say "$tag TAPPED $lbl"; break; fi; done; sleep 4; fi
+   tapt exact "سماح" && say "$tag TAPPED allow"; sleep 4; fi
  cap $tag-4; dump shots/$tag-4.xml; say "$tag AFTER: $(python3 ui.py texts shots/$tag-4.xml | cut -c1-300)"
  sleep 4; cap $tag-5; dump shots/$tag-5.xml; say "$tag AFTER4s: $(python3 ui.py texts shots/$tag-5.xml | cut -c1-200)"
  say "$tag PID_AFTER: $(adb shell pidof $PKG)"
@@ -36,6 +36,13 @@ dupround() { tag=$1
  adb logcat -d -b crash > shots/$tag-crash.txt; adb logcat -d | grep -E "AndroidRuntime|FATAL|Process .*died|am_crash|am_proc_died|wlens" | head -40 > shots/$tag-err.txt
  say "$tag CRASHLINES: $(wc -l < shots/$tag-crash.txt) ERRLINES: $(wc -l < shots/$tag-err.txt)"; }
 dupround A
+adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow
+SUF=c3; mkcopies app_fl app_other; sleep 50
+go dups 10; cap C-1; dump shots/C-1.xml; say "C SIMILAR: $(python3 ui.py texts shots/C-1.xml | cut -c1-500)"
+adb logcat -c
+tapt has "chat_dark"; sleep 1; cap C-2; tapt has "حذف ("; sleep 2; cap C-3; dump shots/C-3.xml; say "C CONFIRM: $(python3 ui.py texts shots/C-3.xml | cut -c1-300)"
+tapt exact "حذف"; sleep 4; cap C-4; dump shots/C-4.xml; say "C AFTER: $(python3 ui.py texts shots/C-4.xml | cut -c1-300)"; say "C PID: $(adb shell pidof $PKG) TOP: $(adb shell dumpsys activity activities | grep -m1 topResumedActivity)"
+adb logcat -d -b crash > shots/C-crash.txt; say "C CRASHLINES: $(wc -l < shots/C-crash.txt)"
 adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE deny
 SUF=c2; mkcopies app_fl app_other app_ms_kbd; sleep 60
 dupround B
