@@ -1,0 +1,9 @@
+system locale: ar-EG
+(10, 10)
+== chat detection (expect fl=fblite lastseen=chats wa=whatsapp ms=messenger tg=telegram light=chats)
+('Screenshot_app_fl.png', 'fblite')
+('Screenshot_app_ms.png', 'messenger')
+('Screenshot_app_tg.png', 'telegram')
+('Screenshot_app_wa.png', 'whatsapp')
+('Screenshot_chat_lastseen_ar.png', 'chats')
+('Screenshot_chat_light.png', 'chats')
