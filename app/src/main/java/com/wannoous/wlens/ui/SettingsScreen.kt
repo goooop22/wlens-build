@@ -26,6 +26,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.wannoous.wlens.BuildConfig
@@ -114,11 +115,11 @@ fun SettingsScreen(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (n in shownNames) {
                         Text(n, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.background(MaterialTheme.colorScheme.surface, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp))
+                            modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surfaceVariant), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp))
                     }
                     if (moreCount > 0) {
                         Text(stringResource(R.string.scope_more, moreCount), fontSize = 14.sp, color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp))
+                            modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f).compositeOver(MaterialTheme.colorScheme.surfaceVariant), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp))
                     }
                 }
                 Spacer(Modifier.height(10.dp))
