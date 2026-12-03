@@ -30,31 +30,30 @@ import com.wannoous.wlens.categorize.Entity
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-private typealias TK = Entity.Kind
 
-val TYPE_KINDS = listOf(TK.URL, TK.PHONE, TK.EMAIL, TK.ACCOUNT)
+val TYPE_KINDS = listOf(Entity.Kind.URL, Entity.Kind.PHONE, Entity.Kind.EMAIL, Entity.Kind.ACCOUNT)
 
 /** Saved order (names) completed with any type not in it yet. */
-fun resolveTypeOrder(saved: List<String>): List<TK> {
-    val out = ArrayList<TK>()
+fun resolveTypeOrder(saved: List<String>): List<Entity.Kind> {
+    val out = ArrayList<Entity.Kind>()
     for (n in saved) { val k = TYPE_KINDS.firstOrNull { it.name == n }; if (k != null && k !in out) out.add(k) }
     for (k in TYPE_KINDS) if (k !in out) out.add(k)
     return out
 }
 
 @Composable
-fun typeName(k: TK): String = stringResource(when (k) {
-    TK.URL -> R.string.type_links
-    TK.PHONE -> R.string.type_phones
-    TK.EMAIL -> R.string.type_emails
+fun typeName(k: Entity.Kind): String = stringResource(when (k) {
+    Entity.Kind.URL -> R.string.type_links
+    Entity.Kind.PHONE -> R.string.type_phones
+    Entity.Kind.EMAIL -> R.string.type_emails
     else -> R.string.type_accounts
 })
 
 @Composable
-fun typeHeadingName(k: TK): String = stringResource(when (k) {
-    TK.URL -> R.string.type_h_links
-    TK.PHONE -> R.string.type_h_phones
-    TK.EMAIL -> R.string.type_h_emails
+fun typeHeadingName(k: Entity.Kind): String = stringResource(when (k) {
+    Entity.Kind.URL -> R.string.type_h_links
+    Entity.Kind.PHONE -> R.string.type_h_phones
+    Entity.Kind.EMAIL -> R.string.type_h_emails
     else -> R.string.type_h_accounts
 })
 
@@ -64,14 +63,14 @@ fun typeHeadingName(k: TK): String = stringResource(when (k) {
  */
 @Composable
 fun TypeChipsRow(
-    order: List<TK>, counts: Map<TK, Int>, hidden: Set<TK>, selected: TK?,
-    onSelect: (TK?) -> Unit, onReorder: (List<TK>) -> Unit, onOpenSettings: () -> Unit
+    order: List<Entity.Kind>, counts: Map<Entity.Kind, Int>, hidden: Set<Entity.Kind>, selected: Entity.Kind?,
+    onSelect: (Entity.Kind?) -> Unit, onReorder: (List<Entity.Kind>) -> Unit, onOpenSettings: () -> Unit
 ) {
-    val work = remember(order) { mutableStateListOf<TK>().apply { addAll(order) } }
-    val bounds = remember { HashMap<TK, Pair<Float, Float>>() }
-    var dragK by remember { mutableStateOf<TK?>(null) }
+    val work = remember(order) { mutableStateListOf<Entity.Kind>().apply { addAll(order) } }
+    val bounds = remember { HashMap<Entity.Kind, Pair<Float, Float>>() }
+    var dragK by remember { mutableStateOf<Entity.Kind?>(null) }
     var dragDx by remember { mutableStateOf(0f) }
-    fun shown(k: TK) = k !in hidden && ((counts[k] ?: 0) > 0 || selected == k)
+    fun shown(k: Entity.Kind) = k !in hidden && ((counts[k] ?: 0) > 0 || selected == k)
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(), enabled = dragK == null).padding(horizontal = 16.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -97,7 +96,7 @@ fun TypeChipsRow(
                                     if (me != null) {
                                         val myC = (me.first + me.second) / 2
                                         val cx = myC + dragDx
-                                        var best: TK? = null; var bestD = Float.MAX_VALUE
+                                        var best: Entity.Kind? = null; var bestD = Float.MAX_VALUE
                                         for (j in work) {
                                             if (j == k || !shown(j)) continue
                                             val b = bounds[j] ?: continue
@@ -143,12 +142,12 @@ fun TypeChipsRow(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TypeSettingsSheet(
-    order: List<TK>, counts: Map<TK, Int>, hidden: Set<TK>,
-    onReorder: (List<TK>) -> Unit, onHiddenChange: (Set<TK>) -> Unit, onDismiss: () -> Unit
+    order: List<Entity.Kind>, counts: Map<Entity.Kind, Int>, hidden: Set<Entity.Kind>,
+    onReorder: (List<Entity.Kind>) -> Unit, onHiddenChange: (Set<Entity.Kind>) -> Unit, onDismiss: () -> Unit
 ) {
-    val work = remember { mutableStateListOf<TK>().apply { addAll(order) } }
+    val work = remember { mutableStateListOf<Entity.Kind>().apply { addAll(order) } }
     val pitch = with(LocalDensity.current) { 76.dp.toPx() }
-    var dragK by remember { mutableStateOf<TK?>(null) }
+    var dragK by remember { mutableStateOf<Entity.Kind?>(null) }
     var dragDy by remember { mutableStateOf(0f) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surface) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
