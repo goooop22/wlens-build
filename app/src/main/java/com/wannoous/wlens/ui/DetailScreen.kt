@@ -339,7 +339,8 @@ fun DetailScreen(
             resolveShot = { id -> vm.shots.value.firstOrNull { it.id == id } },
             onShare = onShare,
             onDelete = onTrash,
-            onClose = { finalId -> fullView = false; curId = finalId }
+            onClose = { finalId -> fullView = false; curId = finalId },
+            undoHost = { SectionUndoHost(vm, Modifier.align(Alignment.TopCenter).statusBarsPadding(), inDialog = true) }
         )
     }
 
@@ -438,8 +439,10 @@ private fun FullViewer(
     resolveShot: (Long) -> Shot?,
     onShare: (Shot) -> Unit,
     onDelete: (Shot) -> Unit,
-    onClose: (Long) -> Unit
+    onClose: (Long) -> Unit,
+    undoHost: @Composable BoxScope.() -> Unit = {}
 ) {
+    DisposableEffect(Unit) { UndoSurface.inViewer = true; onDispose { UndoSurface.inViewer = false } }
     var index by remember { mutableIntStateOf(ids.indexOf(startId).coerceAtLeast(0)) }
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
@@ -588,6 +591,7 @@ private fun FullViewer(
                 }
             }
 
+            undoHost()
         }
     }
 }
@@ -602,8 +606,12 @@ private fun InfoLine(label: String, value: String) {
 
 
 /** One Undo snackbar for the whole app: bulk move / remove from section, and a pending delete (file removed only after it expires). */
+object UndoSurface { var inViewer by mutableStateOf(false) }
+
 @Composable
-fun SectionUndoHost(vm: MainViewModel, modifier: Modifier = Modifier) {
+fun SectionUndoHost(vm: MainViewModel, modifier: Modifier = Modifier, inDialog: Boolean = false) {
+    // the full-screen viewer is its own window, so while it is open the undo bar is drawn inside it (and only there)
+    val active = inDialog == UndoSurface.inViewer
     val host = remember { androidx.compose.material3.SnackbarHostState() }
     val ev by vm.bulkEvent.collectAsState()
     val del by vm.pendingDelete.collectAsState()
@@ -614,14 +622,14 @@ fun SectionUndoHost(vm: MainViewModel, modifier: Modifier = Modifier) {
         else stringResource(R.string.removed_snackbar, fmtNum(it.count))
     }
     val delMsg = stringResource(R.string.deleted_snackbar)
-    LaunchedEffect(ev) {
-        if (ev != null) {
+    LaunchedEffect(ev, active) {
+        if (active && ev != null) {
             val res = showFor3s(host, msg ?: "", undoLabel)
             if (res == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.undoLastBulk() else vm.clearBulkEvent()
         }
     }
-    LaunchedEffect(del) {
-        if (del != null) {
+    LaunchedEffect(del, active) {
+        if (active && del != null) {
             val res = showFor3s(host, delMsg, undoLabel)
             if (res == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.undoDelete() else vm.commitDelete()
         }
