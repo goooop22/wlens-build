@@ -192,12 +192,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (q.isBlank()) return@mapLatest emptyList()
                 val perfS = android.os.SystemClock.elapsedRealtime()
                 try {
-                    val match = Indexer.buildMatchQuery(q) ?: return@mapLatest emptyList()
-                    val sql = "SELECT s.* FROM screenshots s JOIN shots_fts f ON s.id = f.rowid " +
-                            "WHERE shots_fts MATCH ? AND s.trashed = 0 ORDER BY s.dateAdded DESC LIMIT 400"
+                    val (sql, sqlArgs) = Indexer.buildSearch(q) ?: return@mapLatest emptyList()
                     val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
-                    val raw = dao.rawSearch(SimpleSQLiteQuery(sql, arrayOf(match)))
-                    android.util.Log.i("WLensSearch", "q='$q' match='$match' rawRows=${raw.size}")
+                    val raw = dao.rawSearch(SimpleSQLiteQuery(sql, sqlArgs))
+                    android.util.Log.i("WLensSearch", "q='$q' forms=${sqlArgs.size} rawRows=${raw.size}")
                     val ok = { s: Shot -> !Sec.hidden(s, lk) && (folder.isEmpty() || folderKey(s.path) in folder) && (lang == 0 || (s.langFlags and lang) != 0) && (!week || s.dateAdded >= weekAgo) }
                     val exact = raw.filter(ok).map { s -> toResult(s, q) }
                     android.util.Log.i("WLensSearch", "q='$q' folder='$folder' exact=${exact.size}")
