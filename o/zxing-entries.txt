@@ -1,0 +1,25 @@
+55417126         52568281   5%                            444 files
+17571160  Stored 17571160   0% 1981-01-01 01:01 3b237944  lib/arm64-v8a/libonnxruntime.so
+10389924  Stored 10389924   0% 1981-01-01 01:01 e8565ef7  classes.dex
+ 8021463  Stored  8021463   0% 1981-01-01 01:01 c96ec34b  assets/paddle/rec_ar.onnx
+ 4819576  Stored  4819576   0% 1981-01-01 01:01 17b5d683  assets/paddle/det.onnx
+ 4164360  Stored  4164360   0% 1981-01-01 01:01 f128c935  lib/arm64-v8a/libtesseract.so
+ 4113088  Defl:N  2059486  50% 1981-01-01 01:01 4e3bb618  assets/tessdata/eng.traineddata
+ 2878240  Stored  2878240   0% 1981-01-01 01:01 aa765e7c  lib/arm64-v8a/libleptonica.so
+ 1432056  Defl:N   755772  47% 1981-01-01 01:01 dc30c80f  assets/tessdata/ara.traineddata
+  915968  Stored   915968   0% 1981-01-01 01:01 edb4185d  lib/arm64-v8a/libonnxruntime4j_jni.so
+  251888  Stored   251888   0% 1981-01-01 01:01 79505c9b  lib/arm64-v8a/libjpeg.so
+  219880  Stored   219880   0% 1981-01-01 01:01 3a1d8e1a  lib/arm64-v8a/libpngx.so
+  172764  Stored   172764   0% 1981-01-01 01:01 4cf94aed  resources.arsc
+   41394  Defl:N    41409   0% 1981-01-01 01:01 f59fa4f6  okhttp3/internal/publicsuffix/publicsuffixes.gz
+   27168  Stored    27168   0% 1981-01-01 01:01 07ec1624  res/drawable-nodpi-v4/wlens_wordmark.png
+   22234  Stored    22234   0% 1981-01-01 01:01 3a56f3db  res/drawable-nodpi-v4/ic_launcher_fg.png
+   18827  Stored    18827   0% 1981-01-01 01:01 45facee9  res/drawable-nodpi-v4/dev_skull.jpg
+   18661  Defl:N     5257  72% 1981-01-01 01:01 b623e8f5  kotlin/kotlin.kotlin_builtins
+   16932  Stored    16932   0% 1981-01-01 01:01 4416681d  res/drawable-nodpi-v4/wlens_splash_letters.png
+   14584  Defl:N     3283  78% 1981-01-01 01:01 f80e8994  AndroidManifest.xml
+   10096  Stored    10096   0% 1981-01-01 01:01 9734baa0  lib/arm64-v8a/libandroidx.graphics.path.so
+    9297  Stored     9297   0% 1981-01-01 01:01 9d5bded7  res/mipmap-xxxhdpi-v4/ic_launcher_round.png
+    9297  Stored     9297   0% 1981-01-01 01:01 9d5bded7  res/mipmap-xxxhdpi-v4/ic_launcher.png
+    7112  Stored     7112   0% 1981-01-01 01:01 4f56ac38  lib/arm64-v8a/libdatastore_shared_counter.so
+    6335  Stored     6335   0% 1981-01-01 01:01 247a3ca7  res/mipmap-xxhdpi-v4/ic_launcher_round.png
