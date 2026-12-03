@@ -1,0 +1,16 @@
+system locale: ar-EG
+(0, None)
+== S1 new scan (expect qrA=qr, qrB=qr, nq1 not qr)
+('Screenshot_nq1.png', None, 1)
+('Screenshot_qrA.png', 'qr', 1)
+('Screenshot_qrB.png', 'qr', 1)
+
+/system/bin/sqlite3
+('Screenshot_qrA.png', None)
+('Screenshot_qrB.png', None)
+== S2 background scan (expect qrA=qr, qrB=qr again)
+('Screenshot_nq1.png', None)
+('Screenshot_qrA.png', 'qr')
+('Screenshot_qrB.png', 'qr')
+12-03 11:28:23.792 10082 10109 I WLensQR : backfill: scanned 3 of 3 old shots, filed 2 as qr
+GROUPS: ['المجموعات', '8 أقسام', 'ترتيب', 'المفضلة', '0 لقطة', 'الفئات', 'إيصالات', '0 لقطة', 'محادثات', '0 لقطة', 'روابط', '0 لقطة', 'أكواد', '0 لقطة', 'خرائط', '0 لقطة', 'دراسة', '0 لقطة', 'تذاكر', '0 لقطة', 'رموز QR', '2 لقطة', 'مجموعة جديدة', 'أنشئ فئة', 'اقتراحات ذكية', 'الرئيسية', 'المجموعات', 'الإعدادات']
