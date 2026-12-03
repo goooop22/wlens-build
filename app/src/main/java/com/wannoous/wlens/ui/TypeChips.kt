@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
@@ -84,8 +85,7 @@ fun TypeChipsRow(
                     modifier = Modifier
                         .onGloballyPositioned { c -> val p = c.positionInParent(); bounds[k] = p.x to (p.x + c.size.width) }
                         .zIndex(if (isDrag) 1f else 0f)
-                        .offset { IntOffset(if (isDrag) dragDx.roundToInt() else 0, 0) }
-                        .graphicsLayer { if (isDrag) { scaleX = 1.08f; scaleY = 1.08f; translationY = -10f; shadowElevation = 24f } }
+                        .then(if (isDrag) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)) else Modifier)
                         .pointerInput(k) {
                             detectDragGesturesAfterLongPress(
                                 onDragStart = { dragK = k; dragDx = 0f },
