@@ -44,5 +44,6 @@ q "الحمد" ""
 q "نادره" ""
 q "نادره" "other"
 q "نادره قديمه" "Other"
+adb logcat -d | grep -E "WLensSearch.*(failed|match=)" | head -8 >> $L
 adb logcat -d | grep -E "FATAL|AndroidRuntime" | head -5 >> $L
 cat $L
