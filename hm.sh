@@ -19,6 +19,7 @@ adb shell mkdir -p /sdcard/Pictures/Screenshots
 for f in v/*.png; do adb push $f /sdcard/Pictures/Screenshots/$(basename $f) >/dev/null; scan /sdcard/Pictures/Screenshots/$(basename $f); done
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 150
 dump shots/ns.xml; cap nostop-home; say "NOSTOP: $(python3 ui.py texts shots/ns.xml | cut -c1-260)"
+adb shell input swipe 150 600 950 600 300; sleep 1; adb shell input swipe 150 600 950 600 300; sleep 1; dump shots/sw.xml; cap swiped-home; say "SWIPED: $(python3 ui.py texts shots/sw.xml | cut -c1-200)"
 say "TXT: $(adb shell "run-as $PKG sqlite3 databases/wlens.db \"SELECT count(*), sum(length(text)>0), sum(text LIKE '%http%' OR text LIKE '%www%' OR text LIKE '%.com%') FROM screenshots;\"" 2>&1 | tr '\n' ' ')"
 adb shell am force-stop $PKG; sleep 2; adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 15
 for k in 1 2; do dump shots/hm$k.xml; cap early-home$k; sleep 20; done
