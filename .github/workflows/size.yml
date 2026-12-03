@@ -1,0 +1,55 @@
+name: size
+on:
+  push:
+    branches: [qr-size]
+permissions:
+  contents: write
+jobs:
+  s:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: base
+        run: |
+          set -o pipefail && gradle --no-daemon :app:assembleDebug 2>&1 | tail -5
+          mkdir -p o; ls -l app/build/outputs/apk/debug/*.apk | tee o/base.txt
+      - name: with zxing
+        run: |
+          sed -i 's|    implementation("androidx.biometric:biometric:1.1.0")|    implementation("androidx.biometric:biometric:1.1.0")\n    implementation("com.google.zxing:core:3.5.3")|' app/build.gradle.kts
+          # reference the library so the shrinker keeps it, exactly like real use
+          mkdir -p app/src/main/java/com/wannoous/wlens/qr
+          cat > app/src/main/java/com/wannoous/wlens/qr/QrProbe.kt <<'K'
+          package com.wannoous.wlens.qr
+          import android.graphics.Bitmap
+          import com.google.zxing.BinaryBitmap
+          import com.google.zxing.DecodeHintType
+          import com.google.zxing.MultiFormatReader
+          import com.google.zxing.RGBLuminanceSource
+          import com.google.zxing.common.HybridBinarizer
+          object QrProbe {
+              fun decode(b: Bitmap): String? {
+                  val px = IntArray(b.width * b.height); b.getPixels(px, 0, b.width, 0, 0, b.width, b.height)
+                  val bb = BinaryBitmap(HybridBinarizer(RGBLuminanceSource(b.width, b.height, px)))
+                  return try { MultiFormatReader().decode(bb, mapOf(DecodeHintType.TRY_HARDER to true, DecodeHintType.POSSIBLE_FORMATS to listOf(com.google.zxing.BarcodeFormat.QR_CODE))).text } catch (e: Exception) { null }
+              }
+          }
+          K
+          sed -i 's/^          //' app/src/main/java/com/wannoous/wlens/qr/QrProbe.kt
+          grep -q "QrProbe" app/src/main/java/com/wannoous/wlens/MainActivity.kt || sed -i '0,/super.onCreate(savedInstanceState)/s//super.onCreate(savedInstanceState); com.wannoous.wlens.qr.QrProbe.hashCode()/' app/src/main/java/com/wannoous/wlens/MainActivity.kt
+          set -o pipefail && gradle --no-daemon :app:assembleDebug 2>&1 | tail -8
+          ls -l app/build/outputs/apk/debug/*.apk | tee o/zxing.txt
+      - name: out
+        if: always()
+        run: |
+          git config user.name ci; git config user.email ci@example.invalid
+          git checkout -q -b out-size; git add -f o; git commit -qm size; git push -f origin out-size
