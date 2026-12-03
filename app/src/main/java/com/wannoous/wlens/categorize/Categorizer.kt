@@ -264,6 +264,12 @@ object ChatUi {
                     if (j.length <= 40 && statusPrefix.any { j.contains(it) || j.replace(" ", "").contains(it.replace(" ", "")) }) return "chats"
                 }
             }
+            // composer unread (OCR can miss a short "Aa" on a pale bar): a blue header bar, blue sent bubbles and at
+            // least three message lines mid-screen is still Messenger. Anything less stays undecided (null).
+            val blueTop0 = top != null && top.sat > 0.02f && top.hue in 200f..275f
+            val blueBubble0 = mid != null && mid.blueBubble >= 0.01f
+            val bodyLines = lines.count { it.second in 0.20f..0.80f && norm(it.first).length >= 2 }
+            if (blueTop0 && blueBubble0 && bodyLines >= 3) return "messenger"
             return null
         }
         val green = bottom != null && bottom.sat > 0.02f && bottom.hue in 60f..170f
