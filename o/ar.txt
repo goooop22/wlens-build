@@ -1,0 +1,23 @@
+system locale: 
+(10, 10)
+== detection log (expect det1 whatsapp, det2 whatsapp, det3 fblite, det4 chats, det5 telegram, det6 messenger)
+Screenshot_det6.png -> null | top=0.948/209 bottom=0.000/0 mid(dg=0.0000 beige=0.000 blue=0.1268) lines=c@0.06 | انت مجنون@0.33 | انتي اسمك حنين@0.50 | انت مالك@0.59 | امشي ياله@0.67
+Screenshot_det1.png -> whatsapp | top=0.000/0 bottom=0.000/0 mid(dg=0.0000 beige=0.785 blue=0.0000) lines=12345678 10 20+@0.07 | متصل@0.10 | انت مجنون@0.33 | اه@0.41 | انتي اسمك حنين@0.50 | انت مالك@0.59 | امشي ياله@0.67 | الرسالة@0.86
+Screenshot_det2.png -> whatsapp | top=0.000/0 bottom=0.000/0 mid(dg=0.1266 beige=0.000 blue=0.0000) lines=12345678 10 20+@0.07 | كت@0.10 | انت مجنون@0.33 | انتي اسمك حنين@0.50 | انت مالك@0.59 | امشي ياله@0.68 | رسالة@0.86
+Screenshot_det3.png -> fblite | top=0.000/0 bottom=0.000/0 mid(dg=0.0000 beige=0.000 blue=0.1268) lines=نشط الآن@0.10 | انت مجنون@0.33 | انتي اسمك حنين@0.50 | انت مالك@0.59 | امشي ياله@0.68 | رسالة@0.86
+Screenshot_det4.png -> chats | top=0.000/0 bottom=0.000/0 mid(dg=0.0000 beige=0.000 blue=0.0000) lines=حمد@0.07 | انت مجنون@0.32 | اه@0.41 | انتي اسمك حنين@0.50 | انت مالك@0.59 | امشي ياله@0.67 | رسالة@0.86
+Screenshot_det5.png -> telegram | top=0.000/0 bottom=0.000/0 mid(dg=0.0000 beige=0.000 blue=0.0000) lines=أحمد@0.07 | آخر ظهور مؤخراً@0.10 | انت مجنون@0.33 | اه@0.41 | انتي اسمك حنين@0.50 | انت مالك@0.59 | امشي ياله@0.67 | الرسالة@0.86
+system locale now:  / en-US
+HOME(sys): ['W Lens', '16 shots', 'Shots per row: 3', 'Search…', 'All', 'WhatsApp', 'Telegram', 'Facebook Lite', 'Data type', 'Links 1', 'Phones 1', 'Emails 1', 'Bank accounts 6', 'Today', 'Screenshot_det6.png', 'det6', 'Screenshot_det1.png', 'det1', 'Screenshot_det2.png', 'det2', 'Screenshot_det3.png', 'Screenshot_det4.png', 'Screenshot_det5.png', 'Home', 'Collections', 'Settings']
+lang row: 232 1506
+change btn: 896 1542
+PICKER: ['App language', 'System', 'العربية', 'English', 'Cancel']
+ar option: 317 1201
+AFTER ARABIC: ['إشعار القراءة في الخلفية', 'تبقى القراءة شغّالة حتى لو خرجت من التطبيق', 'إعادة فهرسة كل شيء', 'يمسح الفهرس ويفحص كل اللقطات من جديد', 'نطاق البحث', 'لقطات الشاشة فقط', 'تغيير', 'المظهر', 'التحديثات', 'اللغة', 'لغة التطبيق', 'العربية', 'تغيير', 'القفل', 'قفل التطبيق بالكامل', 'يُطلب البصمة أو رمز الجهاز عند الفتح', 'قفل أقسام محددة', 'الرئيسية', 'المجموعات', 'الإعدادات']
+home tab: 907 2274
+HOME AR: ['W Lens', '16 لقطة', 'عدد اللقطات في الصف: 3', 'ابحث…', 'الكل', 'WhatsApp', 'Telegram', 'Facebook Lite', 'نوع البيانات', 'روابط 1', 'هواتف 1', 'إيميلات 1', 'حسابات بنكية 6', 'إدارة أنواع البيانات', 'اليوم', 'Screenshot_det6.png', 'det6', 'Screenshot_det1.png', 'det1', 'Screenshot_det2.png', 'det2', 'Screenshot_det3.png', 'Screenshot_det4.png', 'Screenshot_det5.png', 'الرئيسية', 'المجموعات', 'الإعدادات']
+en option: 741 1327
+AFTER ENGLISH: ['Keeps reading going even if you leave the app', 'Re-index everything', 'Clears the index and scans all shots again', 'Search scope', 'Screenshots only', 'Change', 'Appearance', 'Updates', 'Language', 'App language', 'English', 'Change', 'Lock', 'Lock the whole app', 'Fingerprint or device code needed to open', 'Lock specific sections', 'Choose which sections to lock', 'Home', 'Collections', 'Settings']
+HOME EN: ['W Lens', '16 shots', 'Shots per row: 3', 'Search…', 'All', 'WhatsApp', 'Telegram', 'Facebook Lite', 'Data type', 'Links 1', 'Phones 1', 'Emails 1', 'Bank accounts 6', 'Today', 'Screenshot_det6.png', 'det6', 'Screenshot_det1.png', 'det1', 'Screenshot_det2.png', 'det2', 'Screenshot_det3.png', 'Screenshot_det4.png', 'Screenshot_det5.png', 'Home', 'Collections', 'Settings']
+GROUPS EN: ['W Lens', '16 shots', 'Shots per row: 3', 'Search…', 'All', 'WhatsApp', 'Telegram', 'Facebook Lite', 'Data type', 'Links 1', 'Phones 1', 'Emails 1', 'Bank accounts 6', 'Today', 'Screenshot_det6.png', 'det6', 'Screenshot_det1.png', 'det1', 'Screenshot_det2.png', 'det2', 'Screenshot_det3.png', 'Screenshot_det4.png', 'Screenshot_det5.png', 'Home', 'Collections', 'Settings']
+
