@@ -1,0 +1,7 @@
+locale: ar-EG night: Night mode: yes
+== detection log (det4 chats, det6 messenger, det7 messenger real-like, det8 blue-header settings = null)
+Screenshot_det4.png -> chats | top=٠٫٠٠٠/٠ bottom=٠٫٠٠٠/٠ mid(dg=٠٫٠٠٠٠ beige=٠٫٠٠٠ blue=٠٫٠٠٠٠) lines=حمد@٠٫٠٧ | انت مجنون@٠٫٣٢ | اه@٠٫٤١ | انتي اسمك حنين@٠٫٥٠ | انت مالك@٠٫٥٩ | امشي ياله@٠٫٦٧ | رسالة@٠٫٨٦
+Screenshot_det6.png -> messenger | top=٠٫٩٤٨/٢٠٩ bottom=٠٫٠٠٠/٠ mid(dg=٠٫٠٠٠٠ beige=٠٫٠٠٠ blue=٠٫١٢٦٨) lines=c@٠٫٠٦ | انت مجنون@٠٫٣٣ | انتي اسمك حنين@٠٫٥٠ | انت مالك@٠٫٥٩ | امشي ياله@٠٫٦٧
+Screenshot_det7.png -> messenger | top=٠٫٩٤٦/٢١٢ bottom=٠٫٠٤٢/٢١٢ mid(dg=٠٫٠٠٠٠ beige=٠٫٠٠٠ blue=٠٫١٣٩٤) lines=حنين محمد@٠٫٠٧ | نشط الآن@٠٫٠٩ | اليوم ٢٤٠۰٠١ ص@٠٫١٥ | صباح الخير، لسه صاحي؟@٠٫٢١ | لا والله لسه راجع من الشغل@٠٫٢٩ | طيب هتيجي النهارده ولا لأ؟@٠٫٣٧ | ان شاء الله بعد العصر@٠٫٤٥ | تمام هستناك@٠٫٥٣ | ماشي، ابعتلي اللوكيشن@٠٫٦١
+Screenshot_det8.png -> null | top=٠٫٩٨٩/٢١٢ bottom=٠٫٠٠٠/٠ mid(dg=٠٫٠٠٠٠ beige=٠٫٠٠٠ blue=٠٫٠٠٠٠) lines=الإعدادات@٠٫٠٨ | الحساب@٠٫١٥ | الخصوصية والأمان@٠٫٢٣ | الإشعارات@٠٫٣٠ | اللغة@٠٫٣٨ | التخزين والبيانات@٠٫٤٥ | المساعدة@٠٫٥٣ | حول التطبيق@٠٫٦١
+
