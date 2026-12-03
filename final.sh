@@ -60,6 +60,24 @@ adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; slee
 adb shell input keyevent KEYCODE_HOME
 say "SVC after reopen+HOME 10s: db=$(cnt) notif=$(notif) log=$(adb logcat -d | grep WLensSvc | tr '\n' ';' | sed 's/[^;]*WLensSvc: //g')"
 for i in 1 2 3 4 5 6; do sleep 20; say "SVC wait $i: pid=$(adb shell pidof $PKG|tr -d '\r') db=$(cnt) notif=$(notif)"; done
+
+# ---- duplicates screen: same image twice in Screenshots and once in WhatsApp
+cat > tx.html <<'H'
+<html dir="rtl"><body style="margin:0;background:#fff;font-family:'DejaVu Sans';width:1080px;height:2400px;font-size:46px;color:#111;padding:140px 60px"><p>فاتورة الكهرباء لشهر نوفمبر</p><p>المبلغ المستحق ٢٤٠ جنيه مصري</p><p dir="ltr">Invoice number 48213 due on December 15</p></body></html>
+H
+google-chrome --headless --no-sandbox --disable-gpu --hide-scrollbars --screenshot=dupimg.png --window-size=1080,2400 tx.html >/dev/null 2>&1
+adb push dupimg.png /sdcard/Pictures/Screenshots/Screenshot_dupA.png >/dev/null
+adb push dupimg.png /sdcard/Pictures/Screenshots/Screenshot_dupB.png >/dev/null
+adb shell mkdir -p /sdcard/Pictures/WhatsApp
+adb push dupimg.png /sdcard/Pictures/WhatsApp/IMG-dupC.png >/dev/null
+for f in Screenshots/Screenshot_dupA Screenshots/Screenshot_dupB WhatsApp/IMG-dupC; do adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/$f.png >/dev/null 2>&1; done
+adb shell am force-stop $PKG; sleep 2
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 40
+adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://go?to=dups'" >/dev/null 2>&1; sleep 10
+adb exec-out screencap -p > shots/dups-1.png
+adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb pull /sdcard/u.xml shots/ui-dups.xml >/dev/null 2>&1
+say "DUPS ui texts: $(python3 -c "import re;print(re.findall(r'text=.([^\"]+).',open('shots/ui-dups.xml',encoding='utf8').read())[:30])")"
+
 adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://go?to=detail&name=Screenshot_20261201_5.png'" >/dev/null 2>&1; sleep 8
 adb exec-out screencap -p > shots/detail-1.png
 adb shell input swipe 540 1700 540 500 300; sleep 1; adb shell input swipe 540 1700 540 500 300; sleep 2
