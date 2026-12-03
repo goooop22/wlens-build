@@ -359,4 +359,8 @@
     <string name="type_settings_sub">Drag to reorder, and use the switch to show or hide a type.</string>
     <string name="type_hidden_note">A hidden type disappears from the filter strip. You can bring it back here any time.</string>
     <string name="new_group_sub">Create a category</string>
+    <string name="scope_folders_title">Selected folders</string>
+    <string name="scope_folders_count">%d folders searched by the app</string>
+    <string name="scope_more">+%d more</string>
+    <string name="scope_change_hint">Tap “Change” to see and edit all folders</string>
 </resources>

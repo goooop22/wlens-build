@@ -350,4 +350,8 @@
     <string name="type_settings_sub">اسحب للترتيب، وبدّل المفتاح لإظهار النوع أو إخفائه.</string>
     <string name="type_hidden_note">النوع المخفي لا يظهر في شريط التصفية، ويمكنك إعادته من هنا في أي وقت.</string>
     <string name="new_group_sub">أنشئ فئة</string>
+    <string name="scope_folders_title">المجلدات المحددة</string>
+    <string name="scope_folders_count">%d مجلدات يبحث فيها التطبيق</string>
+    <string name="scope_more">و%d أخرى</string>
+    <string name="scope_change_hint">اضغط «تغيير» لعرض كل المجلدات وتعديلها</string>
 </resources>
