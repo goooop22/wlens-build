@@ -1,0 +1,19 @@
+granted at start: 0
+after revoke granted=0
+initial prefs: 
+round 1 toggle (x y checked): 540 1270 false
+round 1 after tap: pkg_permissioncontroller_nodes=1 texts=['\u200fهل تريد السماح لتطبيق \u200f\u202aW Lens\u202c\u200f بإرسال إشعارات إليك؟', 'سماح', 'عدم السماح']
+dialog button at: 540 1467
+round 1 final texts: ['إذن الإشعارات غير ممنوح', 'لن يظهر إشعار القراءة في الخلفية لأن إذن الإشعارات لم يُمنح، فبقي الخيار معطّلاً. القراءة نفسها لا تتوقف، لكنها بلا إشعار. يمكنك منح الإذن من إعدادات النظام ثم تفعيل الخيار.', 'حسنًا', 'فتح الإعدادات']
+round 1 granted=0 prefs=indexNotif" value="false"
+round 2 toggle (x y checked): 540 1270 false
+round 2 after tap: pkg_permissioncontroller_nodes=1 texts=['\u200fهل تريد السماح لتطبيق \u200f\u202aW Lens\u202c\u200f بإرسال إشعارات إليك؟', 'سماح', 'عدم السماح']
+dialog button at: 
+round 2 final texts: ['\u200fهل تريد السماح لتطبيق \u200f\u202aW Lens\u202c\u200f بإرسال إشعارات إليك؟', 'سماح', 'عدم السماح']
+round 2 granted=0 prefs=indexNotif" value="false"
+NOT FOUND: حسنًا :: ['\u200fهل تريد السماح لتطبيق \u200f\u202aW Lens\u202c\u200f بإرسال إشعارات إليك؟', 'سماح', 'عدم السماح']
+NOT FOUND: الإعدادات :: ['\u200fهل تريد السماح لتطبيق \u200f\u202aW Lens\u202c\u200f بإرسال إشعارات إليك؟', 'سماح', 'عدم السماح']
+reopen A-after-allow: toggle(x y checked)= granted=0 prefs=indexNotif" value="false"
+NOT FOUND: الإعدادات :: ['\u200fهل تريد السماح لتطبيق \u200f\u202aW Lens\u202c\u200f بإرسال إشعارات إليك؟', 'سماح', 'عدم السماح']
+reopen B-after-revoke-in-system: toggle(x y checked)= granted=0 prefs=indexNotif" value="false"
+reopen C-after-grant-in-system: toggle(x y checked)=540 1270 false granted=1 prefs=indexNotif" value="false"
