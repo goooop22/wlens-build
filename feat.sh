@@ -50,7 +50,11 @@ adb shell am force-stop $PKG; sleep 2
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 50; anr
 say "== categories of seeded shots"
 q "select name,category,catManual,trashed,ocrDone from screenshots where name like '%secA%' or name like '%secB%' or name like '%secC%' or name like '%delD%'"
-CAT=$(python3 dbtool.py q dbc2 "select category from screenshots where name like '%secA%'" 2>/dev/null | grep -v '^$' | tail -1 | tr -d ' |')
+CAT=$(python3 -c "
+import sqlite3
+c=sqlite3.connect('file:dbc2/wlens.db?mode=ro',uri=True)
+r=c.execute(\"select category from screenshots where name like '%secA%'\").fetchone()
+print(r[0] if r and r[0] else '')")
 say "section key used: [$CAT]"
 
 # ---- A. remove from section
