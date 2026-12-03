@@ -344,12 +344,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    // ids of shots whose text holds a phone number: recomputed at most every 3 s, starting 1.5 s after launch, off the main thread
-    private val phoneIds: StateFlow<Set<Long>> = kotlinx.coroutines.flow.flow {
+    // per shot: first value of each data type found in its text (links, phones, emails, bank accounts). Recomputed at most every 3 s, off the main thread.
+    val typeIndex: StateFlow<Map<Long, Map<com.wannoous.wlens.categorize.Entity.Kind, String>>> = kotlinx.coroutines.flow.flow {
         kotlinx.coroutines.delay(1500)
         emitAll(dao.tickFlow().throttleLatest(3000))
-    }.map { dao.textsOnce().asSequence().filter { EntityExtractor.hasPhone(it.text) }.map { it.id }.toSet() }
+    }.map {
+        val out = HashMap<Long, Map<com.wannoous.wlens.categorize.Entity.Kind, String>>()
+        for (t in dao.textsOnce()) {
+            val m = LinkedHashMap<com.wannoous.wlens.categorize.Entity.Kind, String>()
+            for (e in EntityExtractor.extract(t.text)) m.putIfAbsent(e.kind, e.value)
+            if (m.isNotEmpty()) out[t.id] = m
+        }
+        out as Map<Long, Map<com.wannoous.wlens.categorize.Entity.Kind, String>>
+    }
         .flowOn(kotlinx.coroutines.Dispatchers.Default)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    private val phoneIds: StateFlow<Set<Long>> = typeIndex
+        .map { m -> m.filterValues { com.wannoous.wlens.categorize.Entity.Kind.PHONE in it }.keys }
         .distinctUntilChanged()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 

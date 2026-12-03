@@ -344,4 +344,14 @@
     <string name="index_notif_sub">Keeps reading going even if you leave the app</string>
     <string name="remove_from_section_named">Remove from section %1$s</string>
     <string name="deleted_snackbar">Image deleted</string>
+    <string name="type_label">Data type</string>
+    <string name="type_links">Links</string>
+    <string name="type_phones">Phones</string>
+    <string name="type_emails">Emails</string>
+    <string name="type_accounts">Bank accounts</string>
+    <string name="type_heading">%1$s shots with %2$s</string>
+    <string name="type_h_links">links</string>
+    <string name="type_h_phones">phone numbers</string>
+    <string name="type_h_emails">emails</string>
+    <string name="type_h_accounts">bank account numbers</string>
 </resources>

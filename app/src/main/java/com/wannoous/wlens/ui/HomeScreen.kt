@@ -1,5 +1,6 @@
 package com.wannoous.wlens.ui
 
+import com.wannoous.wlens.categorize.Entity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -65,12 +66,24 @@ fun HomeScreen(
     val strToday = stringResource(R.string.today)
     val strYesterday = stringResource(R.string.yesterday)
     LaunchedEffect(lockedNow) { if (filter != "all" && filter in lockedNow) filter = "all" }
-    val filtered = remember(shots, filter) {
-        when (filter) {
+    val typeIdx by vm.typeIndex.collectAsState()
+    var typeFilter by remember { mutableStateOf<com.wannoous.wlens.categorize.Entity.Kind?>(null) }
+    val typeOrder = listOf(Entity.Kind.URL, Entity.Kind.PHONE, Entity.Kind.EMAIL, Entity.Kind.ACCOUNT)
+    val typeCounts = remember(shots, typeIdx) {
+        val m = HashMap<Entity.Kind, Int>()
+        for (sh in shots) typeIdx[sh.id]?.keys?.forEach { k -> m[k] = (m[k] ?: 0) + 1 }
+        m
+    }
+    // a type with no shots left can no longer be the active filter
+    LaunchedEffect(typeCounts) { val tf = typeFilter; if (tf != null && (typeCounts[tf] ?: 0) == 0 && typeIdx.isNotEmpty()) typeFilter = null }
+    val filtered = remember(shots, filter, typeFilter, typeIdx) {
+        val base = when (filter) {
             "all" -> shots
             Sec.FAV -> shots.filter { it.starred }
             else -> shots.filter { it.category == filter }
         }
+        val tf = typeFilter
+        if (tf == null) base else base.filter { typeIdx[it.id]?.containsKey(tf) == true }
     }
 
     val rows = remember(filtered, strToday, strYesterday) {
@@ -163,6 +176,35 @@ fun HomeScreen(
             }
         }
 
+        // data-type chips: links / phones / emails / bank accounts (only types that exist), one tap filters, tap again clears
+        if (typeCounts.isNotEmpty() && filter != Sec.FAV) {
+            Text(
+                stringResource(R.string.type_label),
+                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                for (k in typeOrder) {
+                    val n = typeCounts[k] ?: 0
+                    if (n == 0 && typeFilter != k) continue
+                    FilterChip(
+                        selected = typeFilter == k,
+                        onClick = { typeFilter = if (typeFilter == k) null else k },
+                        label = { Text(typeName(k) + " " + fmtNum(n), maxLines = 1, softWrap = false) }
+                    )
+                }
+            }
+            val tf = typeFilter
+            if (tf != null) Text(
+                stringResource(R.string.type_heading, fmtNum(filtered.size), typeHeadingName(tf)),
+                fontSize = 17.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+            )
+        }
+
         if (pending > 0 && total > 0) {
             val readDone = (total - pending).coerceAtLeast(0)
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp)) {
@@ -237,6 +279,15 @@ fun HomeScreen(
                                             }
                                         ),
                                     label = shortName(r.shot.name)
+                                )
+                                val tf2 = typeFilter
+                                val badge = if (tf2 != null) typeIdx[r.shot.id]?.get(tf2) else null
+                                if (badge != null) Text(
+                                    badge.take(26), fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.align(Alignment.TopStart).padding(6.dp)
+                                        .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(percent = 50))
+                                        .padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
                                 if (isSel) SelectedOverlay(Modifier.matchParentSize())
                             }
@@ -346,3 +397,20 @@ fun shortName(name: String): String {
     val noExt = name.substringBeforeLast('.')
     return noExt.removePrefix("Screenshot_").take(22)
 }
+
+
+@Composable
+private fun typeName(k: Entity.Kind): String = stringResource(when (k) {
+    Entity.Kind.URL -> R.string.type_links
+    Entity.Kind.PHONE -> R.string.type_phones
+    Entity.Kind.EMAIL -> R.string.type_emails
+    else -> R.string.type_accounts
+})
+
+@Composable
+private fun typeHeadingName(k: Entity.Kind): String = stringResource(when (k) {
+    Entity.Kind.URL -> R.string.type_h_links
+    Entity.Kind.PHONE -> R.string.type_h_phones
+    Entity.Kind.EMAIL -> R.string.type_h_emails
+    else -> R.string.type_h_accounts
+})

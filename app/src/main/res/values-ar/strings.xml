@@ -335,4 +335,14 @@
     <string name="index_notif_sub">تبقى القراءة شغّالة حتى لو خرجت من التطبيق</string>
     <string name="remove_from_section_named">إزالة من قسم %1$s</string>
     <string name="deleted_snackbar">تم حذف الصورة</string>
+    <string name="type_label">نوع البيانات</string>
+    <string name="type_links">روابط</string>
+    <string name="type_phones">هواتف</string>
+    <string name="type_emails">إيميلات</string>
+    <string name="type_accounts">حسابات بنكية</string>
+    <string name="type_heading">%1$s لقطة فيها %2$s</string>
+    <string name="type_h_links">روابط</string>
+    <string name="type_h_phones">أرقام هواتف</string>
+    <string name="type_h_emails">إيميلات</string>
+    <string name="type_h_accounts">أرقام حسابات بنكية</string>
 </resources>
