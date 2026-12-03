@@ -136,20 +136,7 @@ fun SettingsScreen(
             LaunchedEffect(Unit) { vm.loadScanFolders() }
             val keys = prefs.scopeFolders.toList()
             val inProg = keys.firstOrNull { (folderStats[it]?.second ?: 0) > 0 }
-            if (inProg != null) {
-                val st = folderStats[inProg] ?: (0 to 0)
-                val total = folderTotals.firstOrNull { it.first == inProg }?.second ?: (st.first + st.second)
-                val doneNames = keys.filter { k -> folderStats[k]?.let { it.first > 0 && it.second == 0 } == true }.map { scanFolderLabel(it, ctxScope) }
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 14.dp)) {
-                    Text(stringResource(R.string.indexing_folder, scanFolderLabel(inProg, ctxScope)), fontSize = 17.sp, color = MaterialTheme.colorScheme.primary)
-                    Spacer(Modifier.height(4.dp))
-                    val line = stringResource(R.string.indexing_progress, fmtNum(st.first), fmtNum(total)) + (if (doneNames.isEmpty()) "" else " · " + stringResource(R.string.search_ready_now, doneNames.joinToString(listSep())))
-                    Text(line, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(8.dp))
-                    val ratio = if (total > 0) (st.first.toFloat() / total).coerceIn(0f, 1f) else 0f
-                    LinearProgressIndicator(progress = { ratio }, modifier = Modifier.fillMaxWidth())
-                }
-            }
+            // the big "indexing <folder>..." progress card was removed on request; the per-folder status rows below show the state
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 8.dp)) {
                 for (k in keys) {
                     val st = folderStats[k]
