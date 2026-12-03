@@ -19,6 +19,9 @@ adb shell mkdir -p /sdcard/Pictures/Screenshots
 for f in v/*.png; do adb push $f /sdcard/Pictures/Screenshots/$(basename $f) >/dev/null; scan /sdcard/Pictures/Screenshots/$(basename $f); done
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 150
 adb shell am force-stop $PKG; sleep 2; adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 15
+adb shell am force-stop $PKG; sleep 2
+say "SQL: $(adb shell "run-as $PKG sqlite3 databases/wlens.db \"UPDATE screenshots SET category='fblite' WHERE id=(SELECT id FROM screenshots WHERE category='chats' LIMIT 1); SELECT category,count(*) FROM screenshots GROUP BY 1;\"" 2>&1 | tr '\n' ' ')"
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 15
 dump shots/ic-home.xml; cap ic-home; say "HOME: $(python3 ui.py texts shots/ic-home.xml | cut -c1-500)"
 tapt exact "روابط"; sleep 4; dump shots/ic-links.xml; cap ic-links; say "LINKS: $(python3 ui.py texts shots/ic-links.xml | cut -c1-400)"
 tapt has "المجموعات"; sleep 4; dump shots/ic-groups.xml; cap ic-groups; say "GROUPS: $(python3 ui.py texts shots/ic-groups.xml | cut -c1-500)"
