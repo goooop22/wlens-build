@@ -1,0 +1,25 @@
+system locale: ar-EG
+(10, 10)
+== detection log (expect det1 whatsapp, det2 whatsapp, det3 fblite, det4 chats, det5 telegram, det6 messenger)
+Screenshot_det5.png -> telegram | top=٠٫٠٠٠/٠ bottom=٠٫٠٠٠/٠ mid(dg=٠٫٠٠٠٠ beige=٠٫٠٠٠ blue=٠٫٠٠٠٠) lines=أحمد@٠٫٠٧ | آخر ظهور مؤخراً@٠٫١٠ | انت مجنون@٠٫٣٣ | اه@٠٫٤١ | انتي اسمك حنين@٠٫٥٠ | انت مالك@٠٫٥٩ | امشي ياله@٠٫٦٧ | الرسالة@٠٫٨٦
+Screenshot_det6.png -> messenger | top=٠٫٩٤٨/٢٠٩ bottom=٠٫٠٠٠/٠ mid(dg=٠٫٠٠٠٠ beige=٠٫٠٠٠ blue=٠٫١٢٦٨) lines=c@٠٫٠٦ | انت مجنون@٠٫٣٣ | انتي اسمك حنين@٠٫٥٠ | انت مالك@٠٫٥٩ | امشي ياله@٠٫٦٧
+Screenshot_det1.png -> whatsapp | top=٠٫٠٠٠/٠ bottom=٠٫٠٠٠/٠ mid(dg=٠٫٠٠٠٠ beige=٠٫٧٨٥ blue=٠٫٠٠٠٠) lines=12345678 10 20+@٠٫٠٧ | متصل@٠٫١٠ | انت مجنون@٠٫٣٣ | اه@٠٫٤١ | انتي اسمك حنين@٠٫٥٠ | انت مالك@٠٫٥٩ | امشي ياله@٠٫٦٧ | الرسالة@٠٫٨٦
+Screenshot_det2.png -> whatsapp | top=٠٫٠٠٠/٠ bottom=٠٫٠٠٠/٠ mid(dg=٠٫١٢٦٦ beige=٠٫٠٠٠ blue=٠٫٠٠٠٠) lines=12345678 10 20+@٠٫٠٧ | كت@٠٫١٠ | انت مجنون@٠٫٣٣ | انتي اسمك حنين@٠٫٥٠ | انت مالك@٠٫٥٩ | امشي ياله@٠٫٦٨ | رسالة@٠٫٨٦
+Screenshot_det3.png -> fblite | top=٠٫٠٠٠/٠ bottom=٠٫٠٠٠/٠ mid(dg=٠٫٠٠٠٠ beige=٠٫٠٠٠ blue=٠٫١٢٦٨) lines=نشط الآن@٠٫١٠ | انت مجنون@٠٫٣٣ | انتي اسمك حنين@٠٫٥٠ | انت مالك@٠٫٥٩ | امشي ياله@٠٫٦٨ | رسالة@٠٫٨٦
+Screenshot_det4.png -> chats | top=٠٫٠٠٠/٠ bottom=٠٫٠٠٠/٠ mid(dg=٠٫٠٠٠٠ beige=٠٫٠٠٠ blue=٠٫٠٠٠٠) lines=حمد@٠٫٠٧ | انت مجنون@٠٫٣٢ | اه@٠٫٤١ | انتي اسمك حنين@٠٫٥٠ | انت مالك@٠٫٥٩ | امشي ياله@٠٫٦٧ | رسالة@٠٫٨٦
+card: 929 1398
+SECTION: ['إيصالات', '9 لقطة', 'قفل هذا القسم', 'عدد اللقطات في الصف: 3', 'Screenshot_delE.png', 'delE', 'tg_dupF.png', 'tg_dupF', 'Screenshot_dupA.png', 'dupA', 'Screenshot_dupB.png', 'dupB', 'Screenshot_dupE.png', 'dupE', 'Screenshot_secA.png', 'secA', 'Screenshot_secB.png', 'secB', 'Screenshot_secC.png', 'secC', 'Screenshot_delD.png', 'delD']
+receipts before:
+(9,)
+shot: 880 693
+detail shows: 
+remove btn: 540 1593
+after remove+immediate undo (expect receipts back to 9):
+(9,)
+AFTER UNDO texts: ['تفاصيل اللقطة', '٣ ديسمبر ٢٠٢٦ - ٣:٥٢ م', 'إضافة للمفضلة', 'معلومات الملف', 'حذف', 'Screenshot_delE.png', 'النص المستخرج (عربي + English)', 'رصيد حسابك الحالي ٤٥٢٠ جنيه\nتحويل بنكي ناجح IBAN\nEG380019000500000000263180002\nفودافون کاش تم شحن رصید ۵۰ جنیه', 'اضغط على أي عنصر لنسخه', 'EG3800190005000000002631']
+AFTER UNDO: detail shows the removed shot  again = YES
+2nd remove btn: 540 1626
+no undo, 7s later (expect 8):
+(8,)
+texts: ['تفاصيل اللقطة', '٣ ديسمبر ٢٠٢٦ - ٣:٥٢ م', 'إضافة للمفضلة', 'معلومات الملف', 'حذف', 'tg_dupF.png', 'النص المستخرج (عربي + English)', 'تحويل ناجح إلى حساب أحمد\nرقم العملية ٩٩١٢٣', 'نسخ النص', 'مشاركة الصورة', 'إضافة لمجموعة']
+
