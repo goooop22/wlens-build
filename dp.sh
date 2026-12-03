@@ -18,21 +18,25 @@ pulldb() { rm -rf dbc2; mkdir dbc2; for f in wlens.db wlens.db-wal wlens.db-shm;
 adb shell mkdir -p /sdcard/Pictures/Screenshots
 for f in v/*.png; do adb push $f /sdcard/Pictures/Screenshots/$(basename $f) >/dev/null; scan /sdcard/Pictures/Screenshots/$(basename $f); done
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 150
-dumpapp() { say "PID: $(adb shell pidof $PKG)"; }
-# make real duplicates: byte-identical copies under other names
-adb shell "cd /sdcard/Pictures/Screenshots && ls | head -30" | tee -a $L
-for n in app_wa app_tg app_ms; do adb shell "cp /sdcard/Pictures/Screenshots/Screenshot_$n.png /sdcard/Pictures/Screenshots/Screenshot_${n}_copy.png"; scan /sdcard/Pictures/Screenshots/Screenshot_${n}_copy.png; done
-adb shell am force-stop $PKG; sleep 2
-adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 60
-adb shell am start -a android.intent.action.VIEW -d "wlens://go?to=dups" $PKG >/dev/null 2>&1; sleep 8
-dump shots/p1.xml; cap p1; say "DUPS: $(python3 ui.py texts shots/p1.xml | cut -c1-400)"
-adb logcat -c
-say "BTN texts: $(python3 ui.py texts shots/p1.xml | tr ',' '\n' | grep -i 'حذف\|نقل' | head -5 | tr '\n' ' ')"
-tapt has "حذف" ; sleep 1; cap p2; dump shots/p2.xml; say "AFTER_TAP: $(python3 ui.py texts shots/p2.xml | cut -c1-400)"
-sleep 4; cap p3; dump shots/p3.xml; say "AFTER4s: $(python3 ui.py texts shots/p3.xml | cut -c1-400)"
-say "PID_AFTER: $(adb shell pidof $PKG)"
-say "TOP: $(adb shell dumpsys activity activities | grep -m2 'mResumedActivity\|topResumedActivity')"
-adb logcat -d -b crash > shots/crash.txt; adb logcat -d -v brief *:E AndroidRuntime:E > shots/err.txt
-say "CRASHLINES: $(wc -l < shots/crash.txt)"
-
+mkcopies() { for n in "$@"; do adb shell "cp /sdcard/Pictures/Screenshots/Screenshot_$n.png /sdcard/Pictures/Screenshots/Screenshot_${n}_$SUF.png"; scan /sdcard/Pictures/Screenshots/Screenshot_${n}_$SUF.png; done; }
+go() { adb shell am force-stop $PKG; sleep 2; adb shell am start -a android.intent.action.VIEW -d "wlens://go?to=$1" -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep ${2:-8}; }
+SUF=c1; mkcopies app_wa app_tg app_ms
+adb shell am force-stop $PKG; adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 90
+go developer 6; dump shots/dev.xml; cap dev-screen; say "DEV: $(python3 ui.py texts shots/dev.xml | cut -c1-200)"
+go settings 6; cap set-top; dump shots/s0.xml; say "SET0: $(python3 ui.py texts shots/s0.xml | cut -c1-500)"
+for i in 1 2 3 4; do adb shell input swipe 540 1900 540 500 400; sleep 1; cap set-$i; dump shots/s$i.xml; say "SET$i: $(python3 ui.py texts shots/s$i.xml | cut -c1-400)"; done
+dupround() { tag=$1
+ go dups 10; dump shots/$tag-1.xml; cap $tag-1; say "$tag DUPS: $(python3 ui.py texts shots/$tag-1.xml | cut -c1-300)"
+ adb logcat -c
+ tapt has "حذف" && sleep 1; cap $tag-2; dump shots/$tag-2.xml; say "$tag AFTER_TAP: $(python3 ui.py texts shots/$tag-2.xml | cut -c1-300)"
+ for b in "سماح" "متابعة" "تخطي" "المتابعة بدون" "حذف"; do :; done
+ sleep 5; cap $tag-3; dump shots/$tag-3.xml; say "$tag AFTER5s: $(python3 ui.py texts shots/$tag-3.xml | cut -c1-300)"
+ say "$tag PID: $(adb shell pidof $PKG)"
+ say "$tag TOP: $(adb shell dumpsys activity activities | grep -m1 topResumedActivity)"
+ adb logcat -d -b crash > shots/$tag-crash.txt; adb logcat -d -s AndroidRuntime:E ActivityManager:I > shots/$tag-err.txt
+ say "$tag CRASHLINES: $(wc -l < shots/$tag-crash.txt)"; }
+dupround A
+adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE deny
+SUF=c2; mkcopies app_fl app_other app_ms_kbd; sleep 60
+dupround B
 cat $L
