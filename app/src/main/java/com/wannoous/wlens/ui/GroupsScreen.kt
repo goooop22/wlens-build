@@ -292,7 +292,7 @@ fun SectionIcon(key: String, locked: Boolean, custom: Boolean) {
             "maps" -> Icons.Filled.Place
             "study" -> Icons.Filled.MenuBook
             "tickets" -> Icons.Filled.ConfirmationNumber
-            "qr" -> Icons.Filled.QrCode
+            "qr" -> Icons.Filled.CropFree
             "+" -> Icons.Filled.Add
             else -> Icons.Filled.Folder
         }
