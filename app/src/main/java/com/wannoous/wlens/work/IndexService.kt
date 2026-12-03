@@ -92,7 +92,7 @@ class IndexService : Service() {
                 .setSmallIcon(R.drawable.ic_stat_index)
                 .setContentTitle(ctx.getString(R.string.index_title))
                 .setContentText(if (left > 0) ctx.getString(R.string.index_left, left) else ctx.getString(R.string.index_working))
-                .setOngoing(true).setOnlyAlertOnce(true).setSilent(true)
+                .setOngoing(true).setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_PROGRESS)
                 .setContentIntent(open)
                 .build()
