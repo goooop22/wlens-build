@@ -1,0 +1,19 @@
+total 92
+drwxr-xr-x  2 runner runner  4096 Dec  3 07:25 .
+drwxr-xr-x 11 runner runner  4096 Dec  3 07:24 ..
+-rw-r--r--  1 runner runner 18044 Dec  3 07:25 Screenshot_blankB.png
+-rw-r--r--  1 runner runner 55735 Dec  3 07:25 Screenshot_textA.png
+-rw-r--r--  1 runner runner   510 Dec  3 07:24 a.html
+-rw-r--r--  1 runner runner   188 Dec  3 07:24 b.html
+FIRST READ:
+12-03 07:26:14.437  6308  6337 I WLensOCR: paddle Screenshot_textA.png: 147 chars: ورة الكهرباء لشهر نوفمبر
+12-03 07:26:15.437  6308  6328 I WLensOCR: paddle Screenshot_blankB.png: 0 chars: 
+tap reread1 at [540 1448]
+tap reread2 at [540 1448]
+tap reread3 at [540 1448]
+tap reread4 at [540 1448]
+REREADS:
+12-03 07:26:46.982  6308  6399 I WLensOCR: paddle Screenshot_textA.png: 147 chars: ورة الكهرباء لشهر نوفمبر
+12-03 07:27:11.068  6308  6338 I WLensOCR: paddle Screenshot_textA.png: 147 chars: ورة الكهرباء لشهر نوفمبر
+12-03 07:27:34.712  6308  6399 I WLensOCR: paddle Screenshot_blankB.png: 0 chars: 
+12-03 07:27:58.741  6308  6338 I WLensOCR: paddle Screenshot_blankB.png: 0 chars: 
