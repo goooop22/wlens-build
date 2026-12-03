@@ -366,4 +366,8 @@
     </plurals>
     <string name="scope_more">+%d more</string>
     <string name="scope_change_hint">Tap “Change” to see and edit all folders</string>
+    <string name="reindex_folder">Re-index folder</string>
+    <string name="reindex_folder_title">Re-index folder %s?</string>
+    <string name="reindex_folder_msg">The recognized text of %s shots in this folder only will be cleared and read again. Other folders, your shots and your sections are not affected.</string>
+    <string name="reindex_folder_confirm">Re-index</string>
 </resources>

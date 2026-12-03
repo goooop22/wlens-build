@@ -361,4 +361,8 @@
     </plurals>
     <string name="scope_more">و%d أخرى</string>
     <string name="scope_change_hint">اضغط «تغيير» لعرض كل المجلدات وتعديلها</string>
+    <string name="reindex_folder">إعادة فهرسة المجلد</string>
+    <string name="reindex_folder_title">إعادة فهرسة مجلد %s؟</string>
+    <string name="reindex_folder_msg">سيُمسح النص المقروء لـ %s لقطة في هذا المجلد فقط ويُقرأ من جديد. بقية المجلدات ولقطاتك وأقسامك لن تتأثر.</string>
+    <string name="reindex_folder_confirm">إعادة الفهرسة</string>
 </resources>
