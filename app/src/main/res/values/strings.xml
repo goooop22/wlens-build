@@ -342,6 +342,10 @@
     <string name="upd_manual">Manual only</string>
     <string name="upd_new_badge">New version available</string>
     <string name="index_notif">Background reading notification</string>
+    <string name="notif_denied_title">Notification permission not granted</string>
+    <string name="notif_denied_body">The background reading notification will not show because notifications are not allowed, so the option stays off. Reading itself keeps going, just without a notification. You can allow it in system settings, then turn the option on.</string>
+    <string name="notif_open_settings">Open settings</string>
+    <string name="ok_btn">OK</string>
     <string name="index_notif_sub">Keeps reading going even if you leave the app</string>
     <string name="remove_from_section_named">Remove from section %1$s</string>
     <string name="deleted_snackbar">Image deleted</string>

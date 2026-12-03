@@ -333,6 +333,10 @@
     <string name="upd_manual">يدوياً فقط</string>
     <string name="upd_new_badge">يتوفر إصدار جديد</string>
     <string name="index_notif">إشعار القراءة في الخلفية</string>
+    <string name="notif_denied_title">إذن الإشعارات غير ممنوح</string>
+    <string name="notif_denied_body">لن يظهر إشعار القراءة في الخلفية لأن إذن الإشعارات لم يُمنح، فبقي الخيار معطّلاً. القراءة نفسها لا تتوقف، لكنها بلا إشعار. يمكنك منح الإذن من إعدادات النظام ثم تفعيل الخيار.</string>
+    <string name="notif_open_settings">فتح الإعدادات</string>
+    <string name="ok_btn">حسنًا</string>
     <string name="index_notif_sub">تبقى القراءة شغّالة حتى لو خرجت من التطبيق</string>
     <string name="remove_from_section_named">إزالة من قسم %1$s</string>
     <string name="deleted_snackbar">تم حذف الصورة</string>

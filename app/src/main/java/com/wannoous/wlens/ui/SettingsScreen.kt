@@ -1,6 +1,17 @@
 package com.wannoous.wlens.ui
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -79,10 +90,44 @@ fun SettingsScreen(
             stringResource(R.string.auto_scan), stringResource(R.string.auto_scan_sub),
             prefs.autoScan
         ) { v -> scope.launch { vm.settings.setAutoScan(v) } }
+        // The notification needs the runtime permission on Android 13+: ask when the toggle is switched on; if refused, keep it off and explain.
+        val notifCtx = LocalContext.current
+        fun notifAllowed() = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(notifCtx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        var notifGranted by remember { mutableStateOf(notifAllowed()) }
+        var notifDenied by remember { mutableStateOf(false) }
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(lifecycleOwner) {
+            val ob = LifecycleEventObserver { _, ev -> if (ev == Lifecycle.Event.ON_RESUME) notifGranted = notifAllowed() }
+            lifecycleOwner.lifecycle.addObserver(ob)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(ob) }
+        }
+        val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+            notifGranted = ok
+            if (ok) scope.launch { vm.settings.setIndexNotif(true) } else { scope.launch { vm.settings.setIndexNotif(false) }; notifDenied = true }
+        }
         ToggleRow(
             stringResource(R.string.index_notif), stringResource(R.string.index_notif_sub),
-            prefs.indexNotif
-        ) { v -> scope.launch { vm.settings.setIndexNotif(v) } }
+            prefs.indexNotif && notifGranted
+        ) { v ->
+            if (!v) scope.launch { vm.settings.setIndexNotif(false) }
+            else if (notifAllowed()) { notifGranted = true; scope.launch { vm.settings.setIndexNotif(true) } }
+            else notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (notifDenied) {
+            AlertDialog(
+                onDismissRequest = { notifDenied = false },
+                title = { Text(stringResource(R.string.notif_denied_title)) },
+                text = { Text(stringResource(R.string.notif_denied_body)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        notifDenied = false
+                        try { notifCtx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, notifCtx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        catch (e: Exception) { notifCtx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + notifCtx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }) { Text(stringResource(R.string.notif_open_settings)) }
+                },
+                dismissButton = { TextButton(onClick = { notifDenied = false }) { Text(stringResource(R.string.ok_btn)) } }
+            )
+        }
         ClickRow(stringResource(R.string.rescan_now), stringResource(R.string.rescan_sub), null) { rescanConfirm = true }
 
         // ---- search scope ----
