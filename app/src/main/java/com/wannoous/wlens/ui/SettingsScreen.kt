@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -102,7 +103,7 @@ fun SettingsScreen(
                     Text(scopeTitle, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
                     if (scopeNames.isNotEmpty()) {
                         Spacer(Modifier.height(3.dp))
-                        Text(stringResource(R.string.scope_folders_count, scopeNames.size), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(pluralStringResource(R.plurals.scope_folders_count, scopeNames.size, scopeNames.size), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 OutlinedButton(onClick = { scanFolderSheet = true }) { Text(stringResource(R.string.change)) }
