@@ -333,4 +333,5 @@
     <string name="upd_new_badge">يتوفر إصدار جديد</string>
     <string name="index_notif">إشعار القراءة في الخلفية</string>
     <string name="index_notif_sub">تبقى القراءة شغّالة حتى لو خرجت من التطبيق</string>
+    <string name="remove_from_section">إزالة من قسم %1$s</string>
 </resources>

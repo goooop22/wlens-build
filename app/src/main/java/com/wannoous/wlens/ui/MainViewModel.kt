@@ -349,10 +349,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         bulkEvent.value = BulkEvent(ids.size, target, System.currentTimeMillis())
     }
 
+    private var lastUnstarId: Long? = null
+
+    /** Detail button: take one shot out of the section it was opened from. Favorites only drops the star. Never deletes the image. */
+    fun removeFromSection(id: Long, key: String) = viewModelScope.launch {
+        if (key == Sec.FAV) {
+            lastBulk = emptyList()
+            lastUnstarId = id
+            dao.setStarred(id, false)
+            bulkEvent.value = BulkEvent(1, null, System.currentTimeMillis())
+        } else {
+            lastUnstarId = null
+            lastBulk = dao.catStates(listOf(id))
+            dao.moveToSection(listOf(id), null)
+            bulkEvent.value = BulkEvent(1, null, System.currentTimeMillis())
+        }
+    }
+
     /** Restore the filing the last bulk move replaced. */
     fun undoLastBulk() = viewModelScope.launch {
         val old = lastBulk
         lastBulk = emptyList()
+        lastUnstarId?.let { dao.setStarred(it, true) }
+        lastUnstarId = null
         for (s in old) dao.setCategory(s.id, s.category, s.catManual)
         bulkEvent.value = null
     }

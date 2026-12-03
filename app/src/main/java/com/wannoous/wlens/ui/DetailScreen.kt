@@ -83,7 +83,9 @@ fun DetailScreen(
     neighborIds: List<Long> = emptyList(),
     onBack: () -> Unit,
     onShare: (Shot) -> Unit,
-    onTrash: (Shot) -> Unit
+    onTrash: (Shot) -> Unit,
+    sourceSection: String? = null,
+    onRemoveFromSection: (Shot) -> Unit = {}
 ) {
     var curId by remember(shotId) { mutableStateOf(shotId) }
     val shot by vm.shotFlow(curId).collectAsState(initial = null)
@@ -260,6 +262,17 @@ fun DetailScreen(
             }
             OutlinedButton(onClick = { pickGroup = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.add_to_group), fontSize = 13.sp, maxLines = 1, softWrap = false)
+            }
+            // only when opened from inside a section the shot really belongs to
+            val inSource = sourceSection != null &&
+                (if (sourceSection == Sec.FAV) s.starred else s.category == sourceSection)
+            if (inSource) {
+                OutlinedButton(
+                    onClick = { onRemoveFromSection(s) }, modifier = Modifier.fillMaxWidth(),
+                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                ) {
+                    Text(stringResource(R.string.remove_from_section, sectionName(sourceSection!!, collections)), fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                }
             }
             OutlinedButton(
                 onClick = { confirmDeleteShot = true }, modifier = Modifier.fillMaxWidth(),
@@ -613,4 +626,21 @@ private fun InfoLine(label: String, value: String) {
         Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
     }
+}
+
+
+/** Snackbar with Undo for "remove from section" done on screens that sit over Home (Detail, section lists). Home hosts its own. */
+@Composable
+fun SectionUndoHost(vm: MainViewModel, modifier: Modifier = Modifier) {
+    val host = remember { androidx.compose.material3.SnackbarHostState() }
+    val ev by vm.bulkEvent.collectAsState()
+    val undoLabel = stringResource(R.string.undo)
+    val msg = ev?.let { stringResource(R.string.removed_snackbar, fmtNum(it.count)) }
+    LaunchedEffect(ev) {
+        if (ev != null) {
+            val res = host.showSnackbar(msg ?: "", actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Long)
+            if (res == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.undoLastBulk() else vm.clearBulkEvent()
+        }
+    }
+    androidx.compose.material3.SnackbarHost(host, modifier = modifier.padding(bottom = 12.dp))
 }

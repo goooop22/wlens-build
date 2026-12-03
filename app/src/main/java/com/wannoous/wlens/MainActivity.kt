@@ -576,6 +576,17 @@ class MainActivity : AppCompatActivity() {
                             vm, o.id, o.ids,
                             onBack = { overlay = o.from ?: Overlay.None },
                             onShare = { shareShot(it) },
+                            sourceSection = (o.from as? Overlay.ShotList)?.key?.takeIf { it.startsWith("col:") }?.removePrefix("col:"),
+                            onRemoveFromSection = {
+                                val key = (o.from as? Overlay.ShotList)?.key?.removePrefix("col:") ?: return@DetailScreen
+                                vm.removeFromSection(it.id, key)
+                                // same hand-over as delete: next shot of the list, or back to the section when it was the only one
+                                val ids = o.ids
+                                val at = ids.indexOf(it.id)
+                                val rest = ids.filter { id -> id != it.id }
+                                val nextId = if (at < 0 || rest.isEmpty()) null else rest[minOf(at, rest.size - 1)]
+                                overlay = if (nextId != null) Overlay.Detail(nextId, rest, o.from) else (o.from ?: Overlay.None)
+                            },
                             onTrash = {
                                 deleteForever(listOf(it))
                                 // open the next shot of the same list (the one after it, or the previous when it was last);
@@ -635,6 +646,7 @@ class MainActivity : AppCompatActivity() {
                         onOpenSearch = { overlay = Overlay.Search }
                     )
                 }
+                if (overlay !is Overlay.None) SectionUndoHost(vm, Modifier.align(Alignment.BottomCenter))
             }
         }
 
