@@ -82,7 +82,7 @@
     <!-- Groups -->
     <string name="groups_title">Collections</string>
     <string name="groups_auto">Auto organized</string>
-    <string name="new_group">New collection +</string>
+    <string name="new_group">New collection</string>
     <string name="new_group_hint">Collection name</string>
     <string name="create">Create</string>
     <string name="smart_suggestions">Smart suggestions</string>
@@ -357,4 +357,5 @@
     <string name="type_settings_title">Manage data types</string>
     <string name="type_settings_sub">Drag to reorder, and use the switch to show or hide a type.</string>
     <string name="type_hidden_note">A hidden type disappears from the filter strip. You can bring it back here any time.</string>
+    <string name="new_group_sub">Create a category</string>
 </resources>

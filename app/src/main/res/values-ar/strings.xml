@@ -76,7 +76,7 @@
 
     <string name="groups_title">المجموعات</string>
     <string name="groups_auto">تنظيم تلقائي</string>
-    <string name="new_group">مجموعة جديدة +</string>
+    <string name="new_group">مجموعة جديدة</string>
     <string name="new_group_hint">اسم المجموعة</string>
     <string name="create">إنشاء</string>
     <string name="smart_suggestions">اقتراحات ذكية</string>
@@ -348,4 +348,5 @@
     <string name="type_settings_title">إدارة أنواع البيانات</string>
     <string name="type_settings_sub">اسحب للترتيب، وبدّل المفتاح لإظهار النوع أو إخفائه.</string>
     <string name="type_hidden_note">النوع المخفي لا يظهر في شريط التصفية، ويمكنك إعادته من هنا في أي وقت.</string>
+    <string name="new_group_sub">أنشئ فئة</string>
 </resources>

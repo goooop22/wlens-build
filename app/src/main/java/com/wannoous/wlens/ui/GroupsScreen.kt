@@ -1,6 +1,13 @@
 package com.wannoous.wlens.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
@@ -10,6 +17,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.material.icons.filled.Folder
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ConfirmationNumber
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Link
+import androidx.compose.material.icons.filled.ChatBubbleOutline
+import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Star
@@ -47,10 +64,32 @@ fun GroupsScreen(
     val locked by vm.lockedNow.collectAsState()
     val starred by vm.starredCount.collectAsState()
     var newGroup by remember { mutableStateOf(false) }
+    val workApps = remember(appKeys) { mutableStateListOf<String>().apply { addAll(appKeys) } }
+    val workCats = remember(catKeys) { mutableStateListOf<String>().apply { addAll(catKeys) } }
+    val cardBounds = remember { HashMap<String, Rect>() }
+    var dragKey by remember { mutableStateOf<String?>(null) }
+    fun saveOrder() = vm.setSectionOrder(workApps.toList() + workCats.toList())
+    fun dragMod(k: String, list: androidx.compose.runtime.snapshots.SnapshotStateList<String>, custom: Boolean): Modifier =
+        Modifier.gridDrag(k, cardBounds,
+            onStart = { dragKey = k },
+            onMove = { abs ->
+                val me = list.indexOf(k)
+                val hit = list.firstOrNull { it != k && cardBounds[it]?.contains(abs) == true }
+                if (hit != null && me >= 0) {
+                    val hi = list.indexOf(hit)
+                    list[me] = hit; list[hi] = k
+                    val a = cardBounds[k]; val b = cardBounds[hit]
+                    if (a != null && b != null) { cardBounds[k] = b; cardBounds[hit] = a }
+                }
+            },
+            onEnd = { moved ->
+                dragKey = null
+                if (moved) saveOrder() else if (custom) onEditGroup(k)
+            })
 
     val pending by vm.pendingCount.collectAsState()
     val indexing = pending > 0
-    val liveApps = appKeys.filter { (counts[it] ?: 0) > 0 }
+    val liveApps = workApps.filter { (counts[it] ?: 0) > 0 }
     // while a re-index runs, keep showing the sections that were there before it, greyed as updating
     var lastApps by remember { mutableStateOf(liveApps) }
     LaunchedEffect(liveApps, indexing) { if (!indexing) lastApps = liveApps }
@@ -108,8 +147,9 @@ fun GroupsScreen(
                                 lockedLabel = lockedLabel,
                                 updating = updating,
                                 updatingLabel = updatingLabel,
-                                preview = visible.firstOrNull { it.category == k },
-                                modifier = Modifier.weight(1f)
+                                preview = null,
+                                highlighted = dragKey == k,
+                                modifier = Modifier.weight(1f).then(dragMod(k, workApps, false))
                             ) { onOpenSection(k) }
                         }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -120,7 +160,7 @@ fun GroupsScreen(
 
         SectionLabel(stringResource(R.string.sections_cats))
         Column(modifier = Modifier.padding(horizontal = 11.dp)) {
-            val all: List<String?> = catKeys + null
+            val all: List<String?> = workCats.toList() + null
             for (pair in all.chunked(2)) {
                 Row(modifier = Modifier.fillMaxWidth()) {
                     for (k in pair) {
@@ -130,12 +170,14 @@ fun GroupsScreen(
                                 name = sectionName(k, collections),
                                 countText = if (k in locked) lockedLabel else stringResource(R.string.group_items, fmtNum(counts[k] ?: 0)),
                                 locked = k in locked,
-                                modifier = Modifier.weight(1f),
-                                onLongClick = if (col?.custom == true) { { onEditGroup(col.key) } } else null
+                                iconKey = k, custom = col?.custom == true,
+                                highlighted = dragKey == k,
+                                modifier = Modifier.weight(1f).then(dragMod(k, workCats, col?.custom == true))
                             ) { onOpenSection(k) }
                         } else {
                             CategoryCard(
-                                name = stringResource(R.string.new_group), countText = "", locked = false,
+                                name = stringResource(R.string.new_group), countText = stringResource(R.string.new_group_sub), locked = false,
+                                iconKey = "+",
                                 modifier = Modifier.weight(1f)
                             ) { newGroup = true }
                         }
@@ -186,56 +228,100 @@ fun GroupsScreen(
 fun AppCard(
     name: String, count: Int, key: String, locked: Boolean, lockedLabel: String,
     updating: Boolean = false, updatingLabel: String = "",
-    preview: com.wannoous.wlens.data.Shot?, modifier: Modifier = Modifier, onClick: () -> Unit
+    preview: com.wannoous.wlens.data.Shot? = null, highlighted: Boolean = false, modifier: Modifier = Modifier, onClick: () -> Unit
 ) {
-    Column(
-        modifier = modifier
-            .padding(5.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .alpha(if (updating) 0.55f else 1f)
-            .clickable(enabled = !updating, onClick = onClick)
-    ) {
-        Box(modifier = Modifier.fillMaxWidth().height(96.dp).background(Sec.tint(key)), contentAlignment = Alignment.Center) {
-            if (locked) {
-                Icon(Icons.Filled.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(30.dp))
-            } else if (preview != null && !updating) {
-                AsyncImage(preview.uri, null, contentScale = ContentScale.Crop, alignment = Alignment.TopCenter, modifier = Modifier.fillMaxSize())
+    SectionCard(
+        name = name,
+        countText = if (locked) lockedLabel else if (updating) updatingLabel else stringResource(R.string.group_items, fmtNum(count)),
+        locked = locked, iconKey = key, custom = false, highlighted = highlighted,
+        modifier = modifier.alpha(if (updating) 0.55f else 1f), onClick = { if (!updating) onClick() }
+    )
+}
+
+@Composable
+fun CategoryCard(name: String, countText: String, locked: Boolean, modifier: Modifier = Modifier, iconKey: String = "", custom: Boolean = false, highlighted: Boolean = false, onClick: () -> Unit) {
+    SectionCard(name, countText, locked, iconKey, custom, highlighted, modifier, onClick)
+}
+
+/** One card size for apps and categories: icon on the start, name + count. */
+@Composable
+fun SectionCard(name: String, countText: String, locked: Boolean, iconKey: String, custom: Boolean, highlighted: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(20.dp)
+    Box(modifier = modifier.padding(5.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 76.dp)
+                .background(if (highlighted) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f).compositeOver(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)) else MaterialTheme.colorScheme.surfaceVariant, shape)
+                .then(if (highlighted) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
+                .clip(shape)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                Text(countText, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
-        }
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Text(name, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-            Text(
-                if (locked) lockedLabel else if (updating) updatingLabel else stringResource(R.string.group_items, fmtNum(count)),
-                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            SectionIcon(iconKey, locked, custom)
         }
     }
 }
 
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-fun CategoryCard(name: String, countText: String, locked: Boolean, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .padding(5.dp)
-            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(20.dp))
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 16.dp, vertical = 14.dp)
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
-            if (countText.isNotEmpty()) Text(countText, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun SectionIcon(key: String, locked: Boolean, custom: Boolean) {
+    val brand: Pair<Color, String>? = when (key) {
+        "whatsapp" -> Color(0xFF1F8F55) to "W"
+        "telegram" -> Color(0xFF2AABEE) to "T"
+        "messenger" -> Color(0xFF7B4DFF) to "M"
+        "fblite" -> Color(0xFF1877F2) to "f"
+        else -> null
+    }
+    if (brand != null) {
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(34.dp).background(brand.first, androidx.compose.foundation.shape.CircleShape)) {
+            if (locked) Icon(Icons.Filled.Lock, null, tint = Color.White, modifier = Modifier.size(18.dp))
+            else Text(brand.second, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        }
+    } else {
+        val vec = when (key) {
+            "receipts" -> Icons.Filled.Receipt
+            "chats" -> Icons.Filled.ChatBubbleOutline
+            "links" -> Icons.Filled.Link
+            "codes" -> Icons.Filled.Code
+            "maps" -> Icons.Filled.Place
+            "study" -> Icons.Filled.MenuBook
+            "tickets" -> Icons.Filled.ConfirmationNumber
+            "+" -> Icons.Filled.Add
+            else -> Icons.Filled.Folder
         }
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(34.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
         ) {
-            if (locked) Icon(Icons.Filled.Lock, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+            Icon(if (locked) Icons.Filled.Lock else vec, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(20.dp))
         }
     }
 }
+
+/** Long-press then drag; the card stays in its cell and swaps with the cell under the finger. */
+fun Modifier.gridDrag(
+    key: String, bounds: HashMap<String, Rect>,
+    onStart: () -> Unit, onMove: (Offset) -> Unit, onEnd: (Boolean) -> Unit
+): Modifier = this
+    .onGloballyPositioned { bounds[key] = it.boundsInRoot() }
+    .pointerInput(key) {
+        var abs = Offset.Zero; var start = Offset.Zero; var moved = false
+        detectDragGesturesAfterLongPress(
+            onDragStart = { o -> abs = (bounds[key]?.topLeft ?: Offset.Zero) + o; start = abs; moved = false; onStart() },
+            onDrag = { change, amt ->
+                change.consume(); abs += amt
+                if ((abs - start).getDistance() > 24f) moved = true
+                onMove(abs)
+            },
+            onDragEnd = { onEnd(moved) },
+            onDragCancel = { onEnd(false) }
+        )
+    }
 
 @Composable
 fun GroupCard(name: String, count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
