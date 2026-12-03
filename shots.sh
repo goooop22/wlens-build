@@ -91,19 +91,11 @@ say "== detection log (expect det1 whatsapp, det2 whatsapp, det3 fblite, det4 ch
 adb logcat -d | grep -E "WLensChat" | sed -E 's/^.* I WLensChat: //' | cut -c1-420 | tee -a $L
 cap() { adb exec-out screencap -p > shots/real-$1.png; }
 adb shell am force-stop $PKG; sleep 2; adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 15; anr
-cap 1-home
-G=$(python3 - <<'PY'
-PY
-)
-dump shots/h.xml; XY=$(python3 ui.py find shots/h.xml has 'إدارة أنواع البيانات'); say "gear: $XY"
-if [ -n "$XY" ]; then adb shell input tap $XY; sleep 2; cap 5-gear-sheet; adb shell input keyevent KEYCODE_BACK; sleep 1; fi
-dump shots/h.xml; XY=$(python3 ui.py find shots/h.xml exact 'المجموعات'); adb shell input tap $XY; sleep 3; cap 2-groups
-adb shell input swipe 540 1700 540 700 400; sleep 1; cap 2b-groups-scrolled
-dump shots/h.xml; XY=$(python3 ui.py find shots/h.xml exact 'الرئيسية'); adb shell input tap $XY; sleep 3
-dump shots/h.xml; XY=$(python3 ui.py find shots/h.xml has 'Screenshot_det4'); say "shot: $XY"; adb shell input tap $XY; sleep 3; cap 3-detail
-adb shell input swipe 540 1900 540 900 400; sleep 1; cap 3b-detail-scrolled
-adb shell input keyevent KEYCODE_BACK; sleep 2
-dump shots/h.xml; XY=$(python3 ui.py find shots/h.xml exact 'الإعدادات'); adb shell input tap $XY; sleep 3; cap 4-settings
-adb shell input swipe 540 1900 540 600 400; sleep 1; cap 4b-settings-scrolled
-adb shell input swipe 540 1900 540 600 400; sleep 1; cap 4c-settings-scrolled2
-dump shots/h.xml; say "SETTINGS texts: $(python3 ui.py texts shots/h.xml | cut -c1-500)"
+dump shots/h.xml; XY=$(python3 ui.py find shots/h.xml exact 'المجموعات'); adb shell input tap $XY; sleep 3
+dump shots/h.xml; XY=$(python3 ui.py find shots/h.xml exact 'محادثات'); say "card: $XY"; adb shell input tap $XY; sleep 3; cap s1-section
+dump shots/h.xml; say "SECTION: $(python3 ui.py texts shots/h.xml | cut -c1-400)"
+XY=$(python3 ui.py find shots/h.xml has 'Screenshot_det'); say "shot: $XY"
+if [ -z "$XY" ]; then XY="180 520"; fi
+adb shell input tap $XY; sleep 3; cap s2-detail-top
+adb shell input swipe 540 1900 540 700 400; sleep 1; cap s3-detail-bottom
+dump shots/h.xml; say "DETAIL: $(python3 ui.py texts shots/h.xml | cut -c1-600)"
