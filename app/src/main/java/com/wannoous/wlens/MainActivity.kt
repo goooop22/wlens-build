@@ -668,7 +668,7 @@ class MainActivity : AppCompatActivity() {
                     removedCtx = null
                     vm.removalUndone.value = null
                 }
-                SectionUndoHost(vm, Modifier.align(Alignment.BottomCenter))
+                SectionUndoHost(vm, Modifier.align(Alignment.TopCenter).statusBarsPadding())
             }
         }
 

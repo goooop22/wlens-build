@@ -25,4 +25,20 @@ adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; slee
 dump shots/ic-home.xml; cap ic-home; say "HOME: $(python3 ui.py texts shots/ic-home.xml | cut -c1-500)"
 tapt exact "روابط"; sleep 4; dump shots/ic-links.xml; cap ic-links; say "LINKS: $(python3 ui.py texts shots/ic-links.xml | cut -c1-400)"
 tapt has "المجموعات"; sleep 4; dump shots/ic-groups.xml; cap ic-groups; say "GROUPS: $(python3 ui.py texts shots/ic-groups.xml | cut -c1-500)"
+tapt has "الرئيسية"; sleep 4
+adb shell input tap 200 1300; sleep 4; dump shots/d1.xml; cap d1
+adb shell input tap 540 900; sleep 3; dump shots/d2.xml; cap d2; say "VIEWER: $(python3 ui.py texts shots/d2.xml | cut -c1-300)"
+cat > lowest.py <<'PY'
+import re,sys,xml.etree.ElementTree as ET
+best=None
+for n in ET.parse(sys.argv[1]).iter('node'):
+    if (n.get('text') or '')==sys.argv[2]:
+        b=list(map(int,re.findall(r'\d+',n.get('bounds'))))
+        if best is None or b[1]>best[1]: best=b
+if best: print((best[0]+best[2])//2,(best[1]+best[3])//2)
+PY
+XY=$(python3 lowest.py shots/d2.xml "حذف"); say "DELETE_BTN at: $XY"
+adb shell input tap $XY; sleep 1; dump shots/d3.xml; cap d3; say "AFTER_DELETE: $(python3 ui.py texts shots/d3.xml | cut -c1-400)"
+say "DIALOG_PRESENT: $(grep -c 'confirm\|هل تريد حذف\|حذف اللقطة' shots/d3.xml)"
+sleep 1; cap d4
 cat $L
