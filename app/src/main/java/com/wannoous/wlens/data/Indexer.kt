@@ -370,6 +370,7 @@ object Indexer {
                 text = res.text.trim()
                 chatApp = ChatUi.detect(res.lines.map { it.text to it.yFrac }, res.top, res.bottom, res.kbOpen, res.mid)
                 if (chatApp != null) Log.i("WLensOCR", "chat UI $chatApp detected in ${shot.name}")
+                Log.i("WLensChat", "${shot.name} -> $chatApp | top=" + res.top?.let { "%.3f/%.0f".format(it.sat, it.hue) } + " bottom=" + res.bottom?.let { "%.3f/%.0f".format(it.sat, it.hue) } + " mid(dg=" + res.mid?.let { "%.4f beige=%.3f blue=%.4f".format(it.waDarkGreen, it.waBeige, it.blueBubble) } + ") lines=" + res.lines.take(12).joinToString(" | ") { "%s@%.2f".format(it.text, it.yFrac) })
                 Log.i("WLensOCR", "paddle ${shot.name}: ${text.length} chars: ${text.take(120)}")
             }
         } catch (e: Exception) {
