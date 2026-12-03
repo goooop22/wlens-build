@@ -1,0 +1,7 @@
+== log
+12-03 08:58:23.426  5935  5985 I WLensOCR: chat UI telegram detected in Screenshot_waTest.png
+12-03 08:58:23.428  5935  5985 I WLensChat: Screenshot_waTest.png lines=+20 10 12345678@0.07 | آخر ظهور اليوم الساعة ٠٤٠٢ م@0.10 | انت مجنون@0.33 | انتي اسمك حنين@0.48 | انت مالك@0.56 | امشي ياله@0.76 | cba@0.77 | الرسالة@0.86 top=0.000/0 bottom=0.000/0 kb=false -> telegram
+12-03 08:58:23.428  5935  5985 I WLensOCR: paddle Screenshot_waTest.png: 100 chars: +20 10 12345678
+== db
+('Screenshot_waTest.png', 'telegram', 0, 1)
+('+20 10 12345678\nآخر ظهور اليوم الساعة ٠٤٠٢ م\nانت مجنون\nانتي اسمك حنين\nانت مالك\nامشي ياله\ncba\nالرسالة',)
