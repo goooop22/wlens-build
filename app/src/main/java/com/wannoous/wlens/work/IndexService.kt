@@ -39,8 +39,9 @@ class IndexService : Service() {
             startForeground(NOTIF_ID, notification(this, -1), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } catch (e: Exception) {
             Log.e("WLensSvc", "startForeground failed: ${e.javaClass.simpleName}: ${e.message}")
-            stopSelf(); return START_NOT_STICKY
+            running = false; stopSelf(); return START_NOT_STICKY
         }
+        running = true
         Log.i("WLensSvc", "service started")
         if (job?.isActive != true) {
             job = scope.launch {
@@ -62,6 +63,7 @@ class IndexService : Service() {
                     Log.e("WLensSvc", "scan failed: ${e.javaClass.simpleName}: ${e.message}")
                 } finally {
                     ticker.cancel()
+                    running = false
                     Log.i("WLensSvc", "service done")
                     stopForeground(STOP_FOREGROUND_REMOVE)
                     stopSelf()
@@ -79,6 +81,7 @@ class IndexService : Service() {
     companion object {
         private const val CHANNEL = "wlens_index"
         private const val NOTIF_ID = 4201
+        @Volatile var running = false
 
         fun notification(ctx: Context, left: Int): Notification {
             val nm = ctx.getSystemService(NotificationManager::class.java)
