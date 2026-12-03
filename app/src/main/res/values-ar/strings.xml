@@ -7,7 +7,7 @@
     <string name="nav_groups">المجموعات</string>
     <string name="nav_settings">الإعدادات</string>
 
-    <string name="home_title">لقطاتي</string>
+    <string name="home_title">W Lens</string>
     <string name="home_count">%1$s لقطة</string>
     <string name="home_search_hint">ابحث…</string>
     <string name="filter_all">الكل</string>

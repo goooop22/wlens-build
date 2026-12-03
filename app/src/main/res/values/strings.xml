@@ -9,7 +9,7 @@
     <string name="nav_settings">Settings</string>
 
     <!-- Home -->
-    <string name="home_title">My Shots</string>
+    <string name="home_title">W Lens</string>
     <string name="home_count">%1$s shots</string>
     <string name="home_search_hint">Search…</string>
     <string name="filter_all">All</string>
