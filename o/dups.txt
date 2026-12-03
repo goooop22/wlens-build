@@ -1,0 +1,13 @@
+ANR dialog seen, tapping Wait
+DUPS 1 texts: ["Pixel Launcher isn't responding", 'Close app', 'Wait']
+DUPS summary before: []
+{'t': 'Close app', 'c': True, 'en': True, 'b': (70, 1170, 1010, 1296), 'w': 940, 'h': 126}
+{'t': 'Wait', 'c': True, 'en': True, 'b': (70, 1296, 1010, 1422), 'w': 940, 'h': 126}
+tap thumb0 at 
+DUPS summary after 1 tap: []
+tap open-button at 
+DUPS summary after open+BACK (selection kept if equal to 'after 1 tap'): []
+DUPS summary after 2nd tap on same thumb (should equal before): []
+ANR dialog seen, tapping Wait
+DETAIL texts: ["Pixel Launcher isn't responding", 'Close app', 'Wait']
+('Call 01025879077 now\nIBAN EECG38 0019 0005 0000 0000 2631 8000 2\nCard 4111 1111 1111 1111\nKIM1CG-20261 IMCG-20261\ncodes 6202 and 1408\nmail sara.k@example.com\nsite www.example.com/pay\nfile Screenshot 20261204-153012',)
