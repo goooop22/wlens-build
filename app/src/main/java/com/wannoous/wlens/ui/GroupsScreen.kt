@@ -70,23 +70,23 @@ fun GroupsScreen(
     val workCats = remember(catKeys) { mutableStateListOf<String>().apply { addAll(catKeys) } }
     val cardBounds = remember { HashMap<String, Rect>() }
     var dragKey by remember { mutableStateOf<String?>(null) }
+    // the cell under the finger; the swap happens on release, so no card is moved in the layout during the gesture (moving a laid-out node cancels its own touch gesture)
+    var dropKey by remember { mutableStateOf<String?>(null) }
     fun saveOrder() = vm.setSectionOrder(workApps.toList() + workCats.toList())
     fun dragMod(k: String, list: androidx.compose.runtime.snapshots.SnapshotStateList<String>, custom: Boolean): Modifier =
         Modifier.gridDrag(k, cardBounds,
             onStart = { dragKey = k },
             onMove = { abs ->
-                val me = list.indexOf(k)
-                val hit = list.firstOrNull { it != k && cardBounds[it]?.contains(abs) == true }
-                if (hit != null && me >= 0) {
-                    val hi = list.indexOf(hit)
-                    list[me] = hit; list[hi] = k
-                    val a = cardBounds[k]; val b = cardBounds[hit]
-                    if (a != null && b != null) { cardBounds[k] = b; cardBounds[hit] = a }
-                }
+                dropKey = list.firstOrNull { it != k && cardBounds[it]?.contains(abs) == true }
             },
             onEnd = { moved ->
-                dragKey = null
-                if (moved) saveOrder() else if (custom) onEditGroup(k)
+                val hit = dropKey
+                dragKey = null; dropKey = null
+                val me = list.indexOf(k)
+                if (hit != null && me >= 0) {
+                    val hi = list.indexOf(hit)
+                    if (hi >= 0) { list[me] = hit; list[hi] = k; saveOrder() }
+                } else if (!moved && custom) onEditGroup(k)
             })
 
     val pending by vm.pendingCount.collectAsState()
@@ -151,7 +151,7 @@ fun GroupsScreen(
                                 updating = updating,
                                 updatingLabel = updatingLabel,
                                 preview = null,
-                                highlighted = dragKey == k,
+                                highlighted = dragKey == k || dropKey == k,
                                 modifier = Modifier.fillMaxWidth(0.5f).then(dragMod(k, workApps, false))
                             ) { onOpenSection(k) }
                         }
@@ -174,7 +174,7 @@ fun GroupsScreen(
                                 countText = if (k in locked) lockedLabel else stringResource(R.string.group_items, fmtNum(counts[k] ?: 0)),
                                 locked = k in locked,
                                 iconKey = k, custom = col?.custom == true,
-                                highlighted = dragKey == k,
+                                highlighted = dragKey == k || dropKey == k,
                                 modifier = Modifier.fillMaxWidth(0.5f).then(dragMod(k, workCats, col?.custom == true))
                             ) { onOpenSection(k) }
                         } else {
