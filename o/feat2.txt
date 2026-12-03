@@ -1,0 +1,36 @@
+(10, 10)
+DUPS before: ['Duplicate shots', '6 shots · 0 MB', 'Select all', 'Group 1 of 3', 'Different folders', 'Screenshot_dupE.png', 'Original', 'Screenshots', 'tg_dupF.png', 'Duplicate', 'Telegram', '100% match', '0.0 MB', 'Group 2 of 3', 'Same folder', 'Screenshot_secA.png', 'Original', 'Screenshots', 'Screenshot_secB.png', 'Duplicate', 'Screenshots', 'Screenshot_secC.png', 'Duplicate', 'Screenshots', '100% match', '0.0 MB', 'Group 3 of 3', 'Same folder', 'Screenshot_dupA.png', 'Original', 'Screenshots', 'Screensh
+DUPS after 1 tap: ['Duplicate shots', '5 shots · 0 MB', 'Select all', 'Group 1 of 3', 'Different folders', 'Screenshot_dupE.png', 'Origina
+tap OPEN FULL IMAGE button of group 1 duplicate card
+after open: ['Shot details', '3 December 2026 - 8:43 AM', 'Favorite', 'File info', 'Delete', 'tg_dupF.png', 'Extracted text (Arabic + English)', 'تحويل ناجح إلى حساب أحمد\nرقم العملية ٣٢١٩٩', 'Share image', 'Copy
+DUPS after BACK (selection kept if still '1 shots'): ['Duplicate shots', '5 shots · 0 MB', 'Select all', 'Group 1 of 3', 'Different folders', 'Screenshot_dupE.png', 'Origina
+DUPS after 2nd tap on same card: ['Duplicate shots', '6 shots · 0 MB', 'Select all', 'Group 1 of 3', 'Different folders', 'Screenshot_dupE.png', 'Origina
+button visible: 
+button at 540 1972
+('Screenshot_secA.png', 'receipts', 0)
+('Screenshot_secB.png', 'receipts', 0)
+('Screenshot_secC.png', 'receipts', 0)
+^ after Remove + immediate Undo tap: all three should still be receipts
+button again at [540 2022]
+('Screenshot_secA.png', 'receipts', 0)
+('Screenshot_secB.png', None, 1)
+('Screenshot_secC.png', 'receipts', 0)
+^ after Remove with no undo
+files on disk: yes yes yes
+all files access: MANAGE_EXTERNAL_STORAGE: allow; time=+6s3ms ago
+delete button at 942 232
+file during window: yes
+after Undo: file no (row trashed must be 0)
+t=1.052008425s file: yes
+t=2.664762996s file: yes
+t=5.182783082s file: no
+t=7.213514818s file: no
+(0,)
+HOME texts: ['W Lens', '8 shots', 'Shots per row: 3', 'Search…', 'All', 'Receipts', 'Study', 'Data type', 'Links 1', 'Phones 1', 'Emails 1', 'Bank accounts 4', 'Today', 'Screenshot_secA.png', 'secA', 'Screenshot_secB.png', 'secB', 'Screenshot_secC.png', 'secC', 'Screenshot_typeT.png', 'tg_dupF.png', 'Screenshot_dupA.png', 'Home', 'Collections', 'Settings']
+AFTER tap Phones: ['W Lens', '8 shots', 'Shots per row: 3', 'Search…', 'All', 'Receipts', 'Study', 'Data type', 'Links 1', 'Phones 1', 'Emails 1', 'Bank accounts 4', '1 shots with phone numbers', 'Today', 'Screenshot_typeT.png', 'typeT', '01025879077', 'Home', 'Collections', 'Settings']
+chip bounds: [('Links 1', '[84,806][202,859]'), ('Phones 1', '[307,806][461,859]'), ('Emails 1', '[566,806][706,859]'), ('Bank accounts 4', '[811,806][1080,859]')]
+drag first type chip (Links) to the right end of the strip with long press: from [143 832]
+AFTER DRAG: ['W Lens', '8 shots', 'Shots per row: 3', 'Search…', 'All', 'Receipts', 'Study', 'Data type', 'Links 1', 'Phones 1', 'Emails 1', 'Bank accounts 4', 'Today', 'Screenshot_secA.png', 'secA', 'Screenshot_secB.png', 'secB', 'Screenshot_secC.png', 'secC', 'Screenshot_typeT.png', 'tg_dupF.png', 'Screenshot
+order now: ['Links 1', 'Phones 1', 'Emails 1', 'Bank accounts 4']
+order after restart: ['Links 1', 'Phones 1', 'Emails 1', 'Bank accounts 4']
+gear at []
