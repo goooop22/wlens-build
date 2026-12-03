@@ -19,6 +19,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.runtime.remember
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -60,7 +63,7 @@ fun DeveloperScreen(onBack: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
             androidx.compose.material3.IconButton(onClick = onBack) {
-                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, null, tint = MaterialTheme.colorScheme.onBackground)
+                androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.ArrowBack, null, tint = MaterialTheme.colorScheme.onBackground)
             }
             Text("المطور", fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
         }
@@ -138,7 +141,7 @@ fun DeveloperSection() {
             ) {
                 Text("@Wannoous", color = accent, fontSize = 18.sp, textDecoration = TextDecoration.Underline)
                 Spacer(Modifier.width(8.dp))
-                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.OpenInNew, null, tint = accent, modifier = Modifier.size(20.dp))
+                androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.OpenInNew, null, tint = accent, modifier = Modifier.size(20.dp))
             }
         }
         Spacer(Modifier.height(26.dp))
