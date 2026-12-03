@@ -28,7 +28,7 @@ q() { # query, folder, label
   F=""; [ -n "$2" ] && F="&folder=$(enc "$2")"
   adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://search?q=$(enc "$1")$F'" >/dev/null 2>&1
   sleep 7
-  say "QUERY [$1] folder=[$2] -> $(adb logcat -d | grep 'WLensSearch: q=' | grep -m1 'rawRows' | sed 's/.*WLensSearch: //') | $(adb logcat -d | grep 'WLensSearch: q=' | grep 'exact=' | tail -1 | sed 's/.*WLensSearch: //') | $(adb logcat -d | grep 'WLensPerf: similar' | tail -1 | sed 's/.*WLensPerf: //')"
+  say "QUERY [$1] folder=[$2] -> $(adb logcat -d | grep 'WLensPerf: search' | tail -1 | sed 's/.*WLensPerf: //')"
 }
 # bare words that exist exactly (controls)
 q "فاتورة" ""
