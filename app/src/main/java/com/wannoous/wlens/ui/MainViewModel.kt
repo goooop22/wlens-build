@@ -284,6 +284,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .mapLatest { list -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Dup.groups(list, lazyText()) } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** Choices on the duplicates screen live here so they survive opening a picture and coming back. */
+    val dupKept = androidx.compose.runtime.mutableStateListOf<Long>()
+    val dupSimilarSel = androidx.compose.runtime.mutableStateListOf<Long>()
+
     val duplicateCount: StateFlow<Int> = dupGroups.map { g -> g.sumOf { it.dups.size } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 

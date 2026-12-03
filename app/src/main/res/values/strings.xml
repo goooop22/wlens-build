@@ -318,4 +318,6 @@
     <string name="index_title">W Lens is reading your screenshots</string>
     <string name="index_left">%1$d left</string>
     <string name="index_working">Working</string>
+    <string name="dups_same_folder">Same folder</string>
+    <string name="dups_diff_folders">Different folders</string>
 </resources>

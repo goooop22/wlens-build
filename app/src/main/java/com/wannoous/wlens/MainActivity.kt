@@ -607,7 +607,8 @@ class MainActivity : AppCompatActivity() {
                     is Overlay.Reorder -> ReorderScreen(vm, onDone = { overlay = Overlay.None })
                     is Overlay.Appearance -> AppearanceScreen(vm, onBack = { overlay = Overlay.None })
                     is Overlay.GroupEdit -> GroupEditScreen(vm, o.key, onBack = { overlay = Overlay.None })
-                    is Overlay.Dups -> DuplicatesScreen(vm, onBack = { overlay = Overlay.None }, onTrash = { deleteForever(it) })
+                    is Overlay.Dups -> DuplicatesScreen(vm, onBack = { overlay = Overlay.None }, onTrash = { deleteForever(it) },
+                        onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids, overlay.takeIf { it !is Overlay.None }) })
                     is Overlay.Search -> SearchScreen(
                         vm,
                         onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids, overlay.takeIf { it !is Overlay.None }) },

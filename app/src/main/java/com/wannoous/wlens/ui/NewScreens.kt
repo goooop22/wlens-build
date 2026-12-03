@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -149,11 +150,11 @@ private fun ReorderRow(name: String, count: Int, key: String, preview: Shot?, mo
 // ---------------------------------------------------------------- duplicates
 
 @Composable
-fun DuplicatesScreen(vm: MainViewModel, onBack: () -> Unit, onTrash: (List<Shot>) -> Unit) {
+fun DuplicatesScreen(vm: MainViewModel, onBack: () -> Unit, onTrash: (List<Shot>) -> Unit, onOpenShot: (Long, List<Long>) -> Unit = { _, _ -> }) {
     val groups by vm.dupGroups.collectAsState()
     val nearPairs by vm.nearDupPairs.collectAsState()
-    val kept = remember { mutableStateListOf<Long>() }   // dups the user chose to keep
-    val similarSel = remember { mutableStateListOf<Long>() } // similar shots: NOTHING pre-selected, he picks
+    val kept = vm.dupKept   // dups the user chose to keep
+    val similarSel = vm.dupSimilarSel // similar shots: NOTHING pre-selected, he picks
     var confirmSimilar by remember { mutableStateOf(false) }
     val allDups = groups.flatMap { it.dups }
     val chosen = allDups.filter { it.id !in kept }
@@ -186,20 +187,32 @@ fun DuplicatesScreen(vm: MainViewModel, onBack: () -> Unit, onTrash: (List<Shot>
         } else {
             LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
                 itemsIndexed(groups, key = { _, g -> g.keep.id }) { idx, g ->
-                    Text(
-                        stringResource(R.string.dups_group, idx + 1, groups.size),
-                        fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 8.dp)
-                    )
+                    val sameFolder = g.dups.all { it.path == g.keep.path }
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 8.dp)) {
+                        Text(
+                            stringResource(R.string.dups_group, idx + 1, groups.size),
+                            fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(if (sameFolder) R.string.dups_same_folder else R.string.dups_diff_folders),
+                            fontSize = 12.sp,
+                            color = if (sameFolder) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.background(
+                                (if (sameFolder) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary).copy(alpha = 0.16f),
+                                RoundedCornerShape(10.dp)
+                            ).padding(horizontal = 10.dp, vertical = 2.dp)
+                        )
+                    }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                         Row(
                             modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            DupThumb(g.keep, stringResource(R.string.dups_keep), selected = false, isKeep = true) { }
+                            DupThumb(g.keep, stringResource(R.string.dups_keep), selected = false, isKeep = true, onOpen = { onOpenShot(g.keep.id, listOf(g.keep.id) + g.dups.map { it.id }) }) { }
                             for (d in g.dups) {
                                 val sel = d.id !in kept
-                                DupThumb(d, stringResource(R.string.dups_del), selected = sel, isKeep = false) {
+                                DupThumb(d, stringResource(R.string.dups_del), selected = sel, isKeep = false, onOpen = { onOpenShot(d.id, listOf(g.keep.id) + g.dups.map { it.id }) }) {
                                     if (sel) kept.add(d.id) else kept.remove(d.id)
                                 }
                             }
@@ -234,7 +247,7 @@ fun DuplicatesScreen(vm: MainViewModel, onBack: () -> Unit, onTrash: (List<Shot>
                         ) {
                             for (sh in listOf(pr.first, pr.second)) {
                                 val sel = sh.id in similarSel
-                                DupThumb(sh, sh.name.removePrefix("Screenshot_").removeSuffix(".png"), selected = sel, isKeep = false) {
+                                DupThumb(sh, sh.name.removePrefix("Screenshot_").removeSuffix(".png"), selected = sel, isKeep = false, onOpen = { onOpenShot(sh.id, listOf(pr.first.id, pr.second.id)) }) {
                                     if (sel) similarSel.remove(sh.id) else similarSel.add(sh.id)
                                 }
                             }
@@ -284,8 +297,9 @@ fun DuplicatesScreen(vm: MainViewModel, onBack: () -> Unit, onTrash: (List<Shot>
 }
 
 @Composable
-private fun DupThumb(shot: Shot, label: String, selected: Boolean, isKeep: Boolean, onClick: () -> Unit) {
+private fun DupThumb(shot: Shot, label: String, selected: Boolean, isKeep: Boolean, onOpen: () -> Unit, onClick: () -> Unit) {
     val primary = MaterialTheme.colorScheme.primary
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(102.dp)) {
     Box(
         modifier = Modifier
             .width(102.dp)
@@ -302,10 +316,22 @@ private fun DupThumb(shot: Shot, label: String, selected: Boolean, isKeep: Boole
             ) { Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp)) }
         }
         Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(26.dp)
+                .background(MaterialTheme.colorScheme.background.copy(alpha = 0.72f), CircleShape)
+                .clickable(onClick = onOpen)
+        ) { Icon(Icons.Filled.OpenInFull, null, tint = MaterialTheme.colorScheme.onBackground, modifier = Modifier.size(14.dp)) }
+        Box(
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                 .background(MaterialTheme.colorScheme.background.copy(alpha = 0.72f)).padding(vertical = 7.dp),
             contentAlignment = Alignment.Center
         ) { Text(label, fontSize = 12.sp, color = MaterialTheme.colorScheme.onBackground, maxLines = 1) }
+    }
+    Text(
+        folderName(folderKey(shot.path)),
+        fontSize = 11.5.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
+        modifier = Modifier.padding(top = 4.dp)
+    )
     }
 }
 
