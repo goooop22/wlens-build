@@ -230,8 +230,10 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         lastBackupState.value = getSharedPreferences("wlens_ocr", MODE_PRIVATE).getString("lastBackupName", null)
         // play the splash once per process start (also after the system restored a killed app), not on rotation
-        val playSplash = !splashPlayed
+        // and on every fresh launch of the activity while the process is still alive from the background (it used to be skipped then)
+        val playSplash = savedInstanceState == null || !splashPlayed
         splashPlayed = true
+        android.util.Log.i("WLensSplash", "onCreate play=$playSplash saved=${savedInstanceState != null}")
         if (BuildConfig.DEBUG) {
             val d = intent?.data
             if (d != null && d.scheme == "wlens" && d.host == "search") {
