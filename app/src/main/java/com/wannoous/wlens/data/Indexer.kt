@@ -416,21 +416,40 @@ object Indexer {
 
     private val ARABIC_PREFIXES = listOf("ال", "وال", "بال", "لل", "فال", "كال", "و", "ب", "ل", "ف", "ك")
 
+    /** The old single MATCH string (kept for callers that need one plain query). */
     fun buildMatchQuery(raw: String): String? {
         val tokens = normalize(raw).split(' ').filter { it.isNotBlank() }
         if (tokens.isEmpty()) return null
-        // FTS4 standard syntax on the phone's SQLite: words side by side mean AND, OR works, no parentheses and no AND keyword
-        return tokens.joinToString(" ") { t ->
-            val safe = t.replace("\"", "")
-            // Arabic attaches ال / و / ب / ل / ف / ك to the word: match the bare word, the word with those prefixes,
-            // and (when the query itself starts with ال) the word without it.
-            val bare = if (safe.length > 3 && safe.startsWith("ال")) safe.substring(2) else safe
-            val forms = LinkedHashSet<String>()
-            forms.add(safe); forms.add(bare)
-            if (safe.any { it in '\u0600'..'\u06FF' }) {
-                for (p in ARABIC_PREFIXES) forms.add(p + bare)
-            }
-            forms.joinToString(" OR ") { "\"$it*\"" }
+        return tokens.joinToString(" AND ") { t -> "\"${t.replace("\"", "")}*\"" }
+    }
+
+    /** Word forms to look for: the typed word, without a leading ال, and with Arabic attached prefixes. */
+    fun wordForms(t: String): List<String> {
+        val safe = t.replace("\"", "")
+        val bare = if (safe.length > 3 && safe.startsWith("ال")) safe.substring(2) else safe
+        val forms = LinkedHashSet<String>()
+        forms.add(safe); forms.add(bare)
+        if (safe.any { it in '\u0600'..'\u06FF' }) for (p in ARABIC_PREFIXES) forms.add(p + bare)
+        return forms.toList()
+    }
+
+    /**
+     * Search SQL: each typed word must match (any of its forms) and every MATCH is one plain prefix phrase, the only
+     * shape known to work on the phone's SQLite full-text search (no OR/AND/parentheses inside MATCH).
+     */
+    fun buildSearch(raw: String, limit: Int = 400): Pair<String, Array<Any>>? {
+        val tokens = normalize(raw).split(' ').filter { it.isNotBlank() }
+        if (tokens.isEmpty()) return null
+        val args = ArrayList<Any>()
+        val sb = StringBuilder("SELECT s.* FROM screenshots s WHERE s.trashed = 0")
+        for (t in tokens) {
+            val forms = wordForms(t)
+            sb.append(" AND s.id IN (")
+            sb.append(forms.joinToString(" UNION ") { "SELECT rowid FROM shots_fts WHERE shots_fts MATCH ?" })
+            sb.append(")")
+            forms.forEach { args.add("\"$it*\"") }
         }
+        sb.append(" ORDER BY s.dateAdded DESC LIMIT $limit")
+        return sb.toString() to args.toTypedArray()
     }
 }
