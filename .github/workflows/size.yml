@@ -45,7 +45,7 @@ jobs:
           }
           K
           sed -i 's/^          //' app/src/main/java/com/wannoous/wlens/qr/QrProbe.kt
-          grep -q "QrProbe" app/src/main/java/com/wannoous/wlens/MainActivity.kt || sed -i '0,/super.onCreate(savedInstanceState)/s//super.onCreate(savedInstanceState); com.wannoous.wlens.qr.QrProbe.hashCode()/' app/src/main/java/com/wannoous/wlens/MainActivity.kt
+          grep -q "QrProbe" app/src/main/java/com/wannoous/wlens/MainActivity.kt || sed -i '0,/super.onCreate(savedInstanceState)/s//super.onCreate(savedInstanceState); com.wannoous.wlens.qr.QrProbe.decode(android.graphics.Bitmap.createBitmap(2, 2, android.graphics.Bitmap.Config.ARGB_8888))/' app/src/main/java/com/wannoous/wlens/MainActivity.kt
           set -o pipefail && gradle --no-daemon :app:assembleDebug 2>&1 | tail -8
           ls -l app/build/outputs/apk/debug/*.apk | tee o/zxing.txt
       - name: out
