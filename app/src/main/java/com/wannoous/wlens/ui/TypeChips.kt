@@ -65,7 +65,8 @@ fun typeHeadingName(k: Entity.Kind): String = stringResource(when (k) {
 @Composable
 fun TypeChipsRow(
     order: List<Entity.Kind>, counts: Map<Entity.Kind, Int>, hidden: Set<Entity.Kind>, selected: Entity.Kind?,
-    onSelect: (Entity.Kind?) -> Unit, onReorder: (List<Entity.Kind>) -> Unit, onOpenSettings: () -> Unit
+    onSelect: (Entity.Kind?) -> Unit, onReorder: (List<Entity.Kind>) -> Unit, onOpenSettings: () -> Unit,
+    leading: @Composable RowScope.() -> Unit = {}
 ) {
     val work = remember(order) { mutableStateListOf<Entity.Kind>().apply { addAll(order) } }
     val bounds = remember { HashMap<Entity.Kind, Pair<Float, Float>>() }
@@ -74,10 +75,12 @@ fun TypeChipsRow(
     var dropK by remember { mutableStateOf<Entity.Kind?>(null) }
     fun shown(k: Entity.Kind) = k !in hidden && ((counts[k] ?: 0) > 0 || selected == k)
     Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(), enabled = dragK == null).padding(horizontal = 16.dp, vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(), enabled = dragK == null).padding(horizontal = 16.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        leading()
+        if (work.any { shown(it) }) Box(Modifier.width(1.dp).height(28.dp).background(MaterialTheme.colorScheme.outlineVariant))
         for (k in work.toList()) {
             if (!shown(k)) continue
             key(k) {
@@ -111,7 +114,7 @@ fun TypeChipsRow(
                     FilterChip(
                         selected = selected == k,
                         onClick = { onSelect(if (selected == k) null else k) },
-                        label = { Text(typeName(k) + " " + fmtNum(counts[k] ?: 0), maxLines = 1, softWrap = false) }
+                        label = { Text(typeName(k), maxLines = 1, softWrap = false) }
                     )
                 }
             }

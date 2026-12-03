@@ -160,11 +160,9 @@ fun HomeScreen(
             Icon(Icons.Filled.Search, null, tint = MaterialTheme.colorScheme.primary)
         }
 
-        // section chips: All, favorites, apps, categories (in the user's order; only non-empty)
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        // one scrolling strip: section chips (All, favorites, apps, categories) then, after a thin divider, the data-type chips
+        // (links / phones / emails / bank accounts: tap filters, long-press + drag reorders, gear manages)
+        val appChips: @Composable RowScope.() -> Unit = {
             FilterChip(selected = filter == "all", onClick = { filter = "all" }, label = { Text(stringResource(R.string.filter_all)) })
             val chipKeys = listOf(Sec.FAV) + appKeys.filter { (counts[it] ?: 0) > 0 } + catKeys.filter { (counts[it] ?: 0) > 0 }
             for (k in chipKeys) {
@@ -178,20 +176,21 @@ fun HomeScreen(
                 )
             }
         }
-
-        // data-type chips: links / phones / emails / bank accounts: tap filters, long-press + drag reorders, gear manages
         if ((typeCounts.isNotEmpty() || typeHiddenK.isNotEmpty()) && filter != Sec.FAV) {
-            Text(
-                stringResource(R.string.type_label),
-                fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 20.dp)
-            )
             TypeChipsRow(
                 order = typeOrder, counts = typeCounts, hidden = typeHiddenK, selected = typeFilter,
                 onSelect = { typeFilter = it },
                 onReorder = { vm.setTypeOrder(it.map { k -> k.name }) },
-                onOpenSettings = { typeSheet = true }
+                onOpenSettings = { typeSheet = true },
+                leading = appChips
             )
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) { appChips() }
+        }
+        if ((typeCounts.isNotEmpty() || typeHiddenK.isNotEmpty()) && filter != Sec.FAV) {
             val tf = typeFilter
             if (tf != null) Text(
                 stringResource(R.string.type_heading, fmtNum(filtered.size), typeHeadingName(tf)),
