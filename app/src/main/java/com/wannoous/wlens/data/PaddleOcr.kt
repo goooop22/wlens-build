@@ -436,7 +436,8 @@ object PaddleOcr {
         return out
     }
 
-    private val arRe = Regex("[؀-ۿﭐ-﷼]")
+    // Arabic letters only: U+0660-0669 and U+06F0-06F9 (Arabic-Indic digits) sit inside the Arabic block but are digit runs that keep left-to-right order
+    private val arRe = Regex("[\\u0600-\\u065F\\u066A-\\u06EF\\u06FA-\\u06FF\\uFB50-\\uFDFC]")
 
     /** Visual-order text -> logical order: Arabic reads right to left, digit/Latin runs keep left-to-right. */
     private fun toLogical(s: String): String {
