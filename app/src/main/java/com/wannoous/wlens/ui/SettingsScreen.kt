@@ -414,7 +414,7 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
         AlertDialog(
             onDismissRequest = { reindexKey = null },
             title = { Text(stringResource(R.string.reindex_folder_title, scanFolderDisplay(rk))) },
-            text = { Text(stringResource(R.string.reindex_folder_msg, fmtNum(n))) },
+            text = { Text(pluralStringResource(R.plurals.reindex_folder_msg, n, fmtNum(n))) },
             confirmButton = { TextButton(onClick = { vm.reindexFolder(rk); reindexKey = null }) { Text(stringResource(R.string.reindex_folder_confirm)) } },
             dismissButton = { TextButton(onClick = { reindexKey = null }) { Text(stringResource(R.string.cancel)) } }
         )
@@ -488,8 +488,8 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                             if (key in cur && (st?.first ?: 0) > 0) {
                                 IconButton(
                                     onClick = { reindexKey = key },
-                                    modifier = Modifier.size(40.dp).border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), CircleShape)
-                                ) { Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.reindex_folder), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp)) }
+                                    modifier = Modifier.size(32.dp).border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), CircleShape)
+                                ) { Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.reindex_folder), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) }
                                 Spacer(Modifier.width(8.dp))
                             }
                             Checkbox(checked = key in cur, onCheckedChange = { picked = if (key in cur) cur - key else cur + key })
