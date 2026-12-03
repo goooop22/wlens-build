@@ -1,0 +1,19 @@
+system locale: ar-EG
+(10, 10)
+== detection log (expect det1 whatsapp, det2 whatsapp, det3 fblite, det4 chats, det5 telegram, det6 messenger)
+card: 929 1398
+SECTION: ['إيصالات', '9 لقطة', 'قفل هذا القسم', 'عدد اللقطات في الصف: 3', 'tg_dupF.png', 'tg_dupF', 'Screenshot_dupB.png', 'dupB', 'Screenshot_dupE.png', 'dupE', 'Screenshot_secA.png', 'secA', 'Screenshot_secB.png', 'secB', 'Screenshot_secC.png', 'secC', 'Screenshot_delD.png', 'delD', 'Screenshot_delE.png', 'delE', 'Screenshot_dupA.png', 'dupA']
+receipts before:
+(9,)
+shot: 539 693
+detail shows: 
+remove btn: 540 1301
+after remove+immediate undo (expect receipts back to 9):
+(9,)
+AFTER UNDO texts: ['تفاصيل اللقطة', '٣ ديسمبر ٢٠٢٦ - ٤:٢٢ م', 'إضافة للمفضلة', 'معلومات الملف', 'حذف', 'Screenshot_dupB.png', 'النص المستخرج (عربي + English)', 'فاتورة الكهرباء لشهر نوفمبر\nالمبلغ المستحق ٢٤٠ جنيه', 'نسخ النص', 'مشاركة الصورة', 'إضافة لمجموعة']
+AFTER UNDO: detail shows the removed shot  again = YES
+2nd remove btn: 540 1301
+no undo, 7s later (expect 8):
+(8,)
+texts: ['تفاصيل اللقطة', '٣ ديسمبر ٢٠٢٦ - ٤:٢٢ م', 'إضافة للمفضلة', 'معلومات الملف', 'حذف', 'Screenshot_dupE.png', 'النص المستخرج (عربي + English)', 'تحويل ناجح إلى حساب أحمد\nرقم العملية ٩٩١٢٣', 'نسخ النص', 'مشاركة الصورة', 'إضافة لمجموعة']
+
