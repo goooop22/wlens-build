@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SwapVert
@@ -292,7 +293,7 @@ fun SectionIcon(key: String, locked: Boolean, custom: Boolean) {
             "maps" -> Icons.Filled.Place
             "study" -> Icons.Filled.MenuBook
             "tickets" -> Icons.Filled.ConfirmationNumber
-            "qr" -> Icons.Filled.CropFree
+            "qr" -> Icons.Filled.QrCode2
             "+" -> Icons.Filled.Add
             else -> Icons.Filled.Folder
         }
