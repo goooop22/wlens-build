@@ -261,12 +261,6 @@ fun DetailScreen(
                     Text(stringResource(R.string.copy_text), fontSize = 14.sp, maxLines = 1, softWrap = false)
                 }
             }
-            Text(
-                stringResource(R.string.copy_hint),
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp)
-            )
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { onShare(s) }, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.share_image), fontSize = 13.sp, maxLines = 1, softWrap = false)
