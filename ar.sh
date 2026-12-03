@@ -7,7 +7,7 @@ adb shell settings put global transition_animation_scale 1
 adb shell settings put global animator_duration_scale 1
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 sleep 40
-adb root; adb wait-for-device; sleep 4; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0 >/dev/null 2>&1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
+adb root; adb wait-for-device; sleep 4; adb shell "setprop persist.sys.locale ar-EG; stop; start"; adb wait-for-device; for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 15; echo "system locale: $(adb shell getprop persist.sys.locale)" >> shots/ar.txt; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0 >/dev/null 2>&1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
 adb install -r $NEW >/dev/null 2>&1 || say INSTALL_FAILED
 adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
@@ -86,7 +86,6 @@ q "select count(*),sum(ocrDone) from screenshots"
 for i in 1 2 3 4 5 6; do adb push det$i.png $S/Screenshot_det$i.png >/dev/null; scan $S/Screenshot_det$i.png; done
 adb logcat -c
 adb shell am force-stop $PKG; sleep 2
-adb shell cmd locale set-app-locales $PKG --locales ar-EG >/dev/null 2>&1; say "app locale: $(adb shell cmd locale get-app-locales $PKG | tr -d '\r')"
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 90; anr
 say "== detection log (expect det1 whatsapp, det2 whatsapp, det3 fblite, det4 chats, det5 telegram, det6 messenger)"
 adb logcat -d | grep -E "WLensChat" | sed -E 's/^.* I WLensChat: //' | cut -c1-420 | tee -a $L
@@ -110,7 +109,8 @@ C=$(python3 ar.py center shots/g1.xml 'WhatsApp'); D=$(python3 ar.py center shot
 if [ -n "$C" ] && [ -n "$D" ]; then set -- $C; cx=$1; cy=$2; set -- $D; dx=$1; dy=$2
   adb shell input motionevent DOWN $cx $cy; sleep 1.2
   for k in 1 2 3 4 5 6; do adb shell input motionevent MOVE $(( cx + (dx-cx)*k/6 )) $(( cy + (dy-cy)*k/6 )); sleep 0.15; done
-  adb shell input motionevent UP $dx $dy; sleep 1.5; dump shots/g3.xml
+  sleep 0.5; adb exec-out screencap -p > shots/ar-groups-5-appdrag.png
+  adb shell input motionevent UP $dx $dy; sleep 3; dump shots/g3.xml; adb exec-out screencap -p > shots/ar-groups-6-appdropped.png
   say "apps order after: $(python3 ar.py order shots/g3.xml WhatsApp Telegram Messenger 'Facebook Lite')"
 fi
 adb shell am force-stop $PKG; sleep 2
