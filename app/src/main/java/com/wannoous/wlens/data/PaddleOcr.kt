@@ -67,7 +67,7 @@ object PaddleOcr {
     }
 
     class Line(val text: String, val yFrac: Float)
-    class Result(val text: String, val lines: List<Line>, val top: ChatUi.Bar? = null, val bottom: ChatUi.Bar? = null, val kbOpen: Boolean = false)
+    class Result(val text: String, val lines: List<Line>, val top: ChatUi.Bar? = null, val bottom: ChatUi.Bar? = null, val kbOpen: Boolean = false, val mid: ChatUi.Mid? = null)
 
     /** Full OCR of one bitmap: lines top-to-bottom, plus each line's vertical position (0 top .. 1 bottom). */
     fun ocr(bmp: Bitmap, devStatusPx: Int = 0, devNavPx: Int = 0, devWidthPx: Int = 0): Result {
@@ -109,7 +109,7 @@ object PaddleOcr {
         // so the raw box count is a steadier keyboard signal than the recognized text of the keys.
         val compY = ChatUi.midComposerY(lines.map { it.text to it.yFrac })
         val kbOpen = compY != null && keptY.count { it > compY + 0.03f } >= 10
-        return Result(lines.joinToString("\n") { it.text }, lines, ChatUi.bar(all, w0, h0, 0.04f, 0.11f), ChatUi.bar(all, w0, h0, 0.86f, 0.95f), kbOpen)
+        return Result(lines.joinToString("\n") { it.text }, lines, ChatUi.bar(all, w0, h0, 0.04f, 0.11f), ChatUi.bar(all, w0, h0, 0.86f, 0.95f), kbOpen, ChatUi.mid(all, w0, h0, 0.25f, 0.82f))
     }
 
     /** ONNX Runtime JNI requires DIRECT buffers; FloatBuffer.wrap(array) aborts the process. */

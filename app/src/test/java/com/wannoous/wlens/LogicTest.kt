@@ -57,6 +57,12 @@ class LogicTest {
         assertEquals("whatsapp", com.wannoous.wlens.categorize.ChatUi.detect(lines("مراسلة" to 0.93f)))
         assertEquals("telegram", com.wannoous.wlens.categorize.ChatUi.detect(lines("الرسالة" to 0.93f)))
         assertEquals("chats", com.wannoous.wlens.categorize.ChatUi.detect(lines("اكتب رسالة" to 0.93f)))
+        // header wording decides before the composer guess; no cue at all -> generic chats, never a guessed app
+        assertEquals("whatsapp", com.wannoous.wlens.categorize.ChatUi.detect(lines("آخر ظهور اليوم الساعة ٢:٤٠ م" to 0.10f, "الرسالة" to 0.93f)))
+        assertEquals("telegram", com.wannoous.wlens.categorize.ChatUi.detect(lines("آخر ظهور مؤخراً" to 0.10f, "الرسالة" to 0.93f)))
+        assertEquals("chats", com.wannoous.wlens.categorize.ChatUi.detect(lines("رسالة" to 0.93f)))
+        assertEquals("whatsapp", com.wannoous.wlens.categorize.ChatUi.detect(lines("رسالة" to 0.93f), mid = com.wannoous.wlens.categorize.ChatUi.Mid(0.02f, 0f, 0f)))
+        assertEquals("fblite", com.wannoous.wlens.categorize.ChatUi.detect(lines("رسالة" to 0.93f), mid = com.wannoous.wlens.categorize.ChatUi.Mid(0f, 0f, 0.02f)))
         assertEquals("chats", com.wannoous.wlens.categorize.ChatUi.detect(lines("أحمد المحمدي الآن متصل" to 0.06f)))
     }
     @Test fun appNamesInTextDoNotMakeChats() {

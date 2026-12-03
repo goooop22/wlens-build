@@ -368,7 +368,7 @@ object Indexer {
                 fun sysDim(n: String): Int { val id = rs.getIdentifier(n, "dimen", "android"); return if (id > 0) rs.getDimensionPixelSize(id) else 0 }
                 val res = PaddleOcr.ocr(bmp, sysDim("status_bar_height"), sysDim("navigation_bar_height"), rs.displayMetrics.widthPixels)
                 text = res.text.trim()
-                chatApp = ChatUi.detect(res.lines.map { it.text to it.yFrac }, res.top, res.bottom, res.kbOpen)
+                chatApp = ChatUi.detect(res.lines.map { it.text to it.yFrac }, res.top, res.bottom, res.kbOpen, res.mid)
                 if (chatApp != null) Log.i("WLensOCR", "chat UI $chatApp detected in ${shot.name}")
                 Log.i("WLensOCR", "paddle ${shot.name}: ${text.length} chars: ${text.take(120)}")
             }

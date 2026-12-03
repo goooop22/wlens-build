@@ -162,6 +162,32 @@ object ChatUi {
     /** Accent colour of a bar: share of strongly saturated pixels and their median hue (degrees). */
     class Bar(val sat: Float, val hue: Float)
 
+    /** Colour evidence from the message area: shares (0..1) of pixels that look like WhatsApp's dark-green sent bubble,
+     *  WhatsApp's light beige wallpaper, and a strong Messenger / Facebook blue sent bubble. */
+    class Mid(val waDarkGreen: Float, val waBeige: Float, val blueBubble: Float)
+
+    fun mid(pix: IntArray, w: Int, h: Int, f0: Float, f1: Float): Mid {
+        val hsv = FloatArray(3)
+        var n = 0; var dg = 0; var bg = 0; var bl = 0
+        val y0 = (f0 * h).toInt(); val y1 = (f1 * h).toInt()
+        var y = y0
+        while (y < y1) {
+            var x = 0
+            while (x < w) {
+                n++
+                android.graphics.Color.colorToHSV(pix[y * w + x], hsv)
+                val hh = hsv[0]; val ss = hsv[1]; val vv = hsv[2]
+                if (hh in 150f..175f && ss > 0.7f && vv in 0.25f..0.5f) dg++
+                else if (hh in 30f..48f && ss in 0.03f..0.13f && vv in 0.88f..0.97f) bg++
+                else if (hh in 205f..225f && ss > 0.7f && vv > 0.7f) bl++
+                x += 3
+            }
+            y += 3
+        }
+        if (n == 0) return Mid(0f, 0f, 0f)
+        return Mid(dg.toFloat() / n, bg.toFloat() / n, bl.toFloat() / n)
+    }
+
     /** yFrac of a composer-shaped line riding mid-screen (keyboard open), or null. */
     fun midComposerY(lines: List<Pair<String, Float>>): Float? {
         for ((raw, y) in lines) {
@@ -184,10 +210,20 @@ object ChatUi {
         return false
     }
 
+    /** Telegram's own header wording: "last seen recently" / "آخر ظهور مؤخرا" (WhatsApp never writes "recently"). */
+    fun telegramHeader(lines: List<Pair<String, Float>>): Boolean {
+        for ((raw, y) in lines) {
+            if (y > 0.22f) continue
+            val t = norm(raw).replace(" ", "")
+            if ((t.contains("اخرظهور") && (t.contains("مؤخرا") || t.contains("موخرا"))) || t.contains("lastseenrecently") || t.contains("lastseenwithinaweek")) return true
+        }
+        return false
+    }
+
     /** Returns the app key ("whatsapp", "telegram", "messenger", "fblite") or null when not a chat screen.
      *  [kbOpen] tells it the keyboard is up (a dense key field under a mid-screen composer, verified by
      *  the caller from raw detector boxes), so a composer line above the bottom band still counts. */
-    fun detect(lines: List<Pair<String, Float>>, top: Bar? = null, bottom: Bar? = null, kbOpen: Boolean = false): String? {
+    fun detect(lines: List<Pair<String, Float>>, top: Bar? = null, bottom: Bar? = null, kbOpen: Boolean = false, mid: Mid? = null): String? {
         var c: String? = null
         var cIdx = -1
         for ((i, p) in lines.withIndex()) {
@@ -232,12 +268,20 @@ object ChatUi {
         }
         val green = bottom != null && bottom.sat > 0.02f && bottom.hue in 60f..170f
         val blueTop = top != null && top.sat > 0.02f && top.hue in 200f..275f
+        // WhatsApp-only colours: dark-green sent bubbles, or its beige wallpaper filling the message area.
+        // (Light-green bubbles are NOT used: Telegram's light theme has nearly the same green.)
+        val waColors = mid != null && (mid.waDarkGreen >= 0.004f || mid.waBeige >= 0.25f)
+        val blueBubble = mid != null && mid.blueBubble >= 0.004f
         return when {
             whatsappHeader(lines) -> "whatsapp"
+            telegramHeader(lines) -> "telegram"
             c == "مراسله" -> "whatsapp"
-            c == "الرساله" -> "telegram"
             green -> "whatsapp"
-            c == "رساله" || c == "aa" -> if (blueTop) "messenger" else "fblite"
+            waColors -> "whatsapp"
+            c == "الرساله" -> "telegram"
+            // ambiguous composer ("Message" / "Aa"): Messenger needs its blue top bar, Facebook Lite needs blue bubbles.
+            // Nothing decides -> the generic Chats category, never a guessed app.
+            c == "رساله" || c == "aa" -> if (blueTop) "messenger" else if (blueBubble) "fblite" else "chats"
             else -> "chats"
         }
     }
