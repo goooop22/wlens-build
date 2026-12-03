@@ -272,7 +272,7 @@ fun DetailScreen(
                     onClick = { onRemoveFromSection(s) }, modifier = Modifier.fillMaxWidth(),
                     border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
                 ) {
-                    Text(stringResource(R.string.remove_from_section, sectionName(sourceSection!!, collections)), fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                    Text(stringResource(R.string.remove_from_section_named, sectionName(sourceSection!!, collections)), fontSize = 13.sp, maxLines = 1, softWrap = false, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 }
             }
             OutlinedButton(

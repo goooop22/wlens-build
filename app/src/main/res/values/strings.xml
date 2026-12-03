@@ -342,6 +342,6 @@
     <string name="upd_new_badge">New version available</string>
     <string name="index_notif">Background reading notification</string>
     <string name="index_notif_sub">Keeps reading going even if you leave the app</string>
-    <string name="remove_from_section">Remove from section %1$s</string>
+    <string name="remove_from_section_named">Remove from section %1$s</string>
     <string name="deleted_snackbar">Image deleted</string>
 </resources>
