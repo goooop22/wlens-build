@@ -1,0 +1,18 @@
+== after first scan (all folders ticked)
+('DCIM/Camera/', 3, 0, 3)
+('Pictures/WhatsApp/', 3, 0, 3)
+wlens.db
+wlens.db-shm
+wlens.db-wal
+== after marking
+('DCIM/Camera/', 3, 3, 3)
+('Pictures/WhatsApp/', 3, 3, 3)
+== after restart before reindex
+('DCIM/Camera/', 3, 3, 3)
+('Pictures/WhatsApp/', 3, 3, 3)
+whatsapp rows [(887, 1352)] icons [(286, 1208), (286, 1386)]
+DIALOG: ['إعادة فهرسة مجلد WhatsApp؟', 'سيُمسح النص المقروء لـ 3 لقطة في هذا المجلد فقط ويُقرأ من جديد. بقية المجلدات ولقطاتك وأقسامك لن تتأثر.', 'إلغاء', 'إعادة الفهرسة']
+== after reindex of WhatsApp only (WhatsApp rows should have MARKER=0, Camera rows MARKER=3)
+('DCIM/Camera/', 3, 3, 3)
+('Pictures/WhatsApp/', 3, 0, 3)
+
