@@ -1,0 +1,7 @@
+== log
+12-03 08:57:58.061  6341  6370 I WLensOCR: chat UI whatsapp detected in Screenshot_waTest.png
+12-03 08:57:58.063  6341  6370 I WLensChat: Screenshot_waTest.png lines=+20 10 12345678@0.07 | آخر ظهور اليوم الساعة ٠٤٠٢ م@0.10 | انت مجنون@0.33 | انتي اسمك حنين@0.48 | انت مالك@0.56 | امشي ياله@0.76 | cba@0.77 | الرسالة@0.86 top=0.000/0 bottom=0.000/0 kb=false -> whatsapp
+12-03 08:57:58.063  6341  6370 I WLensOCR: paddle Screenshot_waTest.png: 100 chars: +20 10 12345678
+== db
+('Screenshot_waTest.png', 'whatsapp', 0, 1)
+('+20 10 12345678\nآخر ظهور اليوم الساعة ٠٤٠٢ م\nانت مجنون\nانتي اسمك حنين\nانت مالك\nامشي ياله\ncba\nالرسالة',)
