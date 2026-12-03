@@ -50,13 +50,11 @@ data class Entity(val kind: Kind, val value: String, val start: Int, val end: In
 }
 
 object EntityExtractor {
-    private val urlRe = Regex("""(https?://[^\s<>"'،]+|www\.[^\s<>"'،]+)""")
+    // a link needs a real host with a dot and letters after it (https://host.tld.. or www.host.tld..)
+    private val urlRe = Regex("""((?:https?://|www\.)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}[^\s<>"'،]*)""")
     private val emailRe = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}""")
     // Egyptian mobile numbers only: 01[0125] + 8 digits (11 digits), or +20 1[0125] + 8 digits (13 chars).
     private val phoneRe = Regex("""(?<![\d+])(?:(?:\+|00)20[\s\-]?|0)1[0125](?:[\s\-.]?\d){8}(?!\d)""")
-    // verification codes (4-8 digit runs) and reference ids like TRX-99120
-    private val codeRe = Regex("""(?<![\d+])\d{4,8}(?!\d)""")
-    private val refRe = Regex("""(?i)\b[A-Z]{2,6}-\d{3,}\b""")
 
     /** Arabic-Indic and Persian digits to ASCII, 1:1 so string offsets stay valid. */
     fun asciiDigits(s: String): String {
@@ -85,9 +83,7 @@ object EntityExtractor {
         for (m in phoneRe.findAll(asciiDigits(text))) {
             out.add(Entity(Entity.Kind.PHONE, canonical(m.value), m.range.first, m.range.last + 1))
         }
-        val ascii = asciiDigits(text)
-        for (m in codeRe.findAll(ascii)) out.add(Entity(Entity.Kind.CODE, m.value, m.range.first, m.range.last + 1))
-        for (m in refRe.findAll(text)) out.add(Entity(Entity.Kind.CODE, m.value, m.range.first, m.range.last + 1))
+        // chips are only for links, emails and real phone numbers: bare 4-8 digit runs and reference ids (IMG-2026..) are not chips
         val res = ArrayList<Entity>()
         var lastEnd = -1
         for (e in out.sortedWith(compareBy({ it.start }, { -(it.end - it.start) }))) {
