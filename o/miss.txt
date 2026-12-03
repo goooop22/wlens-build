@@ -1,0 +1,18 @@
+(460,)
+QUERY [فاتورة] folder=[] -> search q='فاتورة' ms=210 exact=0
+QUERY [تحويل] folder=[] -> search q='تحويل' ms=80 exact=0
+QUERY [الفاتورة] folder=[] -> search q='الفاتورة' ms=86 exact=0
+QUERY [نتائج] folder=[] -> search q='نتائج' ms=9 exact=0
+QUERY [بنك] folder=[] -> search q='بنك' ms=5 exact=0
+QUERY [رسالة] folder=[] -> search q='رسالة' ms=19 exact=0
+QUERY [حمد لله] folder=[] -> search q='حمد لله' ms=17 exact=0
+QUERY [الحمد] folder=[] -> search q='الحمد' ms=13 exact=0
+QUERY [فاتورة المياه] folder=[] -> search q='فاتورة المياه' ms=23 exact=0
+QUERY [فاتورة الشهرية] folder=[] -> search q='فاتورة الشهرية' ms=13 exact=0
+QUERY [فاتورة تحويل] folder=[] -> search q='فاتورة تحويل' ms=52 exact=0
+QUERY [وصلت احمد] folder=[] -> search q='وصلت احمد' ms=3 exact=0
+QUERY [تحويل ناجح] folder=[] -> search q='تحويل ناجح' ms=68 exact=0
+QUERY [نادره] folder=[] -> search q='نادره' ms=2 exact=0
+QUERY [نادره] folder=[other] -> search q='نادره' ms=3 exact=0
+QUERY [نادره قديمه] folder=[Other] -> search q='نادره قديمه' ms=2 exact=0
+12-03 06:54:02.455  6273  6273 I WLensSearch: q='نادره قديمه' match='"نادره*" OR "النادره*" OR "والنادره*" OR "بالنادره*" OR "للنادره*" OR "فالنادره*" OR "كالنادره*" OR "ونادره*" OR "بنادره*" OR "لنادره*" OR "فنادره*" OR "كنادره*" "قديمه*" OR "القديمه*" OR "والقديمه*" OR "بالقديمه*" OR "للقديمه*" OR "فالقديمه*" OR "كالقديمه*" OR "وقديمه*" OR "بقديمه*" OR "لقديمه*" OR "فقديمه*" OR "كقديمه*"' rawRows=0
