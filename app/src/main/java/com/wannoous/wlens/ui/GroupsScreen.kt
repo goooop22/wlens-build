@@ -136,9 +136,10 @@ fun GroupsScreen(
         if (shownApps.isNotEmpty()) {
             SectionLabel(stringResource(R.string.sections_apps))
             Column(modifier = Modifier.padding(horizontal = 11.dp)) {
-                for (pair in shownApps.chunked(2)) {
-                    Row(modifier = Modifier.fillMaxWidth()) {
-                        for (k in pair) key(k) {
+                run {
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(maxItemsInEachRow = 2, modifier = Modifier.fillMaxWidth()) {
+                        for (k in shownApps) key(k) {
                             val updating = indexing && (counts[k] ?: 0) == 0
                             AppCard(
                                 name = sectionName(k, collections),
@@ -150,10 +151,9 @@ fun GroupsScreen(
                                 updatingLabel = updatingLabel,
                                 preview = null,
                                 highlighted = dragKey == k,
-                                modifier = Modifier.weight(1f).then(dragMod(k, workApps, false))
+                                modifier = Modifier.fillMaxWidth(0.5f).then(dragMod(k, workApps, false))
                             ) { onOpenSection(k) }
                         }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
             }
@@ -162,9 +162,10 @@ fun GroupsScreen(
         SectionLabel(stringResource(R.string.sections_cats))
         Column(modifier = Modifier.padding(horizontal = 11.dp)) {
             val all: List<String?> = workCats.toList() + null
-            for (pair in all.chunked(2)) {
-                Row(modifier = Modifier.fillMaxWidth()) {
-                    for (k in pair) key(k ?: "+") {
+            run {
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                androidx.compose.foundation.layout.FlowRow(maxItemsInEachRow = 2, modifier = Modifier.fillMaxWidth()) {
+                    for (k in all) key(k ?: "+") {
                         if (k != null) {
                             val col = collections.firstOrNull { it.key == k }
                             CategoryCard(
@@ -173,17 +174,16 @@ fun GroupsScreen(
                                 locked = k in locked,
                                 iconKey = k, custom = col?.custom == true,
                                 highlighted = dragKey == k,
-                                modifier = Modifier.weight(1f).then(dragMod(k, workCats, col?.custom == true))
+                                modifier = Modifier.fillMaxWidth(0.5f).then(dragMod(k, workCats, col?.custom == true))
                             ) { onOpenSection(k) }
                         } else {
                             CategoryCard(
                                 name = stringResource(R.string.new_group), countText = stringResource(R.string.new_group_sub), locked = false,
                                 iconKey = "+",
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.fillMaxWidth(0.5f)
                             ) { newGroup = true }
                         }
                     }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
