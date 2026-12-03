@@ -237,7 +237,7 @@ open("w/arabic_wiki.html", "w", encoding="utf-8").write(wiki_html)
 print("made arabic_news.html arabic_wiki.html")
 
 # ---- v1.2: chat-app screens (layout cues only; synthetic, no real content) ----
-def appchat(name, composer, top_icon, bot_icon, bg, bar, txt, bubbles):
+def appchat(name, composer, top_icon, bot_icon, bg, bar, txt, bubbles, out_c=(50, 90, 140)):
     im = Image.new("RGB", (W, H), bg)
     d = ImageDraw.Draw(im)
     d.text((60, 30), "11:01", font=F(EN_FONT, 32), fill=txt)
@@ -251,7 +251,7 @@ def appchat(name, composer, top_icon, bot_icon, bg, bar, txt, bubbles):
         tw = d.textbbox((0, 0), ar(t), font=F(AR_FONT, 44))
         bw = tw[2] - tw[0] + 60
         x1 = W - 40 if out else 40 + bw
-        d.rounded_rectangle([x1-bw, y, x1, y+110], radius=30, fill=(50, 90, 140) if out else (45, 48, 56))
+        d.rounded_rectangle([x1-bw, y, x1, y+110], radius=30, fill=out_c if out else (45, 48, 56))
         d.text((x1-30, y+25), ar(t), font=F(AR_FONT, 44), fill=(240, 240, 245), anchor="ra")
         y += 150
     d.rounded_rectangle([140, 2140, 940, 2260], radius=60, fill=(42, 46, 54))
@@ -265,7 +265,7 @@ B1 = ["مرحبا كيف حالك", "الحمد لله تمام", "هنتقاب�
 appchat("Screenshot_app_wa.png", "مراسلة", GREY, (37, 211, 102), (14, 22, 24), (30, 40, 44), (230, 235, 238), B1)
 appchat("Screenshot_app_tg.png", "الرسالة", GREY, GREY, (20, 28, 38), (30, 40, 54), (230, 235, 240), B1)
 appchat("Screenshot_app_ms.png", "رسالة", (80, 60, 240), (80, 60, 240), (0, 0, 0), (0, 0, 0), (235, 235, 240), B1)
-appchat("Screenshot_app_fl.png", "رسالة", GREY, (24, 119, 242), (36, 37, 40), (36, 37, 40), (235, 235, 240), B1)
+appchat("Screenshot_app_fl.png", "رسالة", GREY, (24, 119, 242), (36, 37, 40), (36, 37, 40), (235, 235, 240), B1, (0, 132, 255))  # Facebook blue sent bubbles
 appchat("Screenshot_app_other.png", "اكتب رسالة", GREY, GREY, (18, 18, 22), (30, 30, 36), (230, 230, 235), B1)
 
 def appchat_kbd(name, composer, top_icon, bg, bar, txt, bubbles):
@@ -285,7 +285,7 @@ def appchat_kbd(name, composer, top_icon, bg, bar, txt, bubbles):
         tw = d.textbbox((0, 0), ar(t), font=F(AR_FONT, 44))
         bw = tw[2] - tw[0] + 60
         x1 = W - 40 if out else 40 + bw
-        d.rounded_rectangle([x1-bw, y, x1, y+110], radius=30, fill=(50, 90, 140) if out else (45, 48, 56))
+        d.rounded_rectangle([x1-bw, y, x1, y+110], radius=30, fill=out_c if out else (45, 48, 56))
         d.text((x1-30, y+25), ar(t), font=F(AR_FONT, 44), fill=(240, 240, 245), anchor="ra")
         y += 150
     # composer riding above the keyboard at mid-screen

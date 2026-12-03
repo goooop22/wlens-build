@@ -319,11 +319,11 @@ python3 dbtool.py dump shots/now shots/now.json >> shots/snaplog.txt 2>&1
 python3 - >> shots/checks.txt 2>&1 <<'PY'
 import json,re
 a=json.load(open('shots/now.json'))
-exp={'Screenshot_app_wa.png':'whatsapp','Screenshot_app_tg.png':'telegram','Screenshot_app_ms.png':'messenger','Screenshot_app_fl.png':'fblite','Screenshot_app_other.png':'chats','Screenshot_app_ms_kbd.png':'messenger'}
+exp={'Screenshot_app_wa.png':'whatsapp','Screenshot_app_tg.png':'telegram','Screenshot_app_ms.png':'messenger','Screenshot_app_fl.png':'fblite','Screenshot_app_other.png':'chats','Screenshot_app_ms_kbd.png':'messenger','Screenshot_chat_lastseen_ar.png':'whatsapp'}  # lastseen: WhatsApp wording + dark-green bubble
 for k,v in exp.items():
     got=a.get(k,{}).get('category')
     print(f"CHAT_APP {k} expected={v} got={got} {'OK' if got==v else 'FAIL'}")
-exp2={'Screenshot_chat_dark.png':'chats','Screenshot_chat_light.png':'chats','Screenshot_chat_light_copy.png':'chats','Screenshot_chat_lastseen_ar.png':'chats','Screenshot_neardup.png':'chats'}
+exp2={'Screenshot_chat_dark.png':'chats','Screenshot_chat_light.png':'chats','Screenshot_chat_light_copy.png':'chats','Screenshot_neardup.png':'chats'}
 for k,v in exp2.items():
     got=a.get(k,{}).get('category')
     print(f"CHAT_GENERIC {k} expected={v} got={got} {'OK' if got==v else 'FAIL'}")
