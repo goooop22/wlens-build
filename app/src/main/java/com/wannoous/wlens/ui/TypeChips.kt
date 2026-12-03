@@ -71,6 +71,7 @@ fun TypeChipsRow(
     val bounds = remember { HashMap<Entity.Kind, Pair<Float, Float>>() }
     var dragK by remember { mutableStateOf<Entity.Kind?>(null) }
     var dragDx by remember { mutableStateOf(0f) }
+    var dropK by remember { mutableStateOf<Entity.Kind?>(null) }
     fun shown(k: Entity.Kind) = k !in hidden && ((counts[k] ?: 0) > 0 || selected == k)
     Row(
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(), enabled = dragK == null).padding(horizontal = 16.dp, vertical = 6.dp),
@@ -85,7 +86,7 @@ fun TypeChipsRow(
                     modifier = Modifier
                         .onGloballyPositioned { c -> val p = c.positionInParent(); bounds[k] = p.x to (p.x + c.size.width) }
                         .zIndex(if (isDrag) 1f else 0f)
-                        .then(if (isDrag) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)) else Modifier)
+                        .then(if (isDrag || dropK == k) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, RoundedCornerShape(10.dp)) else Modifier)
                         .pointerInput(k) {
                             detectDragGesturesAfterLongPress(
                                 onDragStart = { dragK = k; dragDx = 0f },
@@ -94,32 +95,16 @@ fun TypeChipsRow(
                                     dragDx += amt.x
                                     val me = bounds[k]
                                     if (me != null) {
-                                        val myC = (me.first + me.second) / 2
-                                        val cx = myC + dragDx
-                                        var best: Entity.Kind? = null; var bestD = Float.MAX_VALUE
-                                        for (j in work) {
-                                            if (j == k || !shown(j)) continue
-                                            val b = bounds[j] ?: continue
-                                            val jc = (b.first + b.second) / 2
-                                            val crossed = (jc > myC && cx > jc) || (jc < myC && cx < jc)
-                                            if (crossed && abs(jc - myC) < bestD) { best = j; bestD = abs(jc - myC) }
-                                        }
-                                        val j = best
-                                        if (j != null) {
-                                            val b = bounds[j]!!
-                                            val wk = me.second - me.first; val wj = b.second - b.first
-                                            val movingRight = (b.first + b.second) / 2 > myC
-                                            val newK = if (movingRight) (b.second - wk) to b.second else b.first to (b.first + wk)
-                                            val newJ = if (movingRight) me.first to (me.first + wj) else (me.second - wj) to me.second
-                                            val a = work.indexOf(k); val c = work.indexOf(j)
-                                            work[a] = j; work[c] = k
-                                            dragDx -= ((newK.first + newK.second) / 2 - myC)
-                                            bounds[k] = newK; bounds[j] = newJ
-                                        }
+                                        val cx = (me.first + me.second) / 2 + dragDx
+                                        dropK = work.firstOrNull { j -> j != k && shown(j) && bounds[j]?.let { cx >= it.first && cx <= it.second } == true }
                                     }
                                 },
-                                onDragEnd = { android.util.Log.i("WLensChat", "chipDragEnd " + work.toList().map { it.name }); dragK = null; dragDx = 0f; onReorder(work.toList()) },
-                                onDragCancel = { android.util.Log.i("WLensChat", "chipDragCancel"); dragK = null; dragDx = 0f }
+                                onDragEnd = {
+                                    val j = dropK
+                                    if (j != null) { val a = work.indexOf(k); val c = work.indexOf(j); if (a >= 0 && c >= 0) { work[a] = j; work[c] = k; onReorder(work.toList()) } }
+                                    dragK = null; dropK = null; dragDx = 0f
+                                },
+                                onDragCancel = { dragK = null; dropK = null; dragDx = 0f }
                             )
                         }
                 ) {
