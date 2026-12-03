@@ -68,7 +68,10 @@ fun HomeScreen(
     LaunchedEffect(lockedNow) { if (filter != "all" && filter in lockedNow) filter = "all" }
     val typeIdx by vm.typeIndex.collectAsState()
     var typeFilter by remember { mutableStateOf<com.wannoous.wlens.categorize.Entity.Kind?>(null) }
-    val typeOrder = listOf(Entity.Kind.URL, Entity.Kind.PHONE, Entity.Kind.EMAIL, Entity.Kind.ACCOUNT)
+    val typeOrder = resolveTypeOrder(prefsNow.typeOrder)
+    val typeHiddenK = remember(prefsNow.typeHidden) { prefsNow.typeHidden.mapNotNull { n -> TYPE_KINDS.firstOrNull { it.name == n } }.toSet() }
+    var typeSheet by remember { mutableStateOf(false) }
+    LaunchedEffect(typeHiddenK) { if (typeFilter?.let { it in typeHiddenK } == true) typeFilter = null }
     val typeCounts = remember(shots, typeIdx) {
         val m = HashMap<Entity.Kind, Int>()
         for (sh in shots) typeIdx[sh.id]?.keys?.forEach { k -> m[k] = (m[k] ?: 0) + 1 }
@@ -176,27 +179,19 @@ fun HomeScreen(
             }
         }
 
-        // data-type chips: links / phones / emails / bank accounts (only types that exist), one tap filters, tap again clears
-        if (typeCounts.isNotEmpty() && filter != Sec.FAV) {
+        // data-type chips: links / phones / emails / bank accounts: tap filters, long-press + drag reorders, gear manages
+        if ((typeCounts.isNotEmpty() || typeHiddenK.isNotEmpty()) && filter != Sec.FAV) {
             Text(
                 stringResource(R.string.type_label),
                 fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp)
             )
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                for (k in typeOrder) {
-                    val n = typeCounts[k] ?: 0
-                    if (n == 0 && typeFilter != k) continue
-                    FilterChip(
-                        selected = typeFilter == k,
-                        onClick = { typeFilter = if (typeFilter == k) null else k },
-                        label = { Text(typeName(k) + " " + fmtNum(n), maxLines = 1, softWrap = false) }
-                    )
-                }
-            }
+            TypeChipsRow(
+                order = typeOrder, counts = typeCounts, hidden = typeHiddenK, selected = typeFilter,
+                onSelect = { typeFilter = it },
+                onReorder = { vm.setTypeOrder(it.map { k -> k.name }) },
+                onOpenSettings = { typeSheet = true }
+            )
             val tf = typeFilter
             if (tf != null) Text(
                 stringResource(R.string.type_heading, fmtNum(filtered.size), typeHeadingName(tf)),
@@ -300,6 +295,15 @@ fun HomeScreen(
         SnackbarHost(snackbarHostState, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 12.dp))
     }
 
+    if (typeSheet) {
+        TypeSettingsSheet(
+            order = typeOrder, counts = typeCounts, hidden = typeHiddenK,
+            onReorder = { vm.setTypeOrder(it.map { k -> k.name }) },
+            onHiddenChange = { vm.setTypeHidden(it.map { k -> k.name }.toSet()) },
+            onDismiss = { typeSheet = false }
+        )
+    }
+
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -399,18 +403,3 @@ fun shortName(name: String): String {
 }
 
 
-@Composable
-private fun typeName(k: Entity.Kind): String = stringResource(when (k) {
-    Entity.Kind.URL -> R.string.type_links
-    Entity.Kind.PHONE -> R.string.type_phones
-    Entity.Kind.EMAIL -> R.string.type_emails
-    else -> R.string.type_accounts
-})
-
-@Composable
-private fun typeHeadingName(k: Entity.Kind): String = stringResource(when (k) {
-    Entity.Kind.URL -> R.string.type_h_links
-    Entity.Kind.PHONE -> R.string.type_h_phones
-    Entity.Kind.EMAIL -> R.string.type_h_emails
-    else -> R.string.type_h_accounts
-})

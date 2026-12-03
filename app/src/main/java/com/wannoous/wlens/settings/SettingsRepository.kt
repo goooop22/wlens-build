@@ -27,6 +27,8 @@ data class Prefs(
     val sectionLockOn: Boolean = false,        // master switch for per-section locks
     val lockedSections: Set<String> = emptySet(),
     val sectionOrder: List<String> = emptyList(),
+    val typeOrder: List<String> = emptyList(),   // data-type chips on Home (URL, PHONE, EMAIL, ACCOUNT), user order
+    val typeHidden: Set<String> = emptySet(),    // data types the user switched off completely
     val layouts: Map<String, Int> = emptyMap()   // shots per row, saved per screen
 ) {
     /** Sections that currently need unlocking (empty when the master switch is off). */
@@ -51,6 +53,8 @@ class SettingsRepository(private val context: Context) {
         val SEC_LOCKED = stringPreferencesKey("sec_locked")
         val SEC_ORDER = stringPreferencesKey("sec_order")
         val LAYOUTS = stringPreferencesKey("layouts")
+        val TYPE_ORDER = stringPreferencesKey("type_order")
+        val TYPE_HIDDEN = stringPreferencesKey("type_hidden")
     }
 
     val prefs: Flow<Prefs> = context.ds.data.map { p ->
@@ -70,6 +74,8 @@ class SettingsRepository(private val context: Context) {
             sectionLockOn = p[K.SEC_LOCK_ON] ?: false,
             lockedSections = (p[K.SEC_LOCKED] ?: "").split(',').filter { it.isNotBlank() }.toSet(),
             sectionOrder = (p[K.SEC_ORDER] ?: "").split(',').filter { it.isNotBlank() },
+            typeOrder = (p[K.TYPE_ORDER] ?: "").split(',').filter { it.isNotBlank() },
+            typeHidden = (p[K.TYPE_HIDDEN] ?: "").split(',').filter { it.isNotBlank() }.toSet(),
             layouts = (p[K.LAYOUTS] ?: "").split(',').mapNotNull { e -> e.split('=').takeIf { it.size == 2 }?.let { it[0] to (it[1].toIntOrNull() ?: return@let null) } }.toMap()
         )
     }
@@ -101,6 +107,8 @@ class SettingsRepository(private val context: Context) {
         it[K.LAYOUTS] = cur.entries.joinToString(",") { e -> e.key + "=" + e.value }
     }
     suspend fun setSectionOrder(keys: List<String>) = context.ds.edit { it[K.SEC_ORDER] = keys.joinToString(",") }
+    suspend fun setTypeOrder(keys: List<String>) = context.ds.edit { it[K.TYPE_ORDER] = keys.joinToString(",") }
+    suspend fun setTypeHidden(keys: Set<String>) = context.ds.edit { it[K.TYPE_HIDDEN] = keys.joinToString(",") }
 
     /** Restore every preference from a backup in one write. */
     suspend fun restoreAll(p: Prefs) = context.ds.edit {
@@ -111,6 +119,7 @@ class SettingsRepository(private val context: Context) {
         it[K.LANG] = p.uiLang; it[K.LOCK] = p.appLock; it[K.SEC_LOCK_ON] = p.sectionLockOn
         it[K.SEC_LOCKED] = p.lockedSections.joinToString(",")
         it[K.SEC_ORDER] = p.sectionOrder.joinToString(",")
+        it[K.TYPE_ORDER] = p.typeOrder.joinToString(","); it[K.TYPE_HIDDEN] = p.typeHidden.joinToString(",")
         it[K.LAYOUTS] = p.layouts.entries.joinToString(",") { e -> e.key + "=" + e.value }
     }
 }

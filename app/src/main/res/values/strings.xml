@@ -354,4 +354,7 @@
     <string name="type_h_phones">phone numbers</string>
     <string name="type_h_emails">emails</string>
     <string name="type_h_accounts">bank account numbers</string>
+    <string name="type_settings_title">Manage data types</string>
+    <string name="type_settings_sub">Drag to reorder, and use the switch to show or hide a type.</string>
+    <string name="type_hidden_note">A hidden type disappears from the filter strip. You can bring it back here any time.</string>
 </resources>

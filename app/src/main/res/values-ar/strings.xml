@@ -345,4 +345,7 @@
     <string name="type_h_phones">أرقام هواتف</string>
     <string name="type_h_emails">إيميلات</string>
     <string name="type_h_accounts">أرقام حسابات بنكية</string>
+    <string name="type_settings_title">إدارة أنواع البيانات</string>
+    <string name="type_settings_sub">اسحب للترتيب، وبدّل المفتاح لإظهار النوع أو إخفائه.</string>
+    <string name="type_hidden_note">النوع المخفي لا يظهر في شريط التصفية، ويمكنك إعادته من هنا في أي وقت.</string>
 </resources>
