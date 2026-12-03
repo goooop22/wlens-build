@@ -46,13 +46,18 @@ object Categorizer {
 }
 
 data class Entity(val kind: Kind, val value: String, val start: Int, val end: Int) {
-    enum class Kind { PHONE, URL, EMAIL, NUMBER, CODE }
+    enum class Kind { PHONE, URL, EMAIL, NUMBER, CODE, ACCOUNT }
 }
 
 object EntityExtractor {
     // a link needs a real host with a dot and letters after it (https://host.tld.. or www.host.tld..)
     private val urlRe = Regex("""((?:https?://|www\.)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}[^\s<>"'،]*)""")
     private val emailRe = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}""")
+    // bank account numbers: an Egyptian IBAN (EG + 27 digits, spaces allowed), or a long digit run (14-28 digits) either contiguous or
+    // grouped by 4 with spaces/dashes (card style). Never preceded by a letter/underscore/dash/plus (file names, +country codes) and never a phone number.
+    private val ibanRe = Regex("""(?<![A-Za-z0-9])EG\d{2}(?:[ ]?\d){25}(?!\d)""", RegexOption.IGNORE_CASE)
+    private val accountRe = Regex("""(?<![\dA-Za-z_+\-])(?:\d{14,28}|\d{4}(?:[ \-]\d{4}){2,6}(?:[ \-]\d{1,4})?)(?![\dA-Za-z_])""")
+    private val imageExtAfter = Regex("""^\.(?:jpe?g|png|webp|heic|mp4|gif)""", RegexOption.IGNORE_CASE)
     // Egyptian mobile numbers only: 01[0125] + 8 digits (11 digits), or +20 1[0125] + 8 digits (13 chars).
     private val phoneRe = Regex("""(?<![\d+])(?:(?:\+|00)20[\s\-]?|0)1[0125](?:[\s\-.]?\d){8}(?!\d)""")
 
@@ -83,7 +88,19 @@ object EntityExtractor {
         for (m in phoneRe.findAll(asciiDigits(text))) {
             out.add(Entity(Entity.Kind.PHONE, canonical(m.value), m.range.first, m.range.last + 1))
         }
-        // chips are only for links, emails and real phone numbers: bare 4-8 digit runs and reference ids (IMG-2026..) are not chips
+        // chips are only for links, emails and real phone numbers and long bank account numbers: bare 4-8 digit runs and reference ids (IMG-2026..) are not chips
+        val ascii = asciiDigits(text)
+        val phoneSpans = out.filter { it.kind == Entity.Kind.PHONE }
+        for (m in ibanRe.findAll(ascii)) {
+            out.add(Entity(Entity.Kind.ACCOUNT, m.value.filter { !it.isWhitespace() }.uppercase(), m.range.first, m.range.last + 1))
+        }
+        for (m in accountRe.findAll(ascii)) {
+            val digits = m.value.filter { it in '0'..'9' }
+            if (digits.length !in 14..28) continue
+            if (phoneSpans.any { m.range.first < it.end && it.start < m.range.last + 1 }) continue
+            if (imageExtAfter.containsMatchIn(ascii.substring(m.range.last + 1).take(6))) continue
+            out.add(Entity(Entity.Kind.ACCOUNT, digits, m.range.first, m.range.last + 1))
+        }
         val res = ArrayList<Entity>()
         var lastEnd = -1
         for (e in out.sortedWith(compareBy({ it.start }, { -(it.end - it.start) }))) {
