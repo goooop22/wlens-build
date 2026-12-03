@@ -96,10 +96,10 @@ dump shots/g1.xml; adb exec-out screencap -p > shots/ar-groups-1.png
 say "GROUPS texts: $(python3 ar.py texts shots/g1.xml | cut -c1-700)"
 say "apps order before: $(python3 ar.py order shots/g1.xml WhatsApp Telegram Messenger 'Facebook Lite')"
 say "cats order before: $(python3 ar.py order shots/g1.xml إيصالات محادثات روابط أكواد خرائط دراسة تذاكر 'مجموعة جديدة')"
-A=$(python3 ar.py center shots/g1.xml 'تذاكر'); B=$(python3 ar.py center shots/g1.xml 'إيصالات'); say "drag from [$A] to [$B]"
+A=$(python3 ar.py center shots/g1.xml 'دراسة'); B=$(python3 ar.py center shots/g1.xml 'إيصالات'); say "drag from [$A] to [$B]"
 if [ -n "$A" ] && [ -n "$B" ]; then set -- $A; ax=$1; ay=$2; set -- $B; bx=$1; by=$2
   adb shell input motionevent DOWN $ax $ay; sleep 1.2
-  for k in 1 2 3 4 5 6; do adb shell input motionevent MOVE $(( ax + (bx-ax)*k/6 )) $(( ay + (by-ay)*k/6 )); sleep 0.15; done
+  for k in 1 2 3 4 5 6 7 8 9 10 11 12; do adb shell input motionevent MOVE $(( ax + (bx-ax)*k/10 )) $(( ay + (by-ay)*k/10 )); sleep 0.15; done
   sleep 0.6; adb exec-out screencap -p > shots/ar-groups-2-drag.png
   adb shell input motionevent UP $bx $by; sleep 1.5
   dump shots/g2.xml; adb exec-out screencap -p > shots/ar-groups-3-dropped.png
@@ -131,6 +131,7 @@ if [ -n "$P" ] && [ -n "$Q" ]; then set -- $P; px=$1; py=$2; set -- $Q; qx=$1; q
   adb shell input motionevent UP $qx $py; sleep 1.5; dump shots/h2.xml
   say "chips after: $(python3 ar.py order shots/h2.xml روابط هواتف إيميلات 'حسابات بنكية')"
 fi
+say "LOG: $(adb logcat -d | grep -E 'WLensChat.*(chipDrag|setTypeOrder)' | cut -c1-200 | tr '\n' ';')"; sleep 3
 adb shell am force-stop $PKG; sleep 2; adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 15; anr
 dump shots/h3.xml; say "chips after restart: $(python3 ar.py order shots/h3.xml روابط هواتف إيميلات 'حسابات بنكية')"
 G=$(python3 ar.py center shots/h3.xml 'إدارة أنواع البيانات'); say "gear at [$G]"

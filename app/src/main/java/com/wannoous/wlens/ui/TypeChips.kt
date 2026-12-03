@@ -118,8 +118,8 @@ fun TypeChipsRow(
                                         }
                                     }
                                 },
-                                onDragEnd = { dragK = null; dragDx = 0f; onReorder(work.toList()) },
-                                onDragCancel = { dragK = null; dragDx = 0f }
+                                onDragEnd = { android.util.Log.i("WLensChat", "chipDragEnd " + work.toList().map { it.name }); dragK = null; dragDx = 0f; onReorder(work.toList()) },
+                                onDragCancel = { android.util.Log.i("WLensChat", "chipDragCancel"); dragK = null; dragDx = 0f }
                             )
                         }
                 ) {
