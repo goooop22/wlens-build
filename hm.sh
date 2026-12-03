@@ -18,6 +18,8 @@ pulldb() { rm -rf dbc2; mkdir dbc2; for f in wlens.db wlens.db-wal wlens.db-shm;
 adb shell mkdir -p /sdcard/Pictures/Screenshots
 for f in v/*.png; do adb push $f /sdcard/Pictures/Screenshots/$(basename $f) >/dev/null; scan /sdcard/Pictures/Screenshots/$(basename $f); done
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 150
+dump shots/ns.xml; cap nostop-home; say "NOSTOP: $(python3 ui.py texts shots/ns.xml | cut -c1-260)"
+say "TXT: $(adb shell "run-as $PKG sqlite3 databases/wlens.db \"SELECT count(*), sum(length(text)>0), sum(text LIKE '%http%' OR text LIKE '%www%' OR text LIKE '%.com%') FROM screenshots;\"" 2>&1 | tr '\n' ' ')"
 adb shell am force-stop $PKG; sleep 2; adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 15
 for k in 1 2; do dump shots/hm$k.xml; cap early-home$k; sleep 20; done
 say "EARLYHOME: $(python3 ui.py texts shots/hm2.xml | cut -c1-260)"
