@@ -264,7 +264,7 @@ fun SectionCard(name: String, countText: String, locked: Boolean, iconKey: Strin
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+                Text(name, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, lineHeight = 18.sp)
                 Text(countText, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
             SectionIcon(iconKey, locked, custom)
