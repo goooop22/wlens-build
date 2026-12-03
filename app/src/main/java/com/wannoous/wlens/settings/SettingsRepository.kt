@@ -15,6 +15,7 @@ data class Prefs(
     val ocrArabic: Boolean = true,
     val ocrEnglish: Boolean = true,
     val autoScan: Boolean = true,
+    val indexNotif: Boolean = true,   // keep the quiet foreground notification while a big backlog is read
     val scope: Int = 0,               // 0 screenshots, 1 all photos, 2 folder
     val scopeFolder: String = "",     // RELATIVE_PATH prefix when scope = 2 (legacy single folder)
     val scopeFolders: Set<String> = emptySet(),  // RELATIVE_PATH prefixes picked in the scan-folder sheet when scope = 2
@@ -37,6 +38,7 @@ class SettingsRepository(private val context: Context) {
         val OCR_AR = booleanPreferencesKey("ocr_ar")
         val OCR_EN = booleanPreferencesKey("ocr_en")
         val AUTO_SCAN = booleanPreferencesKey("auto_scan")
+        val INDEX_NOTIF = booleanPreferencesKey("index_notif")
         val SCOPE = intPreferencesKey("scope")
         val SCOPE_FOLDER = stringPreferencesKey("scope_folder")
         val SCOPE_FOLDERS = stringPreferencesKey("scope_folders")
@@ -56,6 +58,7 @@ class SettingsRepository(private val context: Context) {
             ocrArabic = p[K.OCR_AR] ?: true,
             ocrEnglish = p[K.OCR_EN] ?: true,
             autoScan = p[K.AUTO_SCAN] ?: true,
+            indexNotif = p[K.INDEX_NOTIF] ?: true,
             scope = p[K.SCOPE] ?: 0,
             scopeFolder = p[K.SCOPE_FOLDER] ?: "",
             scopeFolders = (p[K.SCOPE_FOLDERS] ?: "").split('\n').filter { it.isNotBlank() }.toSet(),
@@ -74,6 +77,11 @@ class SettingsRepository(private val context: Context) {
     suspend fun setOcrArabic(v: Boolean) = context.ds.edit { it[K.OCR_AR] = v }
     suspend fun setOcrEnglish(v: Boolean) = context.ds.edit { it[K.OCR_EN] = v }
     suspend fun setAutoScan(v: Boolean) = context.ds.edit { it[K.AUTO_SCAN] = v }
+    /** Also mirrored into plain SharedPreferences so the foreground service can read it without suspending. */
+    suspend fun setIndexNotif(v: Boolean) {
+        context.getSharedPreferences("wlens_ocr", Context.MODE_PRIVATE).edit().putBoolean("indexNotif", v).apply()
+        context.ds.edit { it[K.INDEX_NOTIF] = v }
+    }
     suspend fun setScope(v: Int, folder: String = "") = context.ds.edit { it[K.SCOPE] = v; it[K.SCOPE_FOLDER] = folder }
     suspend fun setScopeFolders(folders: Set<String>) = context.ds.edit { it[K.SCOPE_FOLDERS] = folders.joinToString("\n") }
     suspend fun setThemeMode(v: Int) = context.ds.edit { it[K.THEME] = v }
@@ -96,7 +104,7 @@ class SettingsRepository(private val context: Context) {
 
     /** Restore every preference from a backup in one write. */
     suspend fun restoreAll(p: Prefs) = context.ds.edit {
-        it[K.OCR_AR] = p.ocrArabic; it[K.OCR_EN] = p.ocrEnglish; it[K.AUTO_SCAN] = p.autoScan
+        it[K.OCR_AR] = p.ocrArabic; it[K.OCR_EN] = p.ocrEnglish; it[K.AUTO_SCAN] = p.autoScan; it[K.INDEX_NOTIF] = p.indexNotif
         it[K.SCOPE] = p.scope; it[K.SCOPE_FOLDER] = p.scopeFolder
         it[K.SCOPE_FOLDERS] = p.scopeFolders.joinToString("\n")
         it[K.THEME] = p.themeMode; it[K.PURE] = p.pureBlack; it[K.SCHEME] = p.scheme

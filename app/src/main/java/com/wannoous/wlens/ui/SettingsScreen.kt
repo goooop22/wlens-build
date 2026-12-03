@@ -75,6 +75,10 @@ fun SettingsScreen(
             stringResource(R.string.auto_scan), stringResource(R.string.auto_scan_sub),
             prefs.autoScan
         ) { v -> scope.launch { vm.settings.setAutoScan(v) } }
+        ToggleRow(
+            stringResource(R.string.index_notif), stringResource(R.string.index_notif_sub),
+            prefs.indexNotif
+        ) { v -> scope.launch { vm.settings.setIndexNotif(v) } }
         ClickRow(stringResource(R.string.rescan_now), stringResource(R.string.rescan_sub), null) { rescanConfirm = true }
 
         // ---- search scope ----

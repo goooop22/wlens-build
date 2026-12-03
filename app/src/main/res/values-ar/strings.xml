@@ -331,4 +331,6 @@
     <string name="upd_monthly">شهرياً</string>
     <string name="upd_manual">يدوياً فقط</string>
     <string name="upd_new_badge">يتوفر إصدار جديد</string>
+    <string name="index_notif">إشعار القراءة في الخلفية</string>
+    <string name="index_notif_sub">تبقى القراءة شغّالة حتى لو خرجت من التطبيق</string>
 </resources>

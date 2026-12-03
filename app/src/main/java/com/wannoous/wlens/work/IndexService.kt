@@ -102,7 +102,16 @@ class IndexService : Service() {
         }
 
         /** True when the service was started; false when the system refused (app not in the foreground). */
-        fun start(ctx: Context): Boolean = try {
+        fun start(ctx: Context): Boolean {
+            // the user can turn the notification (and so the service) off in settings: indexing then runs only while the app is open
+            if (!ctx.getSharedPreferences("wlens_ocr", Context.MODE_PRIVATE).getBoolean("indexNotif", true)) {
+                Log.i("WLensSvc", "start skipped: notification switch is off")
+                return false
+            }
+            return startNow(ctx)
+        }
+
+        private fun startNow(ctx: Context): Boolean = try {
             ctx.startForegroundService(Intent(ctx, IndexService::class.java)); Log.i("WLensSvc", "start requested"); true
         } catch (e: Exception) {
             Log.e("WLensSvc", "start refused: ${e.javaClass.simpleName}: ${e.message}"); false
