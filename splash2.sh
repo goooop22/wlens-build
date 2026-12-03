@@ -39,16 +39,16 @@ cnt() { rm -rf dbc; mkdir dbc; for f in wlens.db wlens.db-wal wlens.db-shm; do a
 notif() { adb shell dumpsys notification --noredact | grep -A14 "pkg=$PKG" | grep -E "importance|tickerText|android.title|android.text|flags=" | head -6 | tr '\n' '|'; echo; }
 adb shell am force-stop $PKG
 adb push app/src/main/res/drawable-nodpi/wlens_wordmark.png /data/local/tmp/w.png >/dev/null
-adb shell "mkdir -p /sdcard/Pictures/Screenshots; for i in \$(seq 1 160); do cp /data/local/tmp/w.png /sdcard/Pictures/Screenshots/Screenshot_20261201_\$i.png; echo \$i >> /sdcard/Pictures/Screenshots/Screenshot_20261201_\$i.png; done; ls /sdcard/Pictures/Screenshots | wc -l"
+adb shell "mkdir -p /sdcard/Pictures/Screenshots; for i in \$(seq 1 600); do cp /data/local/tmp/w.png /sdcard/Pictures/Screenshots/Screenshot_20261201_\$i.png; echo \$i >> /sdcard/Pictures/Screenshots/Screenshot_20261201_\$i.png; done; ls /sdcard/Pictures/Screenshots | wc -l"
 adb shell "for f in /sdcard/Pictures/Screenshots/*.png; do am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file://\$f >/dev/null 2>&1; done"
 sleep 5
 adb logcat -c
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1
-sleep 12
+sleep 6
 say "SVC after launch: db=$(cnt) notif=$(notif)"
 say "SVC log: $(adb logcat -d | grep -E 'WLensSvc' | tr '\n' ';' | sed 's/[^;]*WLensSvc: //g')"
 adb exec-out screencap -p > shots/svc-1-app.png
-adb shell input keyevent KEYCODE_HOME; sleep 4
+adb shell input keyevent KEYCODE_HOME; sleep 2
 adb shell cmd statusbar expand-notifications; sleep 2
 adb exec-out screencap -p > shots/svc-2-shade.png
 adb shell cmd statusbar collapse
