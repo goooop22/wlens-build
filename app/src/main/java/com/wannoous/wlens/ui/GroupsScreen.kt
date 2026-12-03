@@ -274,17 +274,18 @@ fun SectionCard(name: String, countText: String, locked: Boolean, iconKey: Strin
 
 @Composable
 fun SectionIcon(key: String, locked: Boolean, custom: Boolean) {
+    // real brand logo (vector, drawn white on the brand color) instead of a plain letter
     val brand: Pair<Color, String>? = when (key) {
-        "whatsapp" -> Color(0xFF1F8F55) to "W"
-        "telegram" -> Color(0xFF2AABEE) to "T"
-        "messenger" -> Color(0xFF7B4DFF) to "M"
-        "fblite" -> Color(0xFF1877F2) to "f"
+        "whatsapp" -> Color(0xFF25D366) to "whatsapp"
+        "telegram" -> Color(0xFF26A5E4) to "telegram"
+        "messenger" -> Color(0xFF7B4DFF) to "messenger"
+        "fblite" -> Color(0xFF1877F2) to "facebook"
         else -> null
     }
     if (brand != null) {
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(34.dp).background(brand.first, androidx.compose.foundation.shape.CircleShape)) {
             if (locked) Icon(Icons.Filled.Lock, null, tint = Color.White, modifier = Modifier.size(18.dp))
-            else Text(brand.second, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            else LogoIcon(brand.second, Color.White, Modifier.size(20.dp))
         }
     } else {
         val vec = when (key) {
