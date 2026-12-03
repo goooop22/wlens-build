@@ -1,0 +1,22 @@
+cold run 1 mode=cold pidBefore=[] -> onCreate play=true saved=false;
+cold run 2 mode=cold pidBefore=[] -> onCreate play=true saved=false;
+newscreen run 1 mode=back pidBefore=[6106] -> onCreate play=true saved=false;
+newscreen run 2 mode=back pidBefore=[6106] -> onCreate play=true saved=false;
+resume run 1 mode=resume pidBefore=[6106] -> resume after 35s: replay;
+resume run 2 mode=resume pidBefore=[6106] -> resume after 34s: replay;
+scale0-cold run 1 mode=cold pidBefore=[] -> onCreate play=true saved=false;
+scale0-resume run 1 mode=resume pidBefore=[6760] -> resume after 35s: replay;
+SVC after launch: db=(403, 403) notif=
+SVC log: 
+SVC after HOME: pid=9931 db=(600, 600) notif=
+SVC after kill: pid=[] db=(600, 600) notif=
+SVC after reopen+HOME 10s: db=(600, 593) notif=    NotificationRecord(0x057354ac: pkg=com.Wannoous.wlens user=UserHandle{0} id=4201 tag=null importance=2 key=0|com.Wannoous.wlens|4201|null|10192: Notification(channel=wlens_index shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x6a color=0x00000000 category=progress vis=PRIVATE))|      flags=0x6a|            tickerText=null| log=service started;
+SVC wait 1: pid=10078 db=(600, 0) notif=
+SVC wait 2: pid=10078 db=(600, 0) notif=
+SVC wait 3: pid=10078 db=(600, 0) notif=
+SVC wait 4: pid=10078 db=(600, 0) notif=
+SVC wait 5: pid=10078 db=(600, 0) notif=
+SVC wait 6: pid=10078 db=(600, 0) notif=
+DUPS ui texts: ['Duplicate shots', '600 shots · 16 MB', 'Select all', 'Group 1 of 2', 'Same folder', 'Original', 'Screenshots', 'Duplicate', 'Screenshots', '100% match', '0.0 MB', 'Group 2 of 2', 'Same folder', 'Original', 'Screenshots', 'Duplicate', 'Screenshots', 'Duplicate', 'Screenshots', '100% match', '0.0 MB', 'Delete 600 shots permanently', 'This cannot be undone']
+12-03 07:46:08.483 10078 10078 I WLensSvc: service started
+12-03 07:46:29.118 10078 10113 I WLensSvc: service done
