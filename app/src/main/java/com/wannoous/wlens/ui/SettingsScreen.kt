@@ -53,6 +53,7 @@ fun SettingsScreen(
     lastBackupName: String?,
     onOpenAppearance: () -> Unit,
     onOpenUpdates: () -> Unit = {},
+    onOpenDeveloper: () -> Unit = {},
     onCleanOld: (Long) -> Unit,
     onOpenDups: () -> Unit,
     onSetAppLock: (Boolean) -> Unit,
@@ -308,10 +309,7 @@ fun SettingsScreen(
         }
         ClickRow(stringResource(R.string.version), BuildConfig.VERSION_NAME, null) { }
 
-        SectionLabel(stringResource(R.string.developer))
-        Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-            DeveloperSection()
-        }
+        ClickRow(stringResource(R.string.developer), null, null) { onOpenDeveloper() }
         Spacer(Modifier.height(32.dp))
     }
 
