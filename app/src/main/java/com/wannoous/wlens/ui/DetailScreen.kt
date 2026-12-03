@@ -268,16 +268,6 @@ fun DetailScreen(
             ) {
                 Text(stringResource(R.string.delete), fontSize = 13.sp, maxLines = 1, softWrap = false)
             }
-            OutlinedButton(
-                onClick = { vm.rereadShot(curId) },
-                enabled = !reReading.contains(curId),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    stringResource(if (reReading.contains(curId)) R.string.re_reading else R.string.re_read_shot),
-                    fontSize = 13.sp, maxLines = 1, softWrap = false
-                )
-            }
             if (confirmDeleteShot) {
                 AlertDialog(
                     onDismissRequest = { confirmDeleteShot = false },
