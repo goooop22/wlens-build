@@ -20,7 +20,7 @@ import re,sys,xml.etree.ElementTree as ET
 want=[w.lower() for w in sys.argv[1].split('|')]
 for n in ET.parse('shots/u.xml').iter('node'):
     t=(n.get('text') or '').lower()
-    if t and any(w in t for w in want):
+    if t and any((t==w[1:] if w.startswith('=') else w in t) for w in want):
         b=list(map(int,re.findall(r'\d+',n.get('bounds'))));print((b[0]+b[2])//2,(b[1]+b[3])//2);sys.exit(0)
 print('');sys.exit(1)
 PY
@@ -71,12 +71,12 @@ ls -l $(adb shell run-as $PKG ls -l cache/updates 2>&1 | head -0) >/dev/null 2>&
 say "cache/updates: $(adb shell run-as $PKG ls -l cache/updates | tr '\n' ' ')"
 # install: permission page first
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES default >/dev/null 2>&1
-tapt "install|تثبيت"; sleep 4
+tapt "=install|=تثبيت"; sleep 4
 adb exec-out screencap -p > shots/upd-5-perm.png
 say "top after Install tap (no permission): $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | sed 's/.*ActivityRecord//')"
 adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
 adb shell input keyevent KEYCODE_BACK; sleep 3
-tapt "install|تثبيت"; sleep 5
+tapt "=install|=تثبيت"; sleep 5
 adb exec-out screencap -p > shots/upd-6-installer.png
 say "top after Install tap (permission allowed): $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity' | sed 's/.*ActivityRecord//')"
 say "log: $(upd_log)"
@@ -120,4 +120,15 @@ NOW=$(date +%s)000
 adb shell am force-stop $PKG; setp weekly $NOW; adb logcat -c
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 10
 say "auto weekly, checked just now, open app: [$(upd_log)]"
+
+# ---- settings screen (switch row) and home title shine frames
+adb shell am force-stop $PKG
+adb shell am start -f 0x10008000 -n $PKG/com.wannoous.wlens.MainActivity -d "'wlens://go?to=settings'" >/dev/null 2>&1; sleep 12
+adb exec-out screencap -p > shots/set-1.png
+adb shell input swipe 540 1800 540 700 300; sleep 1
+adb exec-out screencap -p > shots/set-2.png
+adb shell am force-stop $PKG; adb logcat -c
+adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 7
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14; do adb exec-out screencap -p > shots/home-$i.png; sleep 0.4; done
+say "home done; log: $(adb logcat -d | grep -E 'FATAL|AndroidRuntime' | head -3)"
 cat $L
