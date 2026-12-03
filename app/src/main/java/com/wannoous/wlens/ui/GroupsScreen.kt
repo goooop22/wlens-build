@@ -77,7 +77,9 @@ fun GroupsScreen(
         Modifier.gridDrag(k, cardBounds,
             onStart = { dragKey = k },
             onMove = { abs ->
-                dropKey = list.firstOrNull { it != k && cardBounds[it]?.contains(abs) == true }
+                val over = list.firstOrNull { it != k && cardBounds[it]?.contains(abs) == true }
+                // keep the last cell the finger was over when it drifts into a gap or past the edge; clear only when it returns to its own cell
+                if (over != null) dropKey = over else if (cardBounds[k]?.contains(abs) == true) dropKey = null
             },
             onEnd = { moved ->
                 val hit = dropKey
