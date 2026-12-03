@@ -37,6 +37,7 @@ fun SettingsScreen(
     vm: MainViewModel,
     lastBackupName: String?,
     onOpenAppearance: () -> Unit,
+    onOpenUpdates: () -> Unit = {},
     onCleanOld: (Long) -> Unit,
     onOpenDups: () -> Unit,
     onSetAppLock: (Boolean) -> Unit,
@@ -127,6 +128,11 @@ fun SettingsScreen(
 
         // ---- appearance: a single card (title only) that opens its own screen ----
         ClickRow(stringResource(R.string.section_appearance), null, null) { onOpenAppearance() }
+
+        // ---- updates ----
+        val updState by com.wannoous.wlens.update.Updater.state.collectAsState()
+        val hasNew = updState is com.wannoous.wlens.update.Updater.State.Available || updState is com.wannoous.wlens.update.Updater.State.Ready
+        ClickRow(stringResource(R.string.upd_title), if (hasNew) stringResource(R.string.upd_new_badge) else null, null) { onOpenUpdates() }
 
         // ---- language ----
         SectionLabel(stringResource(R.string.section_language))

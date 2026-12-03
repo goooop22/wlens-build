@@ -320,4 +320,24 @@
     <string name="index_working">Working</string>
     <string name="dups_same_folder">Same folder</string>
     <string name="dups_diff_folders">Different folders</string>
+    <string name="upd_title">Updates</string>
+    <string name="upd_current">Current version</string>
+    <string name="upd_last_check">Last check: %1$s</string>
+    <string name="upd_never">never</string>
+    <string name="upd_check">Check for updates</string>
+    <string name="upd_checking">Checking…</string>
+    <string name="upd_uptodate">You have the latest version</string>
+    <string name="upd_check_failed">Could not check. Make sure you are online and try again.</string>
+    <string name="upd_available">New version %1$s available</string>
+    <string name="upd_size">Size %1$s MB</string>
+    <string name="upd_download">Download and install</string>
+    <string name="upd_downloading">Downloading… %1$d%%</string>
+    <string name="upd_install">Install</string>
+    <string name="upd_download_failed">The download failed or the file did not match. Try again.</string>
+    <string name="upd_perm_hint">Android will first ask you to allow W Lens to install apps. Allow it, come back, and tap Install again.</string>
+    <string name="upd_auto">Automatic check</string>
+    <string name="upd_weekly">Weekly</string>
+    <string name="upd_monthly">Monthly</string>
+    <string name="upd_manual">Manual only</string>
+    <string name="upd_new_badge">New version available</string>
 </resources>
