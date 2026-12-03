@@ -30,8 +30,10 @@ for k in 0 1 2; do adb push r$k.png /sdcard/Pictures/WhatsApp/rf_$k.png >/dev/nu
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 40
 tapt has "الإعدادات"; sleep 3
 tapt exact "تغيير"; sleep 4
+dump shots/sh1.xml; cap sh1; say "SHEET1: $(python3 ui.py texts shots/sh1.xml | cut -c1-600)"
 tapt has "تحديد الكل"; sleep 1
-tapt exact "تم"; sleep 30
+cap sh2; tapt exact "تم"; sleep 6
+dump shots/sh3.xml; cap sh3; say "AFTER_DONE: $(python3 ui.py texts shots/sh3.xml | cut -c1-600)"; sleep 24
 say "== folders ticked, 3 shots indexed"; counts
 for i in $(seq 0 59); do adb push m$i.png /sdcard/Pictures/WhatsApp/bulk_$i.png >/dev/null; done
 for b in 1 2 3; do head -c 40000 /dev/urandom > bad$b.png; adb push bad$b.png /sdcard/Pictures/WhatsApp/bad_$b.png >/dev/null; scan /sdcard/Pictures/WhatsApp/bad_$b.png; done
