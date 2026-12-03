@@ -180,18 +180,19 @@ fun SettingsScreen(
             val folderStats by vm.scanFolderStats.collectAsState()
             LaunchedEffect(Unit) { vm.loadScanFolders() }
             val keys = prefs.scopeFolders.toList()
-            val inProg = keys.firstOrNull { (folderStats[it]?.second ?: 0) > 0 }
-            // the big "indexing <folder>..." progress card was removed on request; the per-folder status rows below show the state
+            // per-folder rows: name and shots count only (no status text). Two different folders with the same last name
+            // (e.g. Pictures/Screenshots and DCIM/Screenshots) get their parent folder added so they do not look like a duplicate row.
+            val labels = keys.map { scanFolderLabel(it, ctxScope) }
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 8.dp)) {
-                for (k in keys) {
-                    val st = folderStats[k]
-                    val ready = st != null && st.second == 0
+                for ((i, k) in keys.withIndex()) {
+                    val total = folderTotals.firstOrNull { it.first == k }?.second ?: folderStats[k]?.let { it.first + it.second } ?: 0
+                    val name = if (labels.count { it == labels[i] } > 1) {
+                        val parts = k.trim('/').split('/')
+                        if (parts.size >= 2) parts.takeLast(2).joinToString("/") else labels[i]
+                    } else labels[i]
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                        Text(scanFolderLabel(k, ctxScope), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                        Text(
-                            if (ready) stringResource(R.string.folder_ready, fmtNum(st?.first ?: 0)) else stringResource(R.string.folder_indexing),
-                            fontSize = 13.sp, color = if (ready) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
-                        )
+                        Text(name, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                        Text(fmtNum(total), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
