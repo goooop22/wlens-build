@@ -283,9 +283,15 @@ fun SectionIcon(key: String, locked: Boolean, custom: Boolean) {
         else -> null
     }
     if (brand != null) {
+        if (brand.second == "facebook" && !locked) {
+            // Facebook's logo is already a full circle with the "f" cut out: draw it blue over a white disc so the "f" reads white and the logo fills the whole avatar
+            Box(modifier = Modifier.size(34.dp).background(Color.White, androidx.compose.foundation.shape.CircleShape)) {
+                LogoIcon("facebook", brand.first, Modifier.fillMaxSize())
+            }
+        } else
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(34.dp).background(brand.first, androidx.compose.foundation.shape.CircleShape)) {
             if (locked) Icon(Icons.Filled.Lock, null, tint = Color.White, modifier = Modifier.size(18.dp))
-            else LogoIcon(brand.second, Color.White, Modifier.size(20.dp))
+            else LogoIcon(brand.second, Color.White, Modifier.size(22.dp))
         }
     } else {
         val vec = when (key) {
