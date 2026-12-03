@@ -27,6 +27,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -486,9 +487,11 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                             Text(fmtNum(total), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(8.dp))
                             if (key in cur && (st?.first ?: 0) > 0) {
-                                IconButton(
-                                    onClick = { reindexKey = key },
-                                    modifier = Modifier.size(32.dp).border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), CircleShape)
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.size(32.dp).clip(CircleShape)
+                                        .border(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), CircleShape)
+                                        .clickable { reindexKey = key }
                                 ) { Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.reindex_folder), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) }
                                 Spacer(Modifier.width(8.dp))
                             }
