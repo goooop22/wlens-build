@@ -360,6 +360,7 @@ object Indexer {
                 text = res.text.trim()
                 chatApp = ChatUi.detect(res.lines.map { it.text to it.yFrac }, res.top, res.bottom, res.kbOpen)
                 if (chatApp != null) Log.i("WLensOCR", "chat UI $chatApp detected in ${shot.name}")
+                Log.i("WLensChat", "${shot.name} lines=" + res.lines.joinToString(" | ") { "%s@%.2f".format(it.text, it.yFrac) } + " top=" + res.top?.let { "%.3f/%.0f".format(it.sat, it.hue) } + " bottom=" + res.bottom?.let { "%.3f/%.0f".format(it.sat, it.hue) } + " kb=" + res.kbOpen + " -> " + chatApp)
                 Log.i("WLensOCR", "paddle ${shot.name}: ${text.length} chars: ${text.take(120)}")
             }
         } catch (e: Exception) {
