@@ -244,7 +244,7 @@ object Indexer {
         if (prefs.ocrArabic || prefs.ocrEnglish) {
             // a big backlog was just found (first run, many new shots): keep the process alive while it is read
             var svcTried = false
-            fun maybeService() {
+            suspend fun maybeService() {
                 if (svcTried || com.wannoous.wlens.work.IndexService.running) return
                 val n = dao.pendingOcrPrio(emptyList(), 26).size
                 Log.i("WLensSvc", "backlog check: pending>=$n running=${com.wannoous.wlens.work.IndexService.running}")

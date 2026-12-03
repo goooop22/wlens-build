@@ -311,4 +311,24 @@
     <string name="index_working">جارٍ العمل</string>
     <string name="dups_same_folder">من المجلد نفسه</string>
     <string name="dups_diff_folders">من مجلدات مختلفة</string>
+    <string name="upd_title">التحديثات</string>
+    <string name="upd_current">الإصدار الحالي</string>
+    <string name="upd_last_check">آخر فحص: %1$s</string>
+    <string name="upd_never">لم يتم بعد</string>
+    <string name="upd_check">التحقق من وجود تحديث</string>
+    <string name="upd_checking">جارٍ الفحص…</string>
+    <string name="upd_uptodate">لديك أحدث إصدار</string>
+    <string name="upd_check_failed">تعذر الفحص. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.</string>
+    <string name="upd_available">يتوفر إصدار جديد %1$s</string>
+    <string name="upd_size">الحجم %1$s ميجابايت</string>
+    <string name="upd_download">تنزيل وتثبيت</string>
+    <string name="upd_downloading">جارٍ التنزيل… %1$d%%</string>
+    <string name="upd_install">تثبيت</string>
+    <string name="upd_download_failed">فشل التنزيل أو لم يطابق الملف. حاول مرة أخرى.</string>
+    <string name="upd_perm_hint">سيطلب منك أندرويد أولاً السماح لـ W Lens بتثبيت التطبيقات. اسمح بذلك، ثم ارجع واضغط تثبيت مرة أخرى.</string>
+    <string name="upd_auto">الفحص التلقائي</string>
+    <string name="upd_weekly">أسبوعياً</string>
+    <string name="upd_monthly">شهرياً</string>
+    <string name="upd_manual">يدوياً فقط</string>
+    <string name="upd_new_badge">يتوفر إصدار جديد</string>
 </resources>

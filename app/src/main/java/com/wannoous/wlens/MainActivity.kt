@@ -45,6 +45,7 @@ private sealed class Overlay {
     data class Detail(val id: Long, val ids: List<Long> = emptyList(), val from: Overlay? = null) : Overlay()
     data class ShotList(val title: String, val key: String) : Overlay()
     object Appearance : Overlay()
+    object Updates : Overlay()
     object Backup : Overlay()
     object Search : Overlay()
     data class GroupEdit(val key: String) : Overlay()
@@ -465,6 +466,10 @@ class MainActivity : AppCompatActivity() {
         BackHandler(enabled = overlay is Overlay.None && tab != Tab.HOME) { tab = Tab.HOME }
 
         LaunchedEffect(Unit) {
+            if (com.wannoous.wlens.update.Updater.due(context)) com.wannoous.wlens.update.Updater.check(context, false)
+        }
+
+        LaunchedEffect(Unit) {
             pendingNav?.let { d ->
                 pendingNav = null
                 when (d.getQueryParameter("to")) {
@@ -472,6 +477,10 @@ class MainActivity : AppCompatActivity() {
                     "settings" -> { overlay = Overlay.None; tab = Tab.SETTINGS }
                     "reorder" -> { tab = Tab.GROUPS; overlay = Overlay.Reorder }
                     "dups" -> { tab = Tab.GROUPS; overlay = Overlay.Dups }
+                    "updates" -> {
+                        if (BuildConfig.DEBUG) d.getQueryParameter("url")?.let { com.wannoous.wlens.update.Updater.urlOverride = it }
+                        tab = Tab.SETTINGS; overlay = Overlay.Updates
+                    }
                     "section" -> { tab = Tab.GROUPS; openSection(d.getQueryParameter("key") ?: "chats") }
                     "detail" -> {
                         val nm = d.getQueryParameter("name") ?: ""
@@ -546,6 +555,7 @@ class MainActivity : AppCompatActivity() {
                             vm,
                             lastBackupName = lastBackupState.value,
                             onOpenAppearance = { overlay = Overlay.Appearance },
+                            onOpenUpdates = { overlay = Overlay.Updates },
                             onBackupNow = { backupNow() },
                             onRestorePick = { restoreLauncher.launch(arrayOf("*/*")) },
                             onOpenDups = { overlay = Overlay.Dups },
@@ -606,6 +616,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     is Overlay.Reorder -> ReorderScreen(vm, onDone = { overlay = Overlay.None })
                     is Overlay.Appearance -> AppearanceScreen(vm, onBack = { overlay = Overlay.None })
+                    is Overlay.Updates -> UpdateScreen(onBack = { overlay = Overlay.None })
                     is Overlay.GroupEdit -> GroupEditScreen(vm, o.key, onBack = { overlay = Overlay.None })
                     is Overlay.Dups -> DuplicatesScreen(vm, onBack = { overlay = Overlay.None }, onTrash = { deleteForever(it) },
                         onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids, overlay.takeIf { it !is Overlay.None }) })
