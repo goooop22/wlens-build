@@ -1,7 +1,7 @@
-name: qr
+name: shots
 on:
   push:
-    branches: [qr-2]
+    branches: [shots-1]
 permissions:
   contents: write
 jobs:
@@ -19,7 +19,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: qr images
+      - name: shots images
         run: pip install qrcode pillow && python3 gen_qr.py
       - name: build new
         run: set -o pipefail && gradle --no-daemon :app:assembleDebug 2>&1 | tee build.log
@@ -41,13 +41,13 @@ jobs:
           ram-size: 3072M
           cores: 3
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash qr.sh
+          script: bash shots.sh
       - name: out
         if: always()
         run: |
           git config user.name ci
           git config user.email ci@example.invalid
-          git checkout -q -b qrout
+          git checkout -q -b shout
           mkdir -p o
           tail -n 200 build.log > o/log.txt
           grep -E '^e: |error:|FAILED|What went wrong' -A3 build.log | head -150 > o/errors.txt
@@ -55,4 +55,4 @@ jobs:
           cp shots/*.xml shots/*.png shots/*.txt o/ 2>/dev/null || true
           git add -f o
           git commit -qm "perf from $GITHUB_SHA"
-          git push -f origin qrout
+          git push -f origin shout
