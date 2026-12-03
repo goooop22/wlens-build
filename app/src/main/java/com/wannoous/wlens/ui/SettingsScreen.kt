@@ -221,12 +221,9 @@ fun SettingsScreen(
         ToggleRow(stringResource(R.string.lock_whole), stringResource(R.string.lock_whole_sub), prefs.appLock) { v -> onSetAppLock(v) }
         ToggleRow(stringResource(R.string.lock_some), stringResource(R.string.lock_some_sub), prefs.sectionLockOn) { v -> onSetSectionMaster(v) }
         if (prefs.sectionLockOn) {
-            SectionLabel(stringResource(R.string.locked_sections))
             val lockableKeys = catKeys + appKeys + Sec.FAV
             val lockedKeys = lockableKeys.filter { it in prefs.lockedSections }
-            if (lockedKeys.isEmpty()) {
-                Text(stringResource(R.string.lock_none_yet), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp))
-            } else {
+            if (lockedKeys.isNotEmpty()) {
                 FlowRow(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
