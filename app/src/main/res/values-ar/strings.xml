@@ -115,8 +115,8 @@
     <string name="search_ready_now">يمكنك البحث في %1$s الآن</string>
     <string name="folder_ready">%1$s · جاهز للبحث</string>
     <string name="folder_indexing">جاري الفهرسة...</string>
-    <string name="folder_camera">الكاميرا</string>
-    <string name="folder_download">التنزيلات</string>
+    <string name="folder_camera">Camera</string>
+    <string name="folder_download">Downloads</string>
     <string name="rescan_confirm_title">إعادة فهرسة كل شيء؟</string>
     <string name="rescan_confirm_msg">سيمسح هذا النص المقروء لكل لقطة ويعيد قراءتها جميعًا من جديد. مع مكتبة كبيرة مثل مكتبتك يستغرق هذا وقتًا طويلًا. لقطاتك وأقسامك لن تتأثر.</string>
     <string name="confirm">تأكيد</string>
@@ -281,7 +281,7 @@
     <string name="folder_screenshots">Screenshots</string>
     <string name="folder_whatsapp">WhatsApp</string>
     <string name="folder_telegram">Telegram</string>
-    <string name="folder_other">أخرى</string>
+    <string name="folder_other">Other</string>
     <string name="folders_selected_count">%1$s مجلدات</string>
     <string name="folder_empty_title">اكتب كلمة للبحث داخل %1$s</string>
     <string name="folder_empty_sub">%1$s لقطة في هذا المجلد</string>
