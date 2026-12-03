@@ -258,17 +258,8 @@ fun DetailScreen(
                     Text(stringResource(R.string.copy_text), fontSize = 14.sp, maxLines = 1, softWrap = false)
                 }
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { pickGroup = true }, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.add_to_group), fontSize = 13.sp, maxLines = 1, softWrap = false)
-                }
-                OutlinedButton(
-                    onClick = { shareText(context, s.text) },
-                    enabled = s.text.isNotBlank(),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(stringResource(R.string.share_text), fontSize = 13.sp, maxLines = 1, softWrap = false)
-                }
+            OutlinedButton(onClick = { pickGroup = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.add_to_group), fontSize = 13.sp, maxLines = 1, softWrap = false)
             }
             OutlinedButton(
                 onClick = { confirmDeleteShot = true }, modifier = Modifier.fillMaxWidth(),
