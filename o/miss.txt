@@ -1,0 +1,3 @@
+(5,)
+QUERY [فاتورة] folder=[] -> search q='فاتورة' ms=4 exact=0
+QUERY [فاتوره] folder=[] -> search q='فاتوره' ms=2 exact=0
