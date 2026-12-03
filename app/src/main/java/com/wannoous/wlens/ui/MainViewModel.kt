@@ -166,7 +166,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val scanFolderStats = MutableStateFlow<Map<String, Pair<Int, Int>>>(emptyMap())
     private suspend fun refreshScanFolderStats() = withContext(Dispatchers.IO) {
         val m = HashMap<String, IntArray>()
-        for (r in dao.pathOcr()) { val a = m.getOrPut(r.path) { IntArray(2) }; a[0]++; if (!r.ocrDone) a[1]++ }
+        // first = shots already read; second = shots still waiting. A shot that cannot be loaded (Indexer.unreadable) is not waiting:
+        // it is retried in the background but must not keep the folder on "indexing" forever. (first used to count every row, so a
+        // folder in progress showed "410 of 410".)
+        val bad = Indexer.unreadable.value
+        for (r in dao.pathOcr()) {
+            val a = m.getOrPut(r.path) { IntArray(2) }
+            if (r.ocrDone) a[0]++ else if (r.id !in bad) a[1]++
+        }
         scanFolderStats.value = m.mapValues { it.value[0] to it.value[1] }
     }
 

@@ -140,7 +140,7 @@ fun SettingsScreen(
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 8.dp)) {
                 for (k in keys) {
                     val st = folderStats[k]
-                    val ready = st != null && st.first > 0 && st.second == 0
+                    val ready = st != null && st.second == 0
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                         Text(scanFolderLabel(k, ctxScope), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                         Text(
