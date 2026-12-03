@@ -579,7 +579,7 @@ private fun FullViewer(
                             Text(stringResource(R.string.share), color = Color.White, fontSize = 12.sp)
                         }
                     }
-                    TextButton(onClick = { confirmDel = true }) {
+                    TextButton(onClick = { cur?.let(onDelete) }) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Icon(Icons.Filled.Delete, contentDescription = null, tint = Color.White)
                             Text(stringResource(R.string.delete), color = Color.White, fontSize = 12.sp)
@@ -588,21 +588,6 @@ private fun FullViewer(
                 }
             }
 
-            if (confirmDel) {
-                AlertDialog(
-                    onDismissRequest = { confirmDel = false },
-                    confirmButton = {
-                        TextButton(onClick = { confirmDel = false; cur?.let(onDelete) }) {
-                            Text(stringResource(R.string.delete))
-                        }
-                    },
-                    dismissButton = {
-                        TextButton(onClick = { confirmDel = false }) { Text(stringResource(R.string.cancel)) }
-                    },
-                    title = { Text(stringResource(R.string.confirm_delete_title)) },
-                    text = { Text(stringResource(R.string.confirm_delete_body, "1")) }
-                )
-            }
         }
     }
 }
@@ -641,7 +626,7 @@ fun SectionUndoHost(vm: MainViewModel, modifier: Modifier = Modifier) {
             if (res == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.undoDelete() else vm.commitDelete()
         }
     }
-    androidx.compose.material3.SnackbarHost(host, modifier = modifier.padding(bottom = 12.dp))
+    androidx.compose.material3.SnackbarHost(host, modifier = modifier.padding(top = 8.dp))
 }
 
 
