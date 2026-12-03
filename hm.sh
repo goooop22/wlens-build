@@ -38,7 +38,7 @@ for n in ET.parse(sys.argv[1]).iter('node'):
 if best: print((best[0]+best[2])//2,(best[1]+best[3])//2)
 PY
 XY=$(python3 lowest.py shots/d2.xml "حذف"); say "DELETE_BTN at: $XY"
-adb shell input tap $XY; sleep 1; dump shots/d3.xml; cap d3; XA=$(python3 lowest.py shots/d3.xml "تراجع"); say "UNDO_BAR_AT: $XA"; say "AFTER_DELETE: $(python3 ui.py texts shots/d3.xml | cut -c1-400)"
-say "DIALOG_PRESENT: $(grep -c 'confirm\|هل تريد حذف\|حذف اللقطة' shots/d3.xml)"
-sleep 1; cap d4; [ -n "$XA" ] && adb shell input tap $XA; sleep 3; dump shots/d5.xml; cap d5; say "AFTER_UNDO: $(python3 ui.py texts shots/d5.xml | cut -c1-200)"
+adb shell input tap $XY; sleep 0.5; cap d3; dump shots/d3.xml; XA=$(python3 lowest.py shots/d3.xml "تراجع"); say "UNDO_BAR_AT: $XA"; say "AFTER_DELETE: $(python3 ui.py texts shots/d3.xml | cut -c1-300)"
+say "DIALOG_PRESENT: $(grep -c 'هل تريد حذف\|حذف اللقطة' shots/d3.xml)"
+[ -n "$XA" ] && adb shell input tap $XA; sleep 2; cap d5; dump shots/d5.xml; say "AFTER_UNDO: $(python3 ui.py texts shots/d5.xml | cut -c1-200)"
 cat $L
