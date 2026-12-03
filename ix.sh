@@ -20,7 +20,7 @@ from PIL import Image, ImageDraw
 for i in range(6):
     im=Image.new('RGB',(1080,2400),(255,255,255)); d=ImageDraw.Draw(im); d.rectangle([100,300+i*60,900,500+i*60],fill=(20+i*25,80,160)); d.text((120,900),"folder test %d"%i,fill=(0,0,0)); im.save('r%d.png'%i)
 import random
-for i in range(200):
+for i in range(60):
     im=Image.new('RGB',(1080,2400),(255,255,255)); d=ImageDraw.Draw(im)
     for j in range(40): d.text((60,100+j*50),"line %d of image %d lorem ipsum dolor sit amet %d"%(j,i,random.randint(0,99999)),fill=(0,0,0))
     im.save('m%d.png'%i)
@@ -33,16 +33,17 @@ tapt exact "تغيير"; sleep 4
 tapt has "تحديد الكل"; sleep 1
 tapt exact "تم"; sleep 30
 say "== folders ticked, 3 shots indexed"; counts
-for i in $(seq 0 199); do adb push m$i.png /sdcard/Pictures/WhatsApp/bulk_$i.png >/dev/null; done
+for i in $(seq 0 59); do adb push m$i.png /sdcard/Pictures/WhatsApp/bulk_$i.png >/dev/null; done
+for b in 1 2 3; do head -c 40000 /dev/urandom > bad$b.png; adb push bad$b.png /sdcard/Pictures/WhatsApp/bad_$b.png >/dev/null; scan /sdcard/Pictures/WhatsApp/bad_$b.png; done
 adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/WhatsApp >/dev/null 2>&1
 adb shell am force-stop $PKG; sleep 1
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 12
 tapt has "الإعدادات"; sleep 3
-for k in 1 2 3 4 5 6; do
+for k in $(seq 1 14); do
   dump shots/ix$k.xml; cap ix$k
   say "t$k texts: $(python3 ui.py texts shots/ix$k.xml | cut -c1-700)"
-  say "t$k BIG_CARD_present: $(grep -c 'جاري فهرسة' shots/ix$k.xml)  ROW_status_present: $(grep -c 'جاري الفهرسة' shots/ix$k.xml)"
-  sleep 15
+  say "t$k BIG_CARD_present: $(grep -c 'جاري فهرسة' shots/ix$k.xml)  ROW_indexing: $(grep -c 'جاري الفهرسة' shots/ix$k.xml)  ROW_ready: $(grep -c 'جاهز للبحث' shots/ix$k.xml)"
+  sleep 25
 done
 counts
 cat $L
