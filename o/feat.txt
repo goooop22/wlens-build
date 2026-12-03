@@ -1,0 +1,44 @@
+DUPS 1 texts: ['Duplicate shots', '2 shots · 0 MB', 'Select all', 'Group 1 of 2', 'Different folders', 'Original', 'Screenshots', 'Duplicate', 'Telegram', '100% match', '0.0 MB', 'Group 2 of 2', 'Same folder', 'Original', 'Screenshots', 'Duplicate', 'Screenshots', '100% match', '0.0 MB', 'Delete 2 shots permanently', 'This cannot be undone']
+DUPS summary before: ['Duplicate shots']
+{'t': '', 'c': True, 'en': True, 'b': (813, 173, 1027, 299), 'w': 214, 'h': 126}
+{'t': '', 'c': True, 'en': False, 'b': (42, 479, 310, 805), 'w': 268, 'h': 326}
+{'t': '', 'c': True, 'en': True, 'b': (192, 471, 318, 597), 'w': 126, 'h': 126}
+{'t': '', 'c': True, 'en': True, 'b': (336, 479, 604, 805), 'w': 268, 'h': 326}
+{'t': '', 'c': True, 'en': True, 'b': (486, 471, 612, 597), 'w': 126, 'h': 126}
+{'t': '', 'c': True, 'en': False, 'b': (42, 1005, 310, 1331), 'w': 268, 'h': 326}
+{'t': '', 'c': True, 'en': True, 'b': (192, 997, 318, 1123), 'w': 126, 'h': 126}
+{'t': '', 'c': True, 'en': True, 'b': (336, 1005, 604, 1331), 'w': 268, 'h': 326}
+{'t': '', 'c': True, 'en': True, 'b': (486, 997, 612, 1123), 'w': 126, 'h': 126}
+{'t': '', 'c': True, 'en': True, 'b': (42, 2095, 1038, 2232), 'w': 996, 'h': 137}
+tap thumb0 at 470 682
+DUPS summary after 1 tap: ['Duplicate shots']
+tap open-button at 
+DUPS summary after open+BACK (selection kept if equal to 'after 1 tap'): ['0 shots']
+DUPS summary after 2nd tap on same thumb (should equal before): ['0 shots']
+DETAIL texts: ['Extracted text (Arabic + English)', 'Call 01025879077 now&#10;IBAN EECG38 0019 0005 0000 0000 2631 8000 2&#10;Card 4111 1111 1111 1111&#10;KIM1CG-20261 IMCG-20261&#10;codes 6202 and 1408&#10;mail sara.k@example.com&#10;site www.example.com/pay&#10;file Screenshot 20261204-153012', 'Tap any item to copy it', '01025879077', '001900050000000026318000', '4111111111111111', 'sara.k@example.com', 'www.example.com/pay', 'Share image', 'Copy text', 'Add to collection', 'Delete', 'Collection', 'Study', 'Change']
+('Call 01025879077 now\nIBAN EECG38 0019 0005 0000 0000 2631 8000 2\nCard 4111 1111 1111 1111\nKIM1CG-20261 IMCG-20261\ncodes 6202 and 1408\nmail sara.k@example.com\nsite www.example.com/pay\nfile Screenshot 20261204-153012',)
+== categories of seeded shots
+('Screenshot_secA.png', 'receipts', 0, 0, 1)
+('Screenshot_secB.png', 'receipts', 0, 0, 1)
+('Screenshot_secC.png', 'receipts', 0, 0, 1)
+('Screenshot_delD.png', 'receipts', 0, 0, 1)
+section key used: [receipts]
+SECTION list texts: ['Receipts', '6 shots', 'Lock this section', 'Shots per row: 3', 'Screenshot_secC.png', 'secC', 'Screenshot_delD.png', 'delD', 'Screenshot_secA.png', 'secA', 'Screenshot_secB.png', 'secB', 'Screenshot_dupA.png', 'dupA', 'Screenshot_dupB.png', 'dupB']
+DETAIL (from section) texts: ['Shot details', '3 December 2026 - 8:31 AM', 'Favorite', 'File info', 'Delete', 'Screenshot_secC.png', 'Extracted text (Arabic + English)', 'يد حسابك الحالي ٠٢٥٤ جنيه\nيل بنكي ناجح IBAN\nEG380019000500000000263180\nافون کاش تم شحن رصید ۰۵ جنیه', 'Share image', 'Copy text', 'Add to collection']
+AFTER REMOVE texts: ['Shot details', '3 December 2026 - 8:31 AM', 'Favorite', 'File info', 'Delete', 'Screenshot_delD.png', 'Extracted text (Arabic + English)', 'يد حسابك الحالي ٠٢٥٤ جنيه\nيل بنكي ناجح IBAN\nEG380019000500000000263180\nافون کاش تم شحن رصید ۰۵ جنیه', 'Add to collection', 'Removed 1 shots from the section', 'Undo']
+('Screenshot_secA.png', 'receipts', 0)
+('Screenshot_secB.png', 'receipts', 0)
+('Screenshot_secC.png', None, 1)
+files still on disk: A=yes B=yes C=yes
+NOT FOUND: Undo
+UNDO not found
+all files access: MANAGE_EXTERNAL_STORAGE: allow; time=+8s899ms ago
+DELETE detail texts: ['Shot details', '3 December 2026 - 8:31 AM', 'Favorite', 'File info', 'Delete', 'Screenshot_delD.png', 'Extracted text (Arabic + English)', 'يد حسابك الحالي ٠٢٥٤ جنيه\nيل بنكي ناجح IBAN\nEG380019000500000000263180\nافون کاش تم شحن رصید ۰۵ جنیه', 'Share image', 'Copy text', 'Add to collection']
+AFTER DELETE (about 1.5s) texts: ['W Lens', '8 shots', 'Shots per row: 3', 'Search…', 'All', 'Receipts', 'Study', 'Today', 'Screenshot_secC.png', 'secC', 'Screenshot_secA.png', 'secA', 'Screenshot_secB.png', 'secB', 'Screenshot_chipsTest.png', 'tg_dupF.png', 'Screenshot_dupA.png', 'Screenshot_dupB.png', 'Screenshot_dupE.png', 'Home', 'Collections', 'Settings']
+file exists during undo window: no
+NOT FOUND: Undo
+UNDO not found
+at ~2s snackbar present: 
+at ~5s snackbar present: []
+file exists after expiry: no
+(0,)
