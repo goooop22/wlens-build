@@ -19,6 +19,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.ContentScale
@@ -54,13 +56,56 @@ fun LogoIcon(name: String, color: Color, modifier: Modifier = Modifier) {
 }
 
 @Composable
+fun DeveloperScreen(onBack: () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
+            androidx.compose.material3.IconButton(onClick = onBack) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.ArrowBack, null, tint = MaterialTheme.colorScheme.onBackground)
+            }
+            Text("المطور", fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
+        }
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) { DeveloperSection() }
+    }
+}
+
+/** Brand logos in their own colours (Simple Icons paths): Instagram gradient, TikTok cyan/red/white, Facebook white f on the blue disc, X / GitHub / Threads white. */
+@Composable
+fun BrandLogo(name: String, modifier: Modifier = Modifier) {
+    val pathData = Logos.paths[name] ?: return
+    val path = remember(pathData) { PathParser().parsePathString(pathData).toPath() }
+    Canvas(modifier = modifier) {
+        val sc = size.minDimension / 24f
+        withTransform({ scale(sc, sc, pivot = Offset.Zero) }) {
+            when (name) {
+                "instagram" -> drawPath(path, brush = androidx.compose.ui.graphics.Brush.linearGradient(
+                    listOf(Color(0xFFFEDA75), Color(0xFFFA7E1E), Color(0xFFD62976), Color(0xFF962FBF), Color(0xFF4F5BD5)),
+                    start = Offset(0f, 24f), end = Offset(24f, 0f)))
+                "tiktok" -> {
+                    withTransform({ translate(-0.7f, -0.7f) }) { drawPath(path, brush = SolidColor(Color(0xFF25F4EE))) }
+                    withTransform({ translate(0.7f, 0.7f) }) { drawPath(path, brush = SolidColor(Color(0xFFFE2C55))) }
+                    drawPath(path, brush = SolidColor(Color.White))
+                }
+                "facebook" -> {
+                    drawCircle(Color.White, radius = 11f, center = Offset(12f, 12f))
+                    drawPath(path, brush = SolidColor(Color(0xFF1877F2)))
+                }
+                "telegram" -> drawPath(path, brush = SolidColor(Color(0xFF26A5E4)))
+                "whatsapp" -> drawPath(path, brush = SolidColor(Color(0xFF25D366)))
+                "youtube" -> drawPath(path, brush = SolidColor(Color(0xFFFF0000)))
+                else -> drawPath(path, brush = SolidColor(Color.White))
+            }
+        }
+    }
+}
+
+@Composable
 fun DeveloperSection() {
     val context = LocalContext.current
     fun open(u: String) {
         try { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u))) }
         catch (e: Exception) { Toast.makeText(context, "تعذر فتح الرابط", Toast.LENGTH_SHORT).show() }
     }
-    val accent = MaterialTheme.colorScheme.primary
+    val accent = Color(0xFF3D7FE8)
     val card = MaterialTheme.colorScheme.surfaceVariant
     val fg = MaterialTheme.colorScheme.onBackground
 
@@ -93,7 +138,7 @@ fun DeveloperSection() {
             ) {
                 Text("@Wannoous", color = accent, fontSize = 18.sp, textDecoration = TextDecoration.Underline)
                 Spacer(Modifier.width(8.dp))
-                Text("↗", color = accent, fontSize = 18.sp)
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.OpenInNew, null, tint = accent, modifier = Modifier.size(20.dp))
             }
         }
         Spacer(Modifier.height(26.dp))
@@ -114,7 +159,7 @@ fun DeveloperSection() {
                             .background(card, RoundedCornerShape(16.dp))
                             .clickable { open(u) }
                     ) {
-                        LogoIcon(n, brandColors[n] ?: fg, Modifier.size(30.dp))
+                        BrandLogo(n, Modifier.size(38.dp))
                     }
                 }
             }

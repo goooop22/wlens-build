@@ -51,6 +51,7 @@ private sealed class Overlay {
     data class GroupEdit(val key: String) : Overlay()
     object Reorder : Overlay()
     object Dups : Overlay()
+    object Developer : Overlay()
 }
 
 class MainActivity : AppCompatActivity() {
@@ -486,6 +487,7 @@ class MainActivity : AppCompatActivity() {
                     "settings" -> { overlay = Overlay.None; tab = Tab.SETTINGS }
                     "reorder" -> { tab = Tab.GROUPS; overlay = Overlay.Reorder }
                     "dups" -> { tab = Tab.GROUPS; overlay = Overlay.Dups }
+                    "developer" -> { tab = Tab.SETTINGS; overlay = Overlay.Developer }
                     "updates" -> {
                         if (BuildConfig.DEBUG) d.getQueryParameter("url")?.let { com.wannoous.wlens.update.Updater.urlOverride = it }
                         tab = Tab.SETTINGS; overlay = Overlay.Updates
@@ -565,6 +567,7 @@ class MainActivity : AppCompatActivity() {
                             lastBackupName = lastBackupState.value,
                             onOpenAppearance = { overlay = Overlay.Appearance },
                             onOpenUpdates = { overlay = Overlay.Updates },
+                            onOpenDeveloper = { overlay = Overlay.Developer },
                             onBackupNow = { backupNow() },
                             onRestorePick = { restoreLauncher.launch(arrayOf("*/*")) },
                             onOpenDups = { overlay = Overlay.Dups },
@@ -638,6 +641,7 @@ class MainActivity : AppCompatActivity() {
                     is Overlay.Reorder -> ReorderScreen(vm, onDone = { overlay = Overlay.None })
                     is Overlay.Appearance -> AppearanceScreen(vm, onBack = { overlay = Overlay.None })
                     is Overlay.Updates -> UpdateScreen(onBack = { overlay = Overlay.None })
+                    is Overlay.Developer -> DeveloperScreen(onBack = { overlay = Overlay.None })
                     is Overlay.GroupEdit -> GroupEditScreen(vm, o.key, onBack = { overlay = Overlay.None })
                     is Overlay.Dups -> DuplicatesScreen(vm, onBack = { overlay = Overlay.None }, onTrash = { deleteForever(it) },
                         onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids, overlay.takeIf { it !is Overlay.None }) })
