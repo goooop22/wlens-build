@@ -1,0 +1,9 @@
+qr=30 neg=20 total=600
+images on device: 601
+rows indexed: 600
+(600, 0, None)
+pass 1: 12-03 14:18:13.483  9105  9158 I WLensQR : backfill: scanned 600 of 600 old shots, filed 30 as qr
+pass 2: no backfill line
+pass 3: no backfill line
+(600, 30)
+
