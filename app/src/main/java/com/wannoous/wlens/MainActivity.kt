@@ -186,6 +186,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val replaySplash = mutableIntStateOf(0)
+    private var stoppedAt = 0L
+
+    override fun onStop() {
+        super.onStop()
+        stoppedAt = android.os.SystemClock.elapsedRealtime()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        // back after being away for a while (resume of the same screen): play the lens animation again
+        if (stoppedAt > 0 && android.os.SystemClock.elapsedRealtime() - stoppedAt > 30_000) {
+            android.util.Log.i("WLensSplash", "resume after ${(android.os.SystemClock.elapsedRealtime() - stoppedAt) / 1000}s: replay")
+            replaySplash.intValue++
+        }
+        stoppedAt = 0L
+    }
+
     override fun onResume() {
         super.onResume()
         // back from the all-files page: granted -> finish the pending delete directly; declined -> the normal per-delete system dialog
@@ -267,6 +285,8 @@ class MainActivity : AppCompatActivity() {
                 relock = { if (vm.prefs.value.appLock) locked = true }
 
                 var splash by remember { mutableStateOf(playSplash) }
+                val replay = replaySplash.value
+                LaunchedEffect(replay) { if (replay > 0) splash = true }
                 Box(Modifier.fillMaxSize()) {
                     if (locked) {
                         LockGate(onUnlocked = { locked = false })

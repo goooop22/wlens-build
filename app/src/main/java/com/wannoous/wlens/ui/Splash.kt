@@ -54,9 +54,12 @@ fun SplashOverlay(onDone: () -> Unit) {
         // start the clock after the first frame is on screen, so a slow start-up cannot eat the animation
         androidx.compose.runtime.withFrameNanos { }
         kotlinx.coroutines.delay(HOLD1_MS.toLong())
-        zoom.animateTo(1f, tween(ZOOM_MS, easing = LinearEasing))
-        kotlinx.coroutines.delay(HOLD2_MS.toLong())
-        fade.animateTo(0f, tween(FADE_MS, easing = LinearEasing))
+        // always real-time: the system animation scale (off / reduced by the phone's settings or power saving) must not skip it
+        kotlinx.coroutines.withContext(object : androidx.compose.ui.MotionDurationScale { override val scaleFactor: Float get() = 1f }) {
+            zoom.animateTo(1f, tween(ZOOM_MS, easing = LinearEasing))
+            kotlinx.coroutines.delay(HOLD2_MS.toLong())
+            fade.animateTo(0f, tween(FADE_MS, easing = LinearEasing))
+        }
         onDone()
     }
     Box(Modifier.fillMaxSize().alpha(fade.value).background(Color.Black)) {
