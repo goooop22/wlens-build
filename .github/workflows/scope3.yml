@@ -1,7 +1,7 @@
 name: scope
 on:
   push:
-    branches: [scope-2]
+    branches: [scope-3]
 permissions:
   contents: write
 jobs:
@@ -41,13 +41,13 @@ jobs:
           ram-size: 3072M
           cores: 3
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash scope2.sh
+          script: bash scope3.sh
       - name: out
         if: always()
         run: |
           git config user.name ci
           git config user.email ci@example.invalid
-          git checkout -q -b scope2out
+          git checkout -q -b scope3out
           mkdir -p o
           tail -n 200 build.log > o/log.txt
           grep -E '^e: |error:|FAILED|What went wrong' -A3 build.log | head -150 > o/errors.txt
@@ -55,4 +55,4 @@ jobs:
           cp shots/*.xml shots/*.png shots/*.txt o/ 2>/dev/null || true
           git add -f o
           git commit -qm "perf from $GITHUB_SHA"
-          git push -f origin scope2out
+          git push -f origin scope3out
