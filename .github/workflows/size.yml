@@ -22,7 +22,13 @@ jobs:
       - name: base
         run: |
           set -o pipefail && gradle --no-daemon :app:assembleDebug 2>&1 | tail -5
-          mkdir -p o; ls -l app/build/outputs/apk/debug/*.apk | tee o/base.txt
+          mkdir -p o; ls -l app/build/outputs/apk/debug/*.apk | tee o/base.txt; unzip -lv app/build/outputs/apk/debug/app-arm64-v8a-debug.apk | sort -k1 -n -r | head -25 > o/base-entries.txt; cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk /tmp/base.apk
+      - name: rebuild same code again (control)
+        run: |
+          echo '// control' >> app/src/main/java/com/wannoous/wlens/MainActivity.kt
+          set -o pipefail && gradle --no-daemon :app:assembleDebug 2>&1 | tail -3
+          ls -l app/build/outputs/apk/debug/*.apk | tee o/control.txt
+          git checkout app/src/main/java/com/wannoous/wlens/MainActivity.kt
       - name: with zxing
         run: |
           sed -i 's|    implementation("androidx.biometric:biometric:1.1.0")|    implementation("androidx.biometric:biometric:1.1.0")\n    implementation("com.google.zxing:core:3.5.3")|' app/build.gradle.kts
@@ -47,7 +53,7 @@ jobs:
           sed -i 's/^          //' app/src/main/java/com/wannoous/wlens/qr/QrProbe.kt
           grep -q "QrProbe" app/src/main/java/com/wannoous/wlens/MainActivity.kt || sed -i '0,/super.onCreate(savedInstanceState)/s//super.onCreate(savedInstanceState); com.wannoous.wlens.qr.QrProbe.decode(android.graphics.Bitmap.createBitmap(2, 2, android.graphics.Bitmap.Config.ARGB_8888))/' app/src/main/java/com/wannoous/wlens/MainActivity.kt
           set -o pipefail && gradle --no-daemon :app:assembleDebug 2>&1 | tail -8
-          ls -l app/build/outputs/apk/debug/*.apk | tee o/zxing.txt
+          ls -l app/build/outputs/apk/debug/*.apk | tee o/zxing.txt; unzip -lv app/build/outputs/apk/debug/app-arm64-v8a-debug.apk | sort -k1 -n -r | head -25 > o/zxing-entries.txt
       - name: out
         if: always()
         run: |
