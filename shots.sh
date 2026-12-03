@@ -92,10 +92,31 @@ adb logcat -d | grep -E "WLensChat" | sed -E 's/^.* I WLensChat: //' | cut -c1-4
 cap() { adb exec-out screencap -p > shots/real-$1.png; }
 adb shell am force-stop $PKG; sleep 2; adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 15; anr
 dump shots/h.xml; XY=$(python3 ui.py find shots/h.xml exact 'المجموعات'); adb shell input tap $XY; sleep 3
-dump shots/h.xml; XY=$(python3 ui.py find shots/h.xml exact 'محادثات'); say "card: $XY"; adb shell input tap $XY; sleep 3; cap s1-section
-dump shots/h.xml; say "SECTION: $(python3 ui.py texts shots/h.xml | cut -c1-400)"
-XY=$(python3 ui.py find shots/h.xml has 'Screenshot_det'); say "shot: $XY"
-if [ -z "$XY" ]; then XY="180 520"; fi
-adb shell input tap $XY; sleep 3; cap s2-detail-top
-adb shell input swipe 540 1900 540 700 400; sleep 1; cap s3-detail-bottom
-dump shots/h.xml; say "DETAIL: $(python3 ui.py texts shots/h.xml | cut -c1-600)"
+dump shots/h.xml; XY=$(python3 ui.py find shots/h.xml exact 'إيصالات'); say "card: $XY"; adb shell input tap $XY; sleep 3; cap r1-section
+dump shots/h.xml; say "SECTION: $(python3 ui.py texts shots/h.xml | cut -c1-500)"
+say "receipts before:"; q "select count(*) from screenshots where category='receipts'"
+XY=$(python3 ui.py find shots/h.xml has 'Screenshot_'); say "shot: $XY"; adb shell input tap $XY; sleep 3
+dump shots/h.xml; N1=$(python3 - <<'PY'
+import xml.etree.ElementTree as ET
+for n in ET.parse('shots/h.xml').iter('node'):
+    t=(n.get('text') or '')
+    if t.startswith('Screenshot_'): print(t); break
+PY
+); say "detail shows: $N1"
+adb shell input swipe 540 1900 540 700 400; sleep 1
+dump shots/h.xml; XY=$(python3 ui.py find shots/h.xml exact 'إزالة من قسم إيصالات'); say "remove btn: $XY"; cap r2-before-remove
+adb shell input tap $XY; sleep 1
+cap r3-after-remove
+dump shots/h2.xml; say "AFTER REMOVE texts: $(python3 ui.py texts shots/h2.xml | cut -c1-500)"
+say "receipts after remove (expect one less):"; q "select count(*) from screenshots where category='receipts'"
+q "select name,category,catManual from screenshots where name='$N1'"
+XY=$(python3 ui.py find shots/h2.xml exact 'تراجع'); say "undo node: $XY"
+if [ -n "$XY" ]; then adb shell input tap $XY; else adb shell input tap 129 1999; fi; sleep 2
+cap r4-after-undo
+say "after undo (expect back):"; q "select count(*) from screenshots where category='receipts'"
+q "select name,category,catManual from screenshots where name='$N1'"
+dump shots/h3.xml; say "AFTER UNDO texts: $(python3 ui.py texts shots/h3.xml | cut -c1-400)"
+# second removal, no undo
+adb shell input swipe 540 1900 540 700 400; sleep 1; dump shots/h3.xml; XY=$(python3 ui.py find shots/h3.xml exact 'إزالة من قسم إيصالات'); say "2nd remove btn: $XY"
+if [ -n "$XY" ]; then adb shell input tap $XY; sleep 7; cap r5-removed-no-undo; say "no undo, 7s later:"; q "select count(*) from screenshots where category='receipts'"; dump shots/h4.xml; say "texts: $(python3 ui.py texts shots/h4.xml | cut -c1-300)"; fi
+say "$(adb logcat -d | grep -E 'FATAL' -A5 | head -8)"
