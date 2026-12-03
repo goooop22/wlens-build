@@ -1,0 +1,26 @@
+server: {"versionCode":9,"versionName":"1.4","notes":["البحث يطابق الكلم� size=55469835
+tap 'check for updates|التحقق' at 540 734
+after check: 12-03 08:11:52.517  5156  5206 E WLensUpdate: check failed: IllegalStateException: http 404;12-03 08:11:58.991  5156  5233 I WLensUpdate: checked: remote=9 local=8 -> Available;
+tap 'download and install|تنزيل' at 540 1380
+download finished after ~18s
+after download: 12-03 08:11:52.517  5156  5206 E WLensUpdate: check failed: IllegalStateException: http 404;12-03 08:11:58.991  5156  5233 I WLensUpdate: checked: remote=9 local=8 -> Available;12-03 08:12:31.185  5156  5233 I WLensUpdate: downloaded 55469835 bytes, sha256 ok;
+cache/updates: total 54176 -rw------- 1 u0_a192 u0_a192_cache 55469835 2026-12-03 08:12 wlens-update.apk 
+tap '=install|=تثبيت' at 540 1532
+top after Install tap (no permission): {3feee74 u0 com.android.settings/.spa.SpaActivity t9}
+tap '=install|=تثبيت' at 540 1532
+top after Install tap (permission allowed): {df50c46 u0 com.google.android.packageinstaller/com.android.packageinstaller.PackageInstallerActivity t10}
+log: 12-03 08:11:52.517  5156  5206 E WLensUpdate: check failed: IllegalStateException: http 404;12-03 08:11:58.991  5156  5233 I WLensUpdate: checked: remote=9 local=8 -> Available;12-03 08:12:31.185  5156  5233 I WLensUpdate: downloaded 55469835 bytes, sha256 ok;12-03 08:12:38.935  5156  5156 I WLensUpdate: install permission missing: opening the system page;12-03 08:12:48.437  5156  5156 I WLensUpdate: opening installer for 1.4;
+tap 'check for updates|التحقق' at 540 734
+tap 'download and install|تنزيل' at 540 1307
+bad checksum: 12-03 08:13:05.062  6989  7020 I WLensUpdate: checked: remote=9 local=8 -> Available;12-03 08:13:36.094  6989  7020 E WLensUpdate: download failed: IllegalStateException: sha256 mismatch; cache=
+tap 'check for updates|التحقق' at 540 734
+same version: 12-03 08:13:50.047  7365  7394 I WLensUpdate: checked: remote=8 local=8 -> UpToDate;
+tap 'check for updates|التحقق' at 540 734
+server down: 12-03 08:14:01.666  7466  7494 E WLensUpdate: check failed: ConnectException: Failed to connect to /10.0.2.2:8765;
+tap 'automatic check|الفحص التلقائي' at 465 1123
+tap 'weekly|أسبوعياً' at 377 1116
+prefs after choosing weekly: <?xml version='1.0' encoding='utf-8' standalone='yes' ?> <map>     <long name="lastCheck" value="1796285630045" />     <string name="freq">weekly</string> </map> 
+auto monthly, never checked, open app: 12-03 08:14:19.330  7635  7662 E WLensUpdate: check failed: IllegalStateException: http 404;
+auto manual, open app: []
+auto weekly, checked just now, open app: []
+home done; log: 
