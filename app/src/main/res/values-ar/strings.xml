@@ -278,7 +278,7 @@
     <string name="search_incomplete">ما زالت القراءة جارية: تمت %1$s من %2$s. قد تكون النتائج ناقصة.</string>
     <string name="folder_sheet_title">اختر مجلدًا للبحث فيه</string>
     <string name="folder_find">ابحث عن مجلد</string>
-    <string name="folder_screenshots">لقطات الشاشة</string>
+    <string name="folder_screenshots">Screenshots</string>
     <string name="folder_whatsapp">WhatsApp</string>
     <string name="folder_telegram">Telegram</string>
     <string name="folder_other">أخرى</string>

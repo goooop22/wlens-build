@@ -172,6 +172,18 @@ object ChatUi {
         return null
     }
 
+    /** WhatsApp's own header wording: "last seen today at 2:40 PM" / "آخر ظهور اليوم الساعة ٢:٤٠ م" (also "yesterday"/"أمس").
+     *  Telegram says "last seen recently", Messenger "Active now", so this wording alone says WhatsApp, whatever the composer reads. */
+    fun whatsappHeader(lines: List<Pair<String, Float>>): Boolean {
+        for ((raw, y) in lines) {
+            if (y > 0.22f) continue
+            val t = norm(raw).replace(" ", "")
+            if ((t.contains("اخرظهور") && (t.contains("اليومالساعه") || t.contains("امسالساعه"))) ||
+                (t.contains("lastseen") && (t.contains("todayat") || t.contains("yesterdayat")))) return true
+        }
+        return false
+    }
+
     /** Returns the app key ("whatsapp", "telegram", "messenger", "fblite") or null when not a chat screen.
      *  [kbOpen] tells it the keyboard is up (a dense key field under a mid-screen composer, verified by
      *  the caller from raw detector boxes), so a composer line above the bottom band still counts. */
@@ -205,6 +217,7 @@ object ChatUi {
             // no composer: accept only a chat header status line ("online", "last seen ..."), alone in the top
             // band. OCR sometimes drops the space inside the phrase or splits it into two boxes, so compare
             // space-insensitively and try adjacent line pairs too.
+            if (whatsappHeader(lines)) return "whatsapp"
             val head = lines.filter { it.second <= 0.22f }.sortedBy { it.second }
                 .map { norm(it.first) }.filter { it.length <= 40 }
             for (i in head.indices) {
@@ -220,6 +233,7 @@ object ChatUi {
         val green = bottom != null && bottom.sat > 0.02f && bottom.hue in 60f..170f
         val blueTop = top != null && top.sat > 0.02f && top.hue in 200f..275f
         return when {
+            whatsappHeader(lines) -> "whatsapp"
             c == "مراسله" -> "whatsapp"
             c == "الرساله" -> "telegram"
             green -> "whatsapp"
