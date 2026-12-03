@@ -1,7 +1,7 @@
-name: rf
+name: qs
 on:
   push:
-    branches: [rf-1]
+    branches: [qs-1]
 permissions:
   contents: write
 jobs:
@@ -20,7 +20,7 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: shots images
-        run: pip install pillow
+        run: pip install qrcode pillow && python3 gen_qs.py
       - name: build new
         run: set -o pipefail && gradle --no-daemon :app:assembleDebug 2>&1 | tee build.log
       - name: unit tests
@@ -31,7 +31,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: emulator perf
-        timeout-minutes: 30
+        timeout-minutes: 45
         continue-on-error: true
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -43,13 +43,13 @@ jobs:
           ram-size: 3072M
           cores: 3
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash rf.sh
+          script: bash qs.sh
       - name: out
         if: always()
         run: |
           git config user.name ci
           git config user.email ci@example.invalid
-          git checkout -q -b rf1out
+          git checkout -q -b qs1out
           mkdir -p o
           tail -n 200 build.log > o/log.txt; tail -n 60 test.log > o/test.txt 2>/dev/null || true
           grep -E '^e: |error:|FAILED|What went wrong' -A3 build.log | head -150 > o/errors.txt
@@ -57,4 +57,4 @@ jobs:
           cp shots/*.xml shots/*.png shots/*.txt o/ 2>/dev/null || true
           git add -f o
           git commit -qm "perf from $GITHUB_SHA"
-          git push -f origin rf1out
+          git push -f origin qs1out
