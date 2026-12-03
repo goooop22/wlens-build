@@ -1,0 +1,37 @@
+system locale: ar-EG
+(10, 10)
+== detection log (expect det1 whatsapp, det2 whatsapp, det3 fblite, det4 chats, det5 telegram, det6 messenger)
+Screenshot_det1.png -> whatsapp | top=٠٫٠٠٠/٠ bottom=٠٫٠٠٠/٠ mid(dg=٠٫٠٠٠٠ beige=٠٫٧٨٥ blue=٠٫٠٠٠٠) lines=12345678 10 20+@٠٫٠٧ | متصل@٠٫١٠ | انت مجنون@٠٫٣٣ | اه@٠٫٤١ | انتي اسمك حنين@٠٫٥٠ | انت مالك@٠٫٥٩ | امشي ياله@٠٫٦٧ | الرسالة@٠٫٨٦
+Screenshot_det2.png -> whatsapp | top=٠٫٠٠٠/٠ bottom=٠٫٠٠٠/٠ mid(dg=٠٫١٢٦٦ beige=٠٫٠٠٠ blue=٠٫٠٠٠٠) lines=12345678 10 20+@٠٫٠٧ | كت@٠٫١٠ | انت مجنون@٠٫٣٣ | انتي اسمك حنين@٠٫٥٠ | انت مالك@٠٫٥٩ | امشي ياله@٠٫٦٨ | رسالة@٠٫٨٦
+Screenshot_det3.png -> fblite | top=٠٫٠٠٠/٠ bottom=٠٫٠٠٠/٠ mid(dg=٠٫٠٠٠٠ beige=٠٫٠٠٠ blue=٠٫١٢٦٨) lines=نشط الآن@٠٫١٠ | انت مجنون@٠٫٣٣ | انتي اسمك حنين@٠٫٥٠ | انت مالك@٠٫٥٩ | امشي ياله@٠٫٦٨ | رسالة@٠٫٨٦
+Screenshot_det4.png -> chats | top=٠٫٠٠٠/٠ bottom=٠٫٠٠٠/٠ mid(dg=٠٫٠٠٠٠ beige=٠٫٠٠٠ blue=٠٫٠٠٠٠) lines=حمد@٠٫٠٧ | انت مجنون@٠٫٣٢ | اه@٠٫٤١ | انتي اسمك حنين@٠٫٥٠ | انت مالك@٠٫٥٩ | امشي ياله@٠٫٦٧ | رسالة@٠٫٨٦
+Screenshot_det5.png -> telegram | top=٠٫٠٠٠/٠ bottom=٠٫٠٠٠/٠ mid(dg=٠٫٠٠٠٠ beige=٠٫٠٠٠ blue=٠٫٠٠٠٠) lines=أحمد@٠٫٠٧ | آخر ظهور مؤخراً@٠٫١٠ | انت مجنون@٠٫٣٣ | اه@٠٫٤١ | انتي اسمك حنين@٠٫٥٠ | انت مالك@٠٫٥٩ | امشي ياله@٠٫٦٧ | الرسالة@٠٫٨٦
+Screenshot_det6.png -> null | top=٠٫٩٤٨/٢٠٩ bottom=٠٫٠٠٠/٠ mid(dg=٠٫٠٠٠٠ beige=٠٫٠٠٠ blue=٠٫١٢٦٨) lines=c@٠٫٠٦ | انت مجنون@٠٫٣٣ | انتي اسمك حنين@٠٫٥٠ | انت مالك@٠٫٥٩ | امشي ياله@٠٫٦٧
+('Screenshot_det1.png', 'whatsapp')
+('Screenshot_det2.png', 'whatsapp')
+('Screenshot_det3.png', 'fblite')
+('Screenshot_det4.png', 'chats')
+('Screenshot_det5.png', 'telegram')
+('Screenshot_det6.png', None)
+GROUPS texts: ['المجموعات', '11 أقسام', 'ترتيب', 'المفضلة', '0 لقطة', 'التطبيقات', 'WhatsApp', '2 لقطة', 'W', 'Telegram', '1 لقطة', 'T', 'Facebook Lite', '1 لقطة', 'f', 'الفئات', 'إيصالات', '9 لقطة', 'محادثات', '1 لقطة', 'روابط', '0 لقطة', 'أكواد', '0 لقطة', 'خرائط', '0 لقطة', 'دراسة', '1 لقطة', 'تذاكر', '0 لقطة', 'رموز QR', '0 لقطة', 'الرئيسية', 'المجموعات', 'الإعدادات']
+apps order before: ['WhatsApp', 'Telegram', 'Facebook Lite']
+cats order before: ['إيصالات', 'محادثات', 'روابط', 'أكواد', 'خرائط', 'دراسة', 'تذاكر']
+drag from [436 1850] to [929 1398]
+cats order after drop: ['إيصالات', 'محادثات', 'روابط', 'أكواد', 'خرائط', 'دراسة', 'تذاكر']
+app drag from [893 815] to [390 815]
+apps order after: ['WhatsApp', 'Telegram', 'Facebook Lite']
+after restart apps: ['Telegram', 'WhatsApp', 'Facebook Lite']
+after restart cats: ['دراسة', 'محادثات', 'روابط', 'أكواد', 'خرائط', 'إيصالات', 'تذاكر']
+HOME texts: ['W Lens', '16 لقطة', 'عدد اللقطات في الصف: 3', 'ابحث…', 'الكل', 'Telegram', 'WhatsApp', 'Facebook Lite', 'نوع البيانات', 'روابط 1', 'هواتف 1', 'إيميلات 1', 'حسابات بنكية 6', 'إدارة أنواع البيانات', 'اليوم', 'Screenshot_det1.png', 'det1', 'Screenshot_det2.png', 'det2', 'Screenshot_det3.png', 'det3', 'Screenshot_det4.png', 'Screenshot_det5.png', 'Screenshot_det6.png', 'الرئيسية', 'المجموعات', 'الإعدادات']
+chips before: ['روابط 1', 'هواتف 1', 'إيميلات 1', 'حسابات بنكية 6']
+chip drag from [942 832] to [726 832]
+chips after: ['هواتف 1', 'روابط 1', 'إيميلات 1', 'حسابات بنكية 6']
+LOG: 12-03 10:57:46.839 10673 10673 I WLensChat: setTypeOrder [PHONE, URL, EMAIL, ACCOUNT];
+chips after restart: ['هواتف 1', 'روابط 1', 'إيميلات 1', 'حسابات بنكية 6']
+gear at [6 832]
+SHEET: ['إغلاق الورقة', 'مقبض السحب', 'إدارة أنواع البيانات', 'اسحب للترتيب، وبدّل المفتاح لإظهار النوع أو إخفائه.', 'هواتف', '1', 'روابط', '1', 'إيميلات', '1', 'حسابات بنكية', '6', 'النوع المخفي لا يظهر في شريط التصفية، ويمكنك إعادته من هنا في أي وقت.', 'تم']
+HOME after hiding a type: ['W Lens', '16 لقطة', 'عدد اللقطات في الصف: 3', 'ابحث…', 'الكل', 'Telegram', 'WhatsApp', 'Facebook Lite', 'نوع البيانات', 'روابط 1', 'إيميلات 1', 'حسابات بنكية 6', 'إدارة أنواع البيانات', 'اليوم', 'Screenshot_det1.png', 'det1', 'Screenshot_det2.png', 'det2', 'Screenshot_det3.png', 'det3', 'Screensho
+delete at [129 238]
+tapped Undo at fixed (129,1999)
+after Undo: delD file yes
+('Screenshot_delD.png', 0)
