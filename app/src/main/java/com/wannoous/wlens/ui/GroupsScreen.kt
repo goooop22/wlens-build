@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.composed
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.foundation.clickable
@@ -137,7 +138,7 @@ fun GroupsScreen(
             Column(modifier = Modifier.padding(horizontal = 11.dp)) {
                 for (pair in shownApps.chunked(2)) {
                     Row(modifier = Modifier.fillMaxWidth()) {
-                        for (k in pair) {
+                        for (k in pair) key(k) {
                             val updating = indexing && (counts[k] ?: 0) == 0
                             AppCard(
                                 name = sectionName(k, collections),
@@ -163,7 +164,7 @@ fun GroupsScreen(
             val all: List<String?> = workCats.toList() + null
             for (pair in all.chunked(2)) {
                 Row(modifier = Modifier.fillMaxWidth()) {
-                    for (k in pair) {
+                    for (k in pair) key(k ?: "+") {
                         if (k != null) {
                             val col = collections.firstOrNull { it.key == k }
                             CategoryCard(
@@ -307,21 +308,26 @@ fun SectionIcon(key: String, locked: Boolean, custom: Boolean) {
 fun Modifier.gridDrag(
     key: String, bounds: HashMap<String, Rect>,
     onStart: () -> Unit, onMove: (Offset) -> Unit, onEnd: (Boolean) -> Unit
-): Modifier = this
-    .onGloballyPositioned { bounds[key] = it.boundsInRoot() }
-    .pointerInput(key) {
-        var abs = Offset.Zero; var start = Offset.Zero; var moved = false
-        detectDragGesturesAfterLongPress(
-            onDragStart = { o -> abs = (bounds[key]?.topLeft ?: Offset.Zero) + o; start = abs; moved = false; onStart() },
-            onDrag = { change, amt ->
-                change.consume(); abs += amt
-                if ((abs - start).getDistance() > 24f) moved = true
-                onMove(abs)
-            },
-            onDragEnd = { onEnd(moved) },
-            onDragCancel = { onEnd(false) }
-        )
-    }
+): Modifier = composed {
+    val start0 by rememberUpdatedState(onStart)
+    val move0 by rememberUpdatedState(onMove)
+    val end0 by rememberUpdatedState(onEnd)
+    this
+        .onGloballyPositioned { bounds[key] = it.boundsInRoot() }
+        .pointerInput(key) {
+            var abs = Offset.Zero; var start = Offset.Zero; var moved = false
+            detectDragGesturesAfterLongPress(
+                onDragStart = { o -> abs = (bounds[key]?.topLeft ?: Offset.Zero) + o; start = abs; moved = false; start0() },
+                onDrag = { change, amt ->
+                    change.consume(); abs += amt
+                    if ((abs - start).getDistance() > 24f) moved = true
+                    move0(abs)
+                },
+                onDragEnd = { end0(moved) },
+                onDragCancel = { end0(false) }
+            )
+        }
+}
 
 @Composable
 fun GroupCard(name: String, count: Int, modifier: Modifier = Modifier, onClick: () -> Unit) {
