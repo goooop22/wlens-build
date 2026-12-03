@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -84,15 +85,46 @@ fun SettingsScreen(
         // ---- search scope ----
         SectionLabel(stringResource(R.string.section_scope))
         val ctxScope = LocalContext.current
-        val scopeLabel = when (prefs.scope) {
+        val scopeTitle = when (prefs.scope) {
             1 -> stringResource(R.string.scope_all_images)
-            2 -> {
-                val names = prefs.scopeFolders.map { scanFolderLabel(it, ctxScope) }.sorted().joinToString(listSep())
-                stringResource(R.string.scope_folders) + (if (names.isEmpty()) "" else ": " + names)
-            }
+            2 -> stringResource(R.string.scope_folders_title)
             else -> stringResource(R.string.scope_screenshots)
         }
-        ClickRow(scopeLabel, null, stringResource(R.string.change)) { scanFolderSheet = true }
+        val scopeNames = if (prefs.scope == 2) prefs.scopeFolders.map { scanFolderLabel(it, ctxScope) }.sorted() else emptyList()
+        val shownNames = if (scopeNames.size > 4) scopeNames.take(4) else scopeNames
+        val moreCount = scopeNames.size - shownNames.size
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
+                .padding(horizontal = 18.dp, vertical = 14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(scopeTitle, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                    if (scopeNames.isNotEmpty()) {
+                        Spacer(Modifier.height(3.dp))
+                        Text(pluralStringResource(R.plurals.scope_folders_count, scopeNames.size, scopeNames.size), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                OutlinedButton(onClick = { scanFolderSheet = true }) { Text(stringResource(R.string.change)) }
+            }
+            if (scopeNames.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (n in shownNames) {
+                        Text(n, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.background(MaterialTheme.colorScheme.surface, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp))
+                    }
+                    if (moreCount > 0) {
+                        Text(stringResource(R.string.scope_more, moreCount), fontSize = 14.sp, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp))
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Text(stringResource(R.string.scope_change_hint), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
 
         // ---- chosen scan folders: live per-folder progress + done state (index persists; unticking never drops data) ----
         if (prefs.scope == 2 && prefs.scopeFolders.isNotEmpty()) {
