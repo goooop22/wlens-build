@@ -18,6 +18,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -629,15 +630,25 @@ fun SectionUndoHost(vm: MainViewModel, modifier: Modifier = Modifier) {
     val delMsg = stringResource(R.string.deleted_snackbar)
     LaunchedEffect(ev) {
         if (ev != null) {
-            val res = host.showSnackbar(msg ?: "", actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Long)
+            val res = showFor3s(host, msg ?: "", undoLabel)
             if (res == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.undoLastBulk() else vm.clearBulkEvent()
         }
     }
     LaunchedEffect(del) {
         if (del != null) {
-            val res = host.showSnackbar(delMsg, actionLabel = undoLabel, duration = androidx.compose.material3.SnackbarDuration.Short)
+            val res = showFor3s(host, delMsg, undoLabel)
             if (res == androidx.compose.material3.SnackbarResult.ActionPerformed) vm.undoDelete() else vm.commitDelete()
         }
     }
     androidx.compose.material3.SnackbarHost(host, modifier = modifier.padding(bottom = 12.dp))
 }
+
+
+/** Undo snackbar that stays exactly 3 seconds (Material's own presets are 4 s and 10 s). */
+private suspend fun showFor3s(host: androidx.compose.material3.SnackbarHostState, msg: String, action: String): androidx.compose.material3.SnackbarResult =
+    kotlinx.coroutines.coroutineScope {
+        val timer = launch { kotlinx.coroutines.delay(3000); host.currentSnackbarData?.dismiss() }
+        val res = host.showSnackbar(msg, actionLabel = action, duration = androidx.compose.material3.SnackbarDuration.Indefinite)
+        timer.cancel()
+        res
+    }
