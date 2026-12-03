@@ -278,6 +278,7 @@ object Indexer {
                 if (allFailRuns >= 3) break // engine down: stop, retry next pass
             }
         }
+        qrBackfill(context, db, dao)
         // files deleted while this pass was running: drop any row that is gone from the store now
         val storeNow = allStoreIds(context)
         for (st in dao.indexState()) {
@@ -287,6 +288,40 @@ object Indexer {
         }
         newCount
     } }
+
+    // ---- QR category: images read before QR existed get one background-only scan ----
+    private fun qrPrefs(c: Context) = c.getSharedPreferences("wlens_qr", Context.MODE_PRIVATE)
+    private val qrDone: HashSet<String> by lazy { HashSet<String>() }
+    private var qrLoaded = false
+    private fun qrSet(c: Context): HashSet<String> {
+        if (!qrLoaded) { qrDone.addAll(qrPrefs(c).getStringSet("done", emptySet()) ?: emptySet()); qrLoaded = true }
+        return qrDone
+    }
+    @Synchronized private fun markQrDone(c: Context, id: Long) { qrSet(c).add(id.toString()); qrPrefs(c).edit().putStringSet("done", HashSet(qrDone)).apply() }
+
+    /** Runs only when nothing is waiting for OCR, in small time-boxed slices, so it never competes with the user's scan. */
+    private suspend fun qrBackfill(context: Context, db: AppDb, dao: ShotDao) {
+        if (dao.pendingOcr(1).isNotEmpty()) return
+        val done = qrSet(context)
+        val todo = dao.allLightOnce().filter { it.ocrDone && it.id.toString() !in done }
+        if (todo.isEmpty()) return
+        val end = System.currentTimeMillis() + 25_000
+        var n = 0; var found = 0
+        for (s in todo) {
+            if (System.currentTimeMillis() > end) break
+            kotlinx.coroutines.yield()
+            val bmp = loadBitmap(context, s.uri)
+            if (bmp != null) {
+                val q = com.wannoous.wlens.qr.QrScanner.hasQr(bmp)
+                bmp.recycle()
+                if (q && dao.fileQr(s.id) > 0) found++
+            }
+            synchronized(done) { done.add(s.id.toString()) }
+            n++
+        }
+        qrPrefs(context).edit().putStringSet("done", HashSet(done)).apply()
+        Log.i("WLensQR", "backfill: scanned $n of ${todo.size} old shots, filed $found as qr")
+    }
 
     /** Shots whose file could not be loaded (twice in a row): still retried each pass, but left out of the "remaining" counter so it can reach 0. */
     /** True once some shot has been read in this process: only then is a failing shot blamed on the shot, not on a dead engine. */
@@ -393,6 +428,8 @@ object Indexer {
             }
         }
         val hash = try { Dup.dhash(bmp) } catch (e: Exception) { "" }
+        val hasQr = com.wannoous.wlens.qr.QrScanner.hasQr(bmp)
+        markQrDone(context, shot.id)
         bmp.recycle()
         val t = text
         if (t == null) {
@@ -411,9 +448,10 @@ object Indexer {
         val ruleHit = if (chatApp == null && !t.isBlank()) Categorizer.matchCustom(rules, shot.name, shot.path, t) else null
         val cat = when {
             cur.catManual -> cur.category
-            t.isBlank() && cur.category != null -> cur.category // nothing read: keep the old filing
             chatApp != null -> chatApp
             ruleHit != null -> ruleHit.key
+            hasQr -> "qr"
+            t.isBlank() && cur.category != null -> cur.category // nothing read: keep the old filing
             else -> Categorizer.categorize(shot.name, shot.path, t, null)
         }
         db.shots().upsert(cur.copy(
