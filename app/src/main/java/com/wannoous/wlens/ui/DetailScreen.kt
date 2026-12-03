@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarBorder
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -243,15 +244,6 @@ fun DetailScreen(
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    onClick = { shareText(context, s.text) },
-                    enabled = s.text.isNotBlank(),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(Icons.Filled.Share, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.share_text), fontSize = 14.sp, maxLines = 1, softWrap = false)
-                }
-                Button(
                     onClick = { copyText(context, cm, s.text, textCopiedMsg) },
                     enabled = s.text.isNotBlank(),
                     modifier = Modifier.weight(1f)
@@ -260,14 +252,30 @@ fun DetailScreen(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.copy_text), fontSize = 14.sp, maxLines = 1, softWrap = false)
                 }
+                Button(onClick = { onShare(s) }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Filled.Share, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.share_image), fontSize = 14.sp, maxLines = 1, softWrap = false)
+                }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { onShare(s) }, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.share_image), fontSize = 13.sp, maxLines = 1, softWrap = false)
-                }
                 OutlinedButton(onClick = { pickGroup = true }, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.add_to_group), fontSize = 13.sp, maxLines = 1, softWrap = false)
                 }
+                OutlinedButton(
+                    onClick = { shareText(context, s.text) },
+                    enabled = s.text.isNotBlank(),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(stringResource(R.string.share_text), fontSize = 13.sp, maxLines = 1, softWrap = false)
+                }
+            }
+            OutlinedButton(
+                onClick = { confirmDeleteShot = true }, modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.error)
+            ) {
+                Text(stringResource(R.string.delete), fontSize = 13.sp, maxLines = 1, softWrap = false)
             }
             OutlinedButton(
                 onClick = { vm.rereadShot(curId) },
@@ -278,9 +286,6 @@ fun DetailScreen(
                     stringResource(if (reReading.contains(curId)) R.string.re_reading else R.string.re_read_shot),
                     fontSize = 13.sp, maxLines = 1, softWrap = false
                 )
-            }
-            OutlinedButton(onClick = { confirmDeleteShot = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.delete), fontSize = 13.sp, maxLines = 1, softWrap = false)
             }
             if (confirmDeleteShot) {
                 AlertDialog(
