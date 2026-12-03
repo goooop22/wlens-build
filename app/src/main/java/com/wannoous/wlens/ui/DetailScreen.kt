@@ -243,6 +243,11 @@ fun DetailScreen(
         // full text: share or copy in one tap
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { onShare(s) }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Filled.Share, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.share_image), fontSize = 14.sp, maxLines = 1, softWrap = false)
+                }
                 Button(
                     onClick = { copyText(context, cm, s.text, textCopiedMsg) },
                     enabled = s.text.isNotBlank(),
@@ -251,11 +256,6 @@ fun DetailScreen(
                     Icon(Icons.Filled.ContentCopy, null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.copy_text), fontSize = 14.sp, maxLines = 1, softWrap = false)
-                }
-                Button(onClick = { onShare(s) }, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Filled.Share, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.share_image), fontSize = 14.sp, maxLines = 1, softWrap = false)
                 }
             }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
