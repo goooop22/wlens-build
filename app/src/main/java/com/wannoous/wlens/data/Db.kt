@@ -100,6 +100,9 @@ interface ShotDao {
     @Query("UPDATE screenshots SET starred = :v WHERE id = :id")
     suspend fun setStarred(id: Long, v: Boolean)
 
+    @Query("UPDATE screenshots SET category = 'qr', catRule = NULL, catRuleWords = '' WHERE id = :id AND catManual = 0 AND catRule IS NULL AND (category IS NULL OR category NOT IN ('chats','whatsapp','telegram','messenger','fblite'))")
+    suspend fun fileQr(id: Long): Int
+
     @Query("UPDATE screenshots SET category = :cat, catManual = :manual WHERE id = :id")
     suspend fun setCategory(id: Long, cat: String?, manual: Boolean)
 
@@ -203,7 +206,8 @@ abstract class AppDb : RoomDatabase() {
             Collection("codes", "أكواد وكلمات سر", "Codes & passwords"),
             Collection("maps", "خرائط وعناوين", "Maps & addresses"),
             Collection("study", "دراسة ومحاضرات", "Study & lectures"),
-            Collection("tickets", "تذاكر وحجوزات", "Tickets & bookings")
+            Collection("tickets", "تذاكر وحجوزات", "Tickets & bookings"),
+            Collection("qr", "رموز QR", "QR codes")
         )
 
         val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {

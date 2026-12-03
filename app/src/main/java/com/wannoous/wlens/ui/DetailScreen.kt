@@ -406,6 +406,7 @@ fun collectionLabel(key: String): String = when (key) {
     "maps" -> stringResource(R.string.cat_maps)
     "study" -> stringResource(R.string.cat_study)
     "tickets" -> stringResource(R.string.cat_tickets)
+    "qr" -> stringResource(R.string.cat_qr)
     "whatsapp" -> stringResource(R.string.app_whatsapp)
     "telegram" -> stringResource(R.string.app_telegram)
     "messenger" -> stringResource(R.string.app_messenger)
