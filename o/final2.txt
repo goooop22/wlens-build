@@ -1,0 +1,29 @@
+ocrA: ocrDone=1 chars=191 first-words-missing=[]
+  TEXT: فاتورة الكهرباء لشهر نوفمبر | فاتورة | تحويل ناجح إلى حساب أحمد | وصلت الرسالة من البنك الأهلي | الحمد لله على السلامة | ملاحظات هامة قبل الاجتماع غدا | مرحبا بك في التطبيق الجديد | شكرا جزيلا على المساعدة
+ocrB: ocrDone=1 chars=191 first-words-missing=[]
+  TEXT: فاتورة الكهرباء لشهر نوفمبر | فاتورة | تحويل ناجح إلى حساب أحمد | وصلت الرسالة من البنك الأهلي | الحمد لله على السلامة | ملاحظات هامة قبل الاجتماع غدا | مرحبا بك في التطبيق الجديد | شكرا جزيلا على المساعدة
+ocrC: ocrDone=1 chars=191 first-words-missing=[]
+  TEXT: فاتورة الكهرباء لشهر نوفمبر | فاتورة | تحويل ناجح إلى حساب أحمد | وصلت الرسالة من البنك الأهلي | الحمد لله على السلامة | ملاحظات هامة قبل الاجتماع غدا | مرحبا بك في التطبيق الجديد | شكرا جزيلا على المساعدة
+ocrD: ocrDone=1 chars=191 first-words-missing=[]
+  TEXT: فاتورة الكهرباء لشهر نوفمبر | فاتورة | تحويل ناجح إلى حساب أحمد | وصلت الرسالة من البنك الأهلي | الحمد لله على السلامة | ملاحظات هامة قبل الاجتماع غدا | مرحبا بك في التطبيق الجديد | شكرا جزيلا على المساعدة
+ocrE: ocrDone=1 chars=383 first-words-missing=[]
+  TEXT: فاتورة الكهرباء لشهر نوفمبر | فاتورة | تحويل ناجح إلى حساب أحمد | وصلت الرسالة من البنك الأهلي | الحمد لله على السلامة | ملاحظات هامة قبل الاجتماع غدا | مرحبا بك في التطبيق الجديد | شكرا جزيلا على المساعدة | فاتورة الكهرباء لشهر نوفمبر | فاتورة | تحويل ناجح إلى حساب أحمد | وصلت الرسالة من البنك الأهلي | الحمد لله على السلامة | ملاحظات هامة قبل الاجتماع غدا | مرحبا بك في التطبيق الجديد | شكرا جزيلا على المساعدة
+ocrF: ocrDone=1 chars=89 first-words-missing=[]
+  TEXT: فاتورة Vodafone رقم 48213 | 5521 Order تم التوصيل | حجز رقم 771 في الفندق | Meeting غدا الساعة5
+DUPS 1 texts: ["Pixel Launcher isn't responding", 'Close app', 'Wait']
+DUPS summary before: []
+{'t': 'Close app', 'c': True, 'en': True, 'b': (70, 1170, 1010, 1296), 'w': 940, 'h': 126}
+{'t': 'Wait', 'c': True, 'en': True, 'b': (70, 1296, 1010, 1422), 'w': 940, 'h': 126}
+tap thumb0 at 
+DUPS summary after 1 tap: []
+tap open-button at 
+DUPS summary after open+BACK (selection kept if equal to 'after 1 tap'): []
+DUPS summary after 2nd tap on same thumb (should equal before): []
+SVC1 after launch: db=(67, 610) log=backlog check: pending>=26 running=false;start requested;service started;
+SVC1 wait 1: pid=10182 db=(610, 610)
+SVC1 wait 2: pid=10182 db=(610, 610)
+SVC1 wait 3: pid=10182 db=(610, 610)
+SVC1 wait 4: pid=10182 db=(610, 610)
+SVC1 wait 5: pid=10182 db=(610, 610)
+SVC1 wait 6: pid=10182 db=(610, 610)
+SVC1 log: backlog check: pending>=26 running=false;start requested;service started;service done;
