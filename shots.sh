@@ -7,7 +7,7 @@ adb shell settings put global transition_animation_scale 1
 adb shell settings put global animator_duration_scale 1
 adb shell settings put global hide_error_dialogs 1 >/dev/null 2>&1
 sleep 40
-adb root; adb wait-for-device; sleep 4; adb shell "setprop persist.sys.locale ar-EG; stop; start"; adb wait-for-device; for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 15; echo "system locale: $(adb shell getprop persist.sys.locale)" >> shots/ar.txt; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0 >/dev/null 2>&1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
+adb root; adb wait-for-device; sleep 4; adb wait-for-device; for i in $(seq 1 60); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break; sleep 3; done; sleep 15; echo "system locale: $(adb shell getprop persist.sys.locale)" >> shots/ar.txt; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure anr_show_background 0 >/dev/null 2>&1; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1
 adb install -r $NEW >/dev/null 2>&1 || say INSTALL_FAILED
 adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
@@ -90,28 +90,52 @@ adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; slee
 say "== detection log (expect det1 whatsapp, det2 whatsapp, det3 fblite, det4 chats, det5 telegram, det6 messenger)"
 adb logcat -d | grep -E "WLensChat" | sed -E 's/^.* I WLensChat: //' | cut -c1-420 | tee -a $L
 cap() { adb exec-out screencap -p > shots/real-$1.png; }
+say "system locale now: $(adb shell getprop persist.sys.locale) / $(adb shell getprop ro.product.locale)"
 adb shell am force-stop $PKG; sleep 2; adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 15; anr
-dump shots/h.xml; XY=$(python3 ui.py find shots/h.xml exact 'المجموعات'); adb shell input tap $XY; sleep 3
-dump shots/h.xml; XY=$(python3 ui.py find shots/h.xml exact 'إيصالات'); say "card: $XY"; adb shell input tap $XY; sleep 3; cap r1-section
-dump shots/h.xml; say "SECTION: $(python3 ui.py texts shots/h.xml | cut -c1-500)"
-say "receipts before:"; q "select count(*) from screenshots where category='receipts'"
-XY=$(python3 ui.py find shots/h.xml has 'Screenshot_'); say "shot: $XY"; adb shell input tap $XY; sleep 3
-dump shots/h.xml; N1=$(python3 - <<'PY'
-import xml.etree.ElementTree as ET
-for n in ET.parse('shots/h.xml').iter('node'):
-    t=(n.get('text') or '')
-    if t.startswith('Screenshot_'): print(t); break
+cap l1-home-system
+dump shots/h.xml; say "HOME(sys): $(python3 ui.py texts shots/h.xml | cut -c1-400)"
+# open settings tab (English label first, Arabic fallback)
+XY=$(python3 ui.py find shots/h.xml exact 'Settings'); [ -z "$XY" ] && XY=$(python3 ui.py find shots/h.xml exact 'الإعدادات'); adb shell input tap $XY; sleep 3
+for k in 1 2 3 4 5; do dump shots/s.xml; XY=$(python3 ui.py find shots/s.xml exact 'App language'); [ -z "$XY" ] && XY=$(python3 ui.py find shots/s.xml exact 'لغة التطبيق'); [ -n "$XY" ] && break; adb shell input swipe 540 1900 540 700 400; sleep 1; done
+say "lang row: $XY"
+dump shots/s.xml; CH=$(python3 - <<'PY'
+import re,xml.etree.ElementTree as ET
+nodes=list(ET.parse('shots/s.xml').iter('node'))
+ys=None
+for n in nodes:
+    if (n.get('text') or '') in ('App language','لغة التطبيق'):
+        b=list(map(int,re.findall(r'\d+',n.get('bounds')))); ys=(b[1]+b[3])//2
+for n in nodes:
+    if (n.get('text') or '') in ('Change','تغيير') and ys and abs((list(map(int,re.findall(r'\d+',n.get('bounds'))))[1]+list(map(int,re.findall(r'\d+',n.get('bounds'))))[3])//2-ys)<150:
+        b=list(map(int,re.findall(r'\d+',n.get('bounds')))); print((b[0]+b[2])//2,(b[1]+b[3])//2)
 PY
-); say "detail shows: $N1"
-adb shell input swipe 540 1900 540 700 400; sleep 1
-dump shots/h.xml; XY=$(python3 ui.py find shots/h.xml exact 'إزالة من قسم إيصالات'); say "remove btn: $XY"; cap r2-before-remove
-adb shell input tap $XY; sleep 0.6
-adb shell input tap 129 2209; sleep 1.5
-cap r4-after-undo
-say "after remove+immediate undo (expect receipts back to 9):"; q "select count(*) from screenshots where category='receipts'"
-q "select name,category,catManual from screenshots where name='$N1'"
-dump shots/h3.xml; say "AFTER UNDO texts: $(python3 ui.py texts shots/h3.xml | cut -c1-400)"
-# second removal, no undo
-adb shell input swipe 540 1900 540 700 400; sleep 1; dump shots/h3.xml; XY=$(python3 ui.py find shots/h3.xml exact 'إزالة من قسم إيصالات'); say "2nd remove btn: $XY"
-if [ -n "$XY" ]; then adb shell input tap $XY; sleep 7; cap r5-removed-no-undo; say "no undo, 7s later (expect 8):"; q "select count(*) from screenshots where category='receipts'"; dump shots/h4.xml; say "texts: $(python3 ui.py texts shots/h4.xml | cut -c1-300)"; fi
+); say "change btn: $CH"
+cap l2-settings-before
+adb shell input tap $CH; sleep 2; cap l3-picker
+dump shots/p.xml; say "PICKER: $(python3 ui.py texts shots/p.xml | cut -c1-300)"
+# choose Arabic
+XY=$(python3 ui.py find shots/p.xml exact 'العربية'); say "ar option: $XY"; adb shell input tap $XY; sleep 4; cap l4-after-arabic
+dump shots/a.xml; say "AFTER ARABIC: $(python3 ui.py texts shots/a.xml | cut -c1-500)"
+# go to home to see whole UI
+XY=$(python3 ui.py find shots/a.xml exact 'الرئيسية'); say "home tab: $XY"; adb shell input tap $XY; sleep 3; cap l5-home-arabic
+dump shots/a.xml; say "HOME AR: $(python3 ui.py texts shots/a.xml | cut -c1-500)"
+XY=$(python3 ui.py find shots/a.xml exact 'الإعدادات'); adb shell input tap $XY; sleep 3
+for k in 1 2 3 4 5; do dump shots/s.xml; XY=$(python3 ui.py find shots/s.xml exact 'لغة التطبيق'); [ -n "$XY" ] && break; adb shell input swipe 540 1900 540 700 400; sleep 1; done
+CH=$(python3 - <<'PY'
+import re,xml.etree.ElementTree as ET
+nodes=list(ET.parse('shots/s.xml').iter('node')); ys=None
+def bb(n): return list(map(int,re.findall(r'\d+',n.get('bounds'))))
+for n in nodes:
+    if (n.get('text') or '')=='لغة التطبيق': b=bb(n); ys=(b[1]+b[3])//2
+for n in nodes:
+    if (n.get('text') or '')=='تغيير' and ys and abs((bb(n)[1]+bb(n)[3])//2-ys)<150:
+        b=bb(n); print((b[0]+b[2])//2,(b[1]+b[3])//2)
+PY
+); adb shell input tap $CH; sleep 2
+dump shots/p.xml; XY=$(python3 ui.py find shots/p.xml exact 'English'); say "en option: $XY"; adb shell input tap $XY; sleep 4; cap l6-after-english
+dump shots/a.xml; say "AFTER ENGLISH: $(python3 ui.py texts shots/a.xml | cut -c1-500)"
+XY=$(python3 ui.py find shots/a.xml exact 'Home'); adb shell input tap $XY; sleep 3; cap l7-home-english
+dump shots/a.xml; say "HOME EN: $(python3 ui.py texts shots/a.xml | cut -c1-500)"
+XY=$(python3 ui.py find shots/a.xml exact 'Groups'); adb shell input tap $XY; sleep 3; cap l8-groups-english
+dump shots/a.xml; say "GROUPS EN: $(python3 ui.py texts shots/a.xml | cut -c1-600)"
 say "$(adb logcat -d | grep -E 'FATAL' -A5 | head -8)"
