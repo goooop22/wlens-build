@@ -242,6 +242,10 @@ object Indexer {
         // OCR the pending ones, newest first; drain the backlog in batches so an engine
         // upgrade (full reset) completes in one background pass instead of 40-per-open.
         if (prefs.ocrArabic || prefs.ocrEnglish) {
+            // a big backlog was just found (first run, many new shots): keep the process alive while it is read
+            if (!com.wannoous.wlens.work.IndexService.running && dao.pendingOcrPrio(emptyList(), 26).size > 25) {
+                com.wannoous.wlens.work.IndexService.start(context)
+            }
             var processed = 0
             // shots that failed in this pass: skipped so one unreadable image cannot block the backlog behind it
             val failedIds = HashSet<Long>()
