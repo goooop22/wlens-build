@@ -39,7 +39,7 @@ for round in 1 2; do
   dump shots/nt$round-b.xml; cap nt$round-after-tap
   say "round $round after tap: pkg_permissioncontroller_nodes=$(grep -c 'permissioncontroller' shots/nt$round-b.xml) texts=$(python3 ui.py texts shots/nt$round-b.xml | cut -c1-300)"
   if grep -q 'permissioncontroller' shots/nt$round-b.xml; then
-    if [ $round = 2 ]; then python3 ui.py find shots/nt$round-b.xml exact "السماح" > /tmp/xy; else python3 ui.py find shots/nt$round-b.xml exact "عدم السماح" > /tmp/xy; fi
+    if [ $round = 2 ]; then python3 ui.py find shots/nt$round-b.xml exact "سماح" > /tmp/xy; else python3 ui.py find shots/nt$round-b.xml exact "عدم السماح" > /tmp/xy; fi
     say "dialog button at: $(cat /tmp/xy)"; adb shell input tap $(cat /tmp/xy); sleep 3
   fi
   dump shots/nt$round-c.xml; cap nt$round-final
