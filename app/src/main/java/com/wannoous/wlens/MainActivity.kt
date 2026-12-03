@@ -443,6 +443,7 @@ class MainActivity : AppCompatActivity() {
         val context = LocalContext.current
         var tab by remember { mutableStateOf(Tab.HOME) }
         var overlay by overlayState
+        var removedCtx by remember { mutableStateOf<Triple<Long, List<Long>, Overlay?>?>(null) }
         val visible by vm.visibleShots.collectAsState()
         val lockedNow by vm.lockedNow.collectAsState()
         val prefsS by vm.prefs.collectAsState()
@@ -588,6 +589,7 @@ class MainActivity : AppCompatActivity() {
                             onRemoveFromSection = {
                                 val key = (o.from as? Overlay.ShotList)?.key?.removePrefix("col:") ?: return@DetailScreen
                                 vm.removeFromSection(it.id, key)
+                                removedCtx = Triple(it.id, o.ids, o.from)
                                 // same hand-over as delete: next shot of the list, or back to the section when it was the only one
                                 val ids = o.ids
                                 val at = ids.indexOf(it.id)
@@ -653,6 +655,18 @@ class MainActivity : AppCompatActivity() {
                         onClose = { overlay = Overlay.None },
                         onOpenSearch = { overlay = Overlay.Search }
                     )
+                }
+                // Undo after remove-from-section cancels everything: the shot is back in its section AND the detail screen goes back to it
+                val undoneId by vm.removalUndone.collectAsState()
+                LaunchedEffect(undoneId) {
+                    val id = undoneId ?: return@LaunchedEffect
+                    val ctx = removedCtx
+                    val cur = overlay
+                    if (ctx != null && ctx.first == id && (cur == ctx.third || (cur is Overlay.Detail && cur.from == ctx.third))) {
+                        overlay = Overlay.Detail(id, ctx.second, ctx.third)
+                    }
+                    removedCtx = null
+                    vm.removalUndone.value = null
                 }
                 SectionUndoHost(vm, Modifier.align(Alignment.BottomCenter))
             }
