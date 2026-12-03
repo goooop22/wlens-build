@@ -414,12 +414,22 @@ object Indexer {
         AppDb.ftsUpsert(db, shot.id, normalize(shot.name), normalize(t))
     }
 
+    private val ARABIC_PREFIXES = listOf("ال", "وال", "بال", "لل", "فال", "كال", "و", "ب", "ل", "ف", "ك")
+
     fun buildMatchQuery(raw: String): String? {
         val tokens = normalize(raw).split(' ').filter { it.isNotBlank() }
         if (tokens.isEmpty()) return null
         return tokens.joinToString(" AND ") { t ->
             val safe = t.replace("\"", "")
-            "\"$safe*\""
+            // Arabic attaches ال / و / ب / ل / ف / ك to the word: match the bare word, the word with those prefixes,
+            // and (when the query itself starts with ال) the word without it.
+            val bare = if (safe.length > 3 && safe.startsWith("ال")) safe.substring(2) else safe
+            val forms = LinkedHashSet<String>()
+            forms.add(safe); forms.add(bare)
+            if (safe.any { it in '\u0600'..'\u06FF' }) {
+                for (p in ARABIC_PREFIXES) forms.add(p + bare)
+            }
+            forms.joinToString(" OR ", "(", ")") { "\"$it*\"" }
         }
     }
 }
