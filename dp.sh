@@ -40,4 +40,5 @@ adb shell input swipe 540 1500 540 700 400; sleep 1
 dump shots/d2.xml; say "DRAG-AFTER-SCROLL: $(python3 ui.py texts shots/d2.xml | cut -c1-160)"
 go groups 6
 dump shots/d3.xml; say "DRAG-AFTER-RESTART: $(python3 ui.py texts shots/d3.xml | cut -c1-160)"; cap d-persist
+adb logcat -d -s WLDRAG:D | tail -40 > shots/drag-log.txt; say "LOG: $(tail -12 shots/drag-log.txt | cut -c1-300)"
 cat $L

@@ -73,6 +73,7 @@ fun GroupsScreen(
     val locked by vm.lockedNow.collectAsState()
     val starred by vm.starredCount.collectAsState()
     var newGroup by remember { mutableStateOf(false) }
+    android.util.Log.d("WLDRAG", "compose appKeys=$appKeys")
     val workApps = remember(appKeys) { mutableStateListOf<String>().apply { addAll(appKeys) } }
     val workCats = remember(catKeys) { mutableStateListOf<String>().apply { addAll(catKeys) } }
     val cardBounds = remember { HashMap<String, Rect>() }
@@ -134,10 +135,11 @@ fun GroupsScreen(
                 val hit = dropKey
                 dragKey = null; dropKey = null; dragList = null
                 val me = list.indexOf(k)
+                android.util.Log.d("WLDRAG", "end k=$k hit=$hit me=$me list=$list workApps=${workApps.toList()} appKeys=$appKeys")
                 if (hit != null && me >= 0) {
                     val hi = list.indexOf(hit)
                     // insert at the drop spot; the cards in between shift by one place
-                    if (hi >= 0) { list.removeAt(me); list.add(hi, k); saveOrder() }
+                    if (hi >= 0) { list.removeAt(me); list.add(hi, k); android.util.Log.d("WLDRAG", "after list=$list"); saveOrder() }
                 } else if (!moved && custom) onEditGroup(k)
             })
 
