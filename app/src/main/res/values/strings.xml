@@ -361,6 +361,7 @@
     <string name="type_h_accounts">bank account numbers</string>
     <string name="type_settings_title">Manage data types</string>
     <string name="type_settings_sub">Drag to reorder, and use the switch to show or hide a type.</string>
+    <string name="type_settings_sections">Sections</string>
     <string name="type_hidden_note">A hidden type disappears from the filter strip. You can bring it back here any time.</string>
     <string name="new_group_sub">Create a category</string>
     <string name="scope_folders_title">Selected folders</string>

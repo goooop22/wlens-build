@@ -258,14 +258,14 @@ fun SettingsScreen(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.backup_restore_btn))
                 }
+                Text(
+                    if (lastBackupName == null) stringResource(R.string.last_backup_none) else stringResource(R.string.last_backup_fmt, lastBackupName),
+                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         }
-        Text(
-            if (lastBackupName == null) stringResource(R.string.last_backup_none) else stringResource(R.string.last_backup_fmt, lastBackupName),
-            fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp)
-        )
 
         // ---- about ----
         SectionLabel(stringResource(R.string.section_about))
@@ -280,7 +280,6 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)
             )
         }
-        ClickRow(stringResource(R.string.version), BuildConfig.VERSION_NAME, null) { }
 
         ClickRow(stringResource(R.string.developer), null, null) { onOpenDeveloper() }
         Spacer(Modifier.height(32.dp))

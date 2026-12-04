@@ -27,6 +27,7 @@ data class Prefs(
     val sectionLockOn: Boolean = false,        // master switch for per-section locks
     val lockedSections: Set<String> = emptySet(),
     val sectionOrder: List<String> = emptyList(),
+    val sectionHidden: Set<String> = emptySet(),  // section chips the user hid from the Home strip
     val typeOrder: List<String> = emptyList(),   // data-type chips on Home (URL, PHONE, EMAIL, ACCOUNT), user order
     val typeHidden: Set<String> = emptySet(),    // data types the user switched off completely
     val layouts: Map<String, Int> = emptyMap()   // shots per row, saved per screen
@@ -52,6 +53,7 @@ class SettingsRepository(private val context: Context) {
         val SEC_LOCK_ON = booleanPreferencesKey("sec_lock_on")
         val SEC_LOCKED = stringPreferencesKey("sec_locked")
         val SEC_ORDER = stringPreferencesKey("sec_order")
+        val SEC_HIDDEN = stringPreferencesKey("sec_hidden")
         val LAYOUTS = stringPreferencesKey("layouts")
         val TYPE_ORDER = stringPreferencesKey("type_order")
         val TYPE_HIDDEN = stringPreferencesKey("type_hidden")
@@ -74,6 +76,7 @@ class SettingsRepository(private val context: Context) {
             sectionLockOn = p[K.SEC_LOCK_ON] ?: false,
             lockedSections = (p[K.SEC_LOCKED] ?: "").split(',').filter { it.isNotBlank() }.toSet(),
             sectionOrder = (p[K.SEC_ORDER] ?: "").split(',').filter { it.isNotBlank() },
+            sectionHidden = (p[K.SEC_HIDDEN] ?: "").split(',').filter { it.isNotBlank() }.toSet(),
             typeOrder = (p[K.TYPE_ORDER] ?: "").split(',').filter { it.isNotBlank() },
             typeHidden = (p[K.TYPE_HIDDEN] ?: "").split(',').filter { it.isNotBlank() }.toSet(),
             layouts = (p[K.LAYOUTS] ?: "").split(',').mapNotNull { e -> e.split('=').takeIf { it.size == 2 }?.let { it[0] to (it[1].toIntOrNull() ?: return@let null) } }.toMap()
@@ -107,6 +110,7 @@ class SettingsRepository(private val context: Context) {
         it[K.LAYOUTS] = cur.entries.joinToString(",") { e -> e.key + "=" + e.value }
     }
     suspend fun setSectionOrder(keys: List<String>) = context.ds.edit { it[K.SEC_ORDER] = keys.joinToString(",") }
+    suspend fun setSectionHidden(keys: Set<String>) = context.ds.edit { it[K.SEC_HIDDEN] = keys.joinToString(",") }
     suspend fun setTypeOrder(keys: List<String>) = context.ds.edit { it[K.TYPE_ORDER] = keys.joinToString(",") }
     suspend fun setTypeHidden(keys: Set<String>) = context.ds.edit { it[K.TYPE_HIDDEN] = keys.joinToString(",") }
 
@@ -118,7 +122,7 @@ class SettingsRepository(private val context: Context) {
         it[K.THEME] = p.themeMode; it[K.PURE] = p.pureBlack; it[K.SCHEME] = p.scheme
         it[K.LANG] = p.uiLang; it[K.LOCK] = p.appLock; it[K.SEC_LOCK_ON] = p.sectionLockOn
         it[K.SEC_LOCKED] = p.lockedSections.joinToString(",")
-        it[K.SEC_ORDER] = p.sectionOrder.joinToString(",")
+        it[K.SEC_ORDER] = p.sectionOrder.joinToString(","); it[K.SEC_HIDDEN] = p.sectionHidden.joinToString(",")
         it[K.TYPE_ORDER] = p.typeOrder.joinToString(","); it[K.TYPE_HIDDEN] = p.typeHidden.joinToString(",")
         it[K.LAYOUTS] = p.layouts.entries.joinToString(",") { e -> e.key + "=" + e.value }
     }

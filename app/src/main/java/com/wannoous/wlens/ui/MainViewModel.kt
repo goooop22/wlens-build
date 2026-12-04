@@ -110,6 +110,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun relockAll() { unlocked.value = emptySet() }
     fun toggleStar(id: Long, v: Boolean) = viewModelScope.launch { dao.setStarred(id, v) }
     fun setSectionOrder(keys: List<String>) = viewModelScope.launch { settings.setSectionOrder(keys) }
+    fun setSectionHidden(keys: Set<String>) = viewModelScope.launch { settings.setSectionHidden(keys) }
     fun setTypeOrder(keys: List<String>) = viewModelScope.launch { settings.setTypeOrder(keys) }
     fun setTypeHidden(keys: Set<String>) = viewModelScope.launch { settings.setTypeHidden(keys) }
     fun setSectionLocked(key: String, v: Boolean) = viewModelScope.launch {
