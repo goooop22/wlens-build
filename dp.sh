@@ -21,22 +21,14 @@ for n in links phones receipt; do adb shell "cp /sdcard/Pictures/Screenshots/Scr
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 150
 go() { adb shell am force-stop $PKG; sleep 2; adb shell am start -a android.intent.action.VIEW -d "wlens://go?to=$1" -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep ${2:-8}; }
 home() { adb shell am force-stop $PKG; sleep 2; adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep ${1:-8}; }
-# 1) custom-folders scope, then the two new buttons under the card
+# 1) backup: the row on settings, then the screen behind it
 go settings 6
-tapt exact "تغيير"; sleep 3
-tapt exact "تحديد الكل"; sleep 2
-tapt exact "تم"; sleep 6
-adb shell input swipe 540 1500 540 900 300; sleep 1; cap sc-card
-tapt exact "قائمة مختصرة"; sleep 4; cap sc-short; dump shots/short.xml; say "SHORT: $(python3 ui.py texts shots/short.xml | cut -c1-400)"
-tapt exact "عرض الكل"; sleep 4; cap sc-all; dump shots/all.xml; say "ALL: $(python3 ui.py texts shots/all.xml | cut -c1-400)"
-# 2) folder sheet with the keyboard open and a query typed: results must be visible
-adb shell input swipe 540 900 540 1500 300; sleep 1
-tapt exact "تغيير"; sleep 3
-tapt exact "ابحث عن مجلد..."; sleep 3
-adb shell input text "cam"; sleep 3; cap kb-search; dump shots/kb.xml; say "KB: $(python3 ui.py texts shots/kb.xml | cut -c1-400)"
-adb shell input keyevent 4; sleep 1
-tapt exact "تم"; sleep 3
-# 3) home gear sheet: swipe the strip until the gear node appears, then open it
+adb shell input swipe 540 1400 540 700 400; sleep 1
+adb shell input swipe 540 1400 540 700 400; sleep 1
+cap bk-row; dump shots/bkrow.xml; say "BKROW: $(python3 ui.py texts shots/bkrow.xml | cut -c1-400)"
+if ! tapt exact "النسخ الاحتياطي"; then go backup 6; fi
+sleep 4; cap bk-screen; dump shots/bk.xml; say "BK: $(python3 ui.py texts shots/bk.xml | cut -c1-400)"
+# 2) home gear sheet retry: RTL strip reveals more items with a left-to-right drag
 home 10; cap h0
 GEAR=""
 for i in 1 2 3 4 5 6; do
@@ -46,12 +38,11 @@ for i in 1 2 3 4 5 6; do
   if [ -n "$XY" ]; then GEAR=found; break; fi
   CY=$(python3 ui.py find shots/h.xml exact "الكل" | awk '{print $2}')
   [ -z "$CY" ] && CY=405
-  adb shell input swipe 600 $CY 100 $CY 400; sleep 2
+  adb shell input swipe 150 $CY 650 $CY 400; sleep 2
 done
 say "GEAR STATE: $GEAR"
 cap h-strip
 if [ -n "$GEAR" ]; then
   adb shell input tap $XY; sleep 4; cap h-sheet; dump shots/sheet.xml; say "SHEET: $(python3 ui.py texts shots/sheet.xml | cut -c1-500)"
-  adb shell input swipe 540 1200 540 600 300; sleep 1; cap h-sheet2; dump shots/sheet2.xml; say "SHEET2: $(python3 ui.py texts shots/sheet2.xml | cut -c1-500)"
 fi
 cat $L

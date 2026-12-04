@@ -186,6 +186,7 @@
     <string name="group_keywords_sub">اللقطات الجديدة المطابقة تُحفظ في هذه المجموعة تلقائيًا عند قراءتها</string>
 
     <string name="backup_card_title">نسخة احتياطية للقراءة</string>
+    <string name="backup_row_sub">احفظ القراءة في ملف واستعدها في أي وقت</string>
     <string name="backup_card_sub">احفظ قراءة اللقطات ونصوصها المستخرجة في ملف، واستعده لاحقًا من دون إعادة القراءة.</string>
     <string name="backup_save_btn">حفظ القراءة في ملف</string>
     <string name="backup_restore_btn">استعادة من ملف</string>

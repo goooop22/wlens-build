@@ -47,6 +47,7 @@ private sealed class Overlay {
     object Appearance : Overlay()
     object Updates : Overlay()
     object Backup : Overlay()
+    object BackupHome : Overlay()
     object Search : Overlay()
     data class GroupEdit(val key: String) : Overlay()
     object Reorder : Overlay()
@@ -485,6 +486,7 @@ class MainActivity : AppCompatActivity() {
                 when (d.getQueryParameter("to")) {
                     "groups" -> { overlay = Overlay.None; tab = Tab.GROUPS }
                     "settings" -> { overlay = Overlay.None; tab = Tab.SETTINGS }
+                    "backup" -> { tab = Tab.SETTINGS; overlay = Overlay.BackupHome }
                     "reorder" -> { tab = Tab.GROUPS; overlay = Overlay.Reorder }
                     "dups" -> { tab = Tab.GROUPS; overlay = Overlay.Dups }
                     "developer" -> { tab = Tab.SETTINGS; overlay = Overlay.Developer }
@@ -564,7 +566,7 @@ class MainActivity : AppCompatActivity() {
                         )
                         Tab.SETTINGS -> SettingsScreen(
                             vm,
-                            lastBackupName = lastBackupState.value,
+                            onOpenBackup = { overlay = Overlay.BackupHome },
                             onOpenAppearance = { overlay = Overlay.Appearance },
                             onOpenUpdates = { overlay = Overlay.Updates },
                             onOpenDeveloper = { overlay = Overlay.Developer },
@@ -639,6 +641,12 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                     is Overlay.Reorder -> ReorderScreen(vm, onDone = { overlay = Overlay.None })
+                    is Overlay.BackupHome -> BackupHomeScreen(
+                        lastBackupName = lastBackupState.value,
+                        onBackupNow = { backupNow() },
+                        onRestorePick = { restoreLauncher.launch(arrayOf("*/*")) },
+                        onBack = { overlay = Overlay.None }
+                    )
                     is Overlay.Appearance -> AppearanceScreen(vm, onBack = { overlay = Overlay.None })
                     is Overlay.Updates -> UpdateScreen(onBack = { overlay = Overlay.None })
                     is Overlay.Developer -> DeveloperScreen(onBack = { overlay = Overlay.None })
