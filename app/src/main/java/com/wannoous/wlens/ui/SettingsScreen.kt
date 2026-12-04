@@ -51,8 +51,9 @@ fun SettingsScreen(
     onOpenAppearance: () -> Unit,
     onOpenUpdates: () -> Unit = {},
     onOpenDeveloper: () -> Unit = {},
-    onCleanOld: (Long) -> Unit,
-    onOpenDups: () -> Unit,
+    onCleanOld: (Long) -> Unit = {},
+    onOpenClean: () -> Unit = {},
+    onOpenDups: () -> Unit = {},
     onSetAppLock: (Boolean) -> Unit,
     onSetSectionMaster: (Boolean) -> Unit,
     onSetSectionLock: (String, Boolean) -> Unit,
@@ -61,13 +62,11 @@ fun SettingsScreen(
     val collections by vm.collections.collectAsState()
     val appKeys by vm.appKeys.collectAsState()
     val catKeys by vm.catKeys.collectAsState()
-    val dupCount by vm.duplicateCount.collectAsState()
     val prefs by vm.prefs.collectAsState()
     val scope = rememberCoroutineScope()
     var langDialog by remember { mutableStateOf(false) }
     var rescanConfirm by remember { mutableStateOf(false) }
     var scanFolderSheet by remember { mutableStateOf(false) }
-    var cleanDialog by remember { mutableStateOf(false) }
     var lockPicker by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -258,11 +257,8 @@ fun SettingsScreen(
             ClickRow(stringResource(R.string.add), stringResource(R.string.lock_add_sub), null) { lockPicker = true }
         }
 
-        // ---- manage ----
-        SectionLabel(stringResource(R.string.section_manage))
-        ClickRow(stringResource(R.string.dups_title) + (if (dupCount > 0) " (" + fmtNum(dupCount) + ")" else ""), stringResource(R.string.dups_row_sub), null) { onOpenDups() }
-        ClickRow(stringResource(R.string.clean_old), stringResource(R.string.clean_old_sub), null) { cleanDialog = true }
-
+        // ---- cleaning: one row; duplicates and old-shots cleanup live behind it ----
+        ClickRow(stringResource(R.string.clean_title), stringResource(R.string.clean_row_sub), null) { onOpenClean() }
 
         // ---- backup: a single row in the manage style; the card itself opens behind it ----
         ClickRow(stringResource(R.string.section_backup), stringResource(R.string.backup_row_sub), null) { onOpenBackup() }
@@ -360,25 +356,6 @@ fun SettingsScreen(
                 }
             }
         }
-    }
-
-    if (cleanDialog) {
-        AlertDialog(
-            onDismissRequest = { cleanDialog = false },
-            title = { Text(stringResource(R.string.clean_old)) },
-            text = {
-                Column {
-                    listOf(
-                        90L * 24 * 3600 * 1000 to stringResource(R.string.older_than_3),
-                        180L * 24 * 3600 * 1000 to stringResource(R.string.older_than_6),
-                        365L * 24 * 3600 * 1000 to stringResource(R.string.older_than_12)
-                    ).forEach { (age, label) ->
-                        TextButton(onClick = { cleanDialog = false; onCleanOld(age) }) { Text(label, fontSize = 16.sp) }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { cleanDialog = false }) { Text(stringResource(R.string.cancel)) } }
-        )
     }
 }
 

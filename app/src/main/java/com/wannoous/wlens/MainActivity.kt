@@ -48,6 +48,7 @@ private sealed class Overlay {
     object Updates : Overlay()
     object Backup : Overlay()
     object BackupHome : Overlay()
+    object CleanHome : Overlay()
     object Search : Overlay()
     data class GroupEdit(val key: String) : Overlay()
     object Reorder : Overlay()
@@ -486,6 +487,7 @@ class MainActivity : AppCompatActivity() {
                 when (d.getQueryParameter("to")) {
                     "groups" -> { overlay = Overlay.None; tab = Tab.GROUPS }
                     "settings" -> { overlay = Overlay.None; tab = Tab.SETTINGS }
+                    "clean" -> { tab = Tab.SETTINGS; overlay = Overlay.CleanHome }
                     "backup" -> { tab = Tab.SETTINGS; overlay = Overlay.BackupHome }
                     "reorder" -> { tab = Tab.GROUPS; overlay = Overlay.Reorder }
                     "dups" -> { tab = Tab.GROUPS; overlay = Overlay.Dups }
@@ -570,8 +572,7 @@ class MainActivity : AppCompatActivity() {
                             onOpenAppearance = { overlay = Overlay.Appearance },
                             onOpenUpdates = { overlay = Overlay.Updates },
                             onOpenDeveloper = { overlay = Overlay.Developer },
-                            onBackupNow = { backupNow() },
-                            onRestorePick = { restoreLauncher.launch(arrayOf("*/*")) },
+                            onOpenClean = { overlay = Overlay.CleanHome },
                             onOpenDups = { overlay = Overlay.Dups },
                             onSetAppLock = { setAppLockPref(it) },
                             onSetSectionMaster = { setSectionMaster(it) },
@@ -641,6 +642,17 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                     is Overlay.Reorder -> ReorderScreen(vm, onDone = { overlay = Overlay.None })
+                    is Overlay.CleanHome -> CleanHomeScreen(
+                        dupCount = vm.duplicateCount.collectAsState().value,
+                        onOpenDups = { overlay = Overlay.Dups },
+                        onCleanOld = { age ->
+                            val old = vm.oldShots(age)
+                            if (old.isEmpty()) {
+                                Toast.makeText(context, "—", Toast.LENGTH_SHORT).show()
+                            } else cleanConfirm = old
+                        },
+                        onBack = { overlay = Overlay.None }
+                    )
                     is Overlay.BackupHome -> BackupHomeScreen(
                         lastBackupName = lastBackupState.value,
                         onBackupNow = { backupNow() },
