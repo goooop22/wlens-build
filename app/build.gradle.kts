@@ -13,8 +13,8 @@ android {
         applicationId = "com.Wannoous.wlens"
         minSdk = 30
         targetSdk = 34
-        versionCode = 10
-        versionName = "1.4"
+        versionCode = 11
+        versionName = "1.5"
         resConfigs("ar", "en")
     }
 
