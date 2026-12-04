@@ -74,6 +74,9 @@ fun SettingsScreen(
         BigTitle(stringResource(R.string.settings_title))
 
         // ---- text recognition ----
+        // appearance is the first row of the page (his request: "اول حاجة")
+        ClickRow(stringResource(R.string.section_appearance), null, null) { onOpenAppearance() }
+
         SectionLabel(stringResource(R.string.section_ocr))
         ToggleRow(
             stringResource(R.string.ocr_arabic), stringResource(R.string.ocr_arabic_sub),
@@ -128,9 +131,6 @@ fun SettingsScreen(
         ClickRow(stringResource(R.string.rescan_now), stringResource(R.string.rescan_sub), null) { rescanConfirm = true }
 
         // ---- search scope ----
-        // appearance sits above the search-scope list (his request)
-        ClickRow(stringResource(R.string.section_appearance), null, null) { onOpenAppearance() }
-
         SectionLabel(stringResource(R.string.section_scope))
         val ctxScope = LocalContext.current
         val scopeTitle = when (prefs.scope) {
