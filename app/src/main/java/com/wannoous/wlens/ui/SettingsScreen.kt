@@ -68,7 +68,6 @@ fun SettingsScreen(
     val prefs by vm.prefs.collectAsState()
     val scope = rememberCoroutineScope()
     var langDialog by remember { mutableStateOf(false) }
-    var scanFolderSheet by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         BigTitle(stringResource(R.string.settings_title))
@@ -78,87 +77,6 @@ fun SettingsScreen(
         ClickRow(stringResource(R.string.section_appearance), null, null) { onOpenAppearance() }
 
         ClickRow(stringResource(R.string.read_title), stringResource(R.string.read_row_sub), null) { onOpenRead() }
-
-        // ---- search scope ----
-        SectionLabel(stringResource(R.string.section_scope))
-        val ctxScope = LocalContext.current
-        val scopeTitle = when (prefs.scope) {
-            1 -> stringResource(R.string.scope_all_images)
-            2 -> stringResource(R.string.scope_folders_title)
-            else -> stringResource(R.string.scope_screenshots)
-        }
-        val scopeNames = if (prefs.scope == 2) prefs.scopeFolders.map { scanFolderLabel(it, ctxScope) }.sorted() else emptyList()
-        val shownNames = if (scopeNames.size > 4) scopeNames.take(4) else scopeNames
-        val moreCount = scopeNames.size - shownNames.size
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
-                .padding(horizontal = 18.dp, vertical = 14.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(scopeTitle, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
-                    if (scopeNames.isNotEmpty()) {
-                        Spacer(Modifier.height(3.dp))
-                        Text(pluralStringResource(R.plurals.scope_folders_count, scopeNames.size, scopeNames.size), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                OutlinedButton(onClick = { scanFolderSheet = true }) { Text(stringResource(R.string.change)) }
-            }
-            if (scopeNames.isNotEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    for (n in shownNames) {
-                        Text(n, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surfaceVariant), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp))
-                    }
-                    if (moreCount > 0) {
-                        Text(stringResource(R.string.scope_more, moreCount), fontSize = 14.sp, color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f).compositeOver(MaterialTheme.colorScheme.surfaceVariant), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp))
-                    }
-                }
-            }
-        }
-
-        // ---- folder lists on demand: "show all" / a short top-5 list, expanded under the card ----
-        if (prefs.scope == 2 && prefs.scopeFolders.isNotEmpty()) {
-            var folderListMode by remember { mutableStateOf(0) }   // 0 hidden, 1 all, 2 short
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-            ) {
-                OutlinedButton(onClick = { folderListMode = if (folderListMode == 1) 0 else 1 }, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.scope_show_all), maxLines = 1, softWrap = false)
-                }
-                OutlinedButton(onClick = { folderListMode = if (folderListMode == 2) 0 else 2 }, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.scope_show_short), maxLines = 1, softWrap = false)
-                }
-            }
-            if (folderListMode != 0) {
-                val folderTotals by vm.scanFolderList.collectAsState()
-                val folderStats by vm.scanFolderStats.collectAsState()
-                LaunchedEffect(folderListMode) { vm.loadScanFolders() }
-                val keys = prefs.scopeFolders.toList()
-                val labels = keys.map { scanFolderLabel(it, ctxScope) }
-                val counted = keys.mapIndexed { i, k ->
-                    Triple(k, labels[i], folderTotals.firstOrNull { it.first == k }?.second ?: folderStats[k]?.let { it.first + it.second } ?: 0)
-                }.sortedByDescending { it.third }
-                val listRows = if (folderListMode == 2) counted.take(5) else counted
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 8.dp)) {
-                    for ((k, label, total) in listRows) {
-                        val name = if (labels.count { it == label } > 1) {
-                            val parts = k.trim('/').split('/')
-                            if (parts.size >= 2) parts.takeLast(2).joinToString("/") else label
-                        } else label
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                            Text(name, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                            Text(fmtNum(total), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-        }
 
         // ---- appearance: a single card (title only) that opens its own screen ----
 
@@ -224,9 +142,6 @@ fun SettingsScreen(
         )
     }
 
-    if (scanFolderSheet) {
-        ScanFolderSheet(vm) { scanFolderSheet = false }
-    }
 }
 
 private fun listSep() = if (java.util.Locale.getDefault().language == "ar") "، " else ", "
@@ -464,6 +379,7 @@ fun ReadHomeScreen(vm: MainViewModel, onBack: () -> Unit) {
     val prefs by vm.prefs.collectAsState()
     val scope = rememberCoroutineScope()
     var rescanConfirm by remember { mutableStateOf(false) }
+    var scanFolderSheet by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
             IconButton(onClick = onBack) {
@@ -523,7 +439,93 @@ fun ReadHomeScreen(vm: MainViewModel, onBack: () -> Unit) {
         }
         ClickRow(stringResource(R.string.rescan_now), stringResource(R.string.rescan_sub), null) { rescanConfirm = true }
 
+        // ---- search scope ----
+        SectionLabel(stringResource(R.string.section_scope))
+        val ctxScope = LocalContext.current
+        val scopeTitle = when (prefs.scope) {
+            1 -> stringResource(R.string.scope_all_images)
+            2 -> stringResource(R.string.scope_folders_title)
+            else -> stringResource(R.string.scope_screenshots)
+        }
+        val scopeNames = if (prefs.scope == 2) prefs.scopeFolders.map { scanFolderLabel(it, ctxScope) }.sorted() else emptyList()
+        val shownNames = if (scopeNames.size > 4) scopeNames.take(4) else scopeNames
+        val moreCount = scopeNames.size - shownNames.size
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
+                .padding(horizontal = 18.dp, vertical = 14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(scopeTitle, fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                    if (scopeNames.isNotEmpty()) {
+                        Spacer(Modifier.height(3.dp))
+                        Text(pluralStringResource(R.plurals.scope_folders_count, scopeNames.size, scopeNames.size), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                OutlinedButton(onClick = { scanFolderSheet = true }) { Text(stringResource(R.string.change)) }
+            }
+            if (scopeNames.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (n in shownNames) {
+                        Text(n, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f).compositeOver(MaterialTheme.colorScheme.surfaceVariant), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp))
+                    }
+                    if (moreCount > 0) {
+                        Text(stringResource(R.string.scope_more, moreCount), fontSize = 14.sp, color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f).compositeOver(MaterialTheme.colorScheme.surfaceVariant), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp))
+                    }
+                }
+            }
+        }
+
+        // ---- folder lists on demand: "show all" / a short top-5 list, expanded under the card ----
+        if (prefs.scope == 2 && prefs.scopeFolders.isNotEmpty()) {
+            var folderListMode by remember { mutableStateOf(0) }   // 0 hidden, 1 all, 2 short
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+            ) {
+                OutlinedButton(onClick = { folderListMode = if (folderListMode == 1) 0 else 1 }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.scope_show_all), maxLines = 1, softWrap = false)
+                }
+                OutlinedButton(onClick = { folderListMode = if (folderListMode == 2) 0 else 2 }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.scope_show_short), maxLines = 1, softWrap = false)
+                }
+            }
+            if (folderListMode != 0) {
+                val folderTotals by vm.scanFolderList.collectAsState()
+                val folderStats by vm.scanFolderStats.collectAsState()
+                LaunchedEffect(folderListMode) { vm.loadScanFolders() }
+                val keys = prefs.scopeFolders.toList()
+                val labels = keys.map { scanFolderLabel(it, ctxScope) }
+                val counted = keys.mapIndexed { i, k ->
+                    Triple(k, labels[i], folderTotals.firstOrNull { it.first == k }?.second ?: folderStats[k]?.let { it.first + it.second } ?: 0)
+                }.sortedByDescending { it.third }
+                val listRows = if (folderListMode == 2) counted.take(5) else counted
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 8.dp)) {
+                    for ((k, label, total) in listRows) {
+                        val name = if (labels.count { it == label } > 1) {
+                            val parts = k.trim('/').split('/')
+                            if (parts.size >= 2) parts.takeLast(2).joinToString("/") else label
+                        } else label
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                            Text(name, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                            Text(fmtNum(total), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+
+
     }
+    if (scanFolderSheet) {
+        ScanFolderSheet(vm) { scanFolderSheet = false }
+    }
+
     if (rescanConfirm) {
         AlertDialog(
             onDismissRequest = { rescanConfirm = false },
