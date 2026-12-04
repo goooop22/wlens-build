@@ -3,6 +3,8 @@ package com.wannoous.wlens.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.pointer.pointerInput
@@ -54,10 +56,12 @@ fun GroupsScreen(
     onOpenSection: (String) -> Unit,   // the host checks locks
     onOpenSpecial: (String) -> Unit,   // "dups" or "phones"
     onReorder: () -> Unit,
-    onEditGroup: (String) -> Unit      // a custom group's rules editor
+    onEditGroup: (String) -> Unit,     // a custom group's rules editor
+    onCleanOld: (Long) -> Unit = {}    // old-shots cleanup, now a smart suggestion
 ) {
     val collections by vm.collections.collectAsState()
     val counts by vm.categoryCounts.collectAsState()
+    var cleanDialog by remember { mutableStateOf(false) }
     val dupCount by vm.duplicateCount.collectAsState()
     val phoneCount by vm.phoneCount.collectAsState()
     val appKeys by vm.appKeys.collectAsState()
@@ -73,21 +77,48 @@ fun GroupsScreen(
     // the cell under the finger; the swap happens on release, so no card is moved in the layout during the gesture (moving a laid-out node cancels its own touch gesture)
     var dropKey by remember { mutableStateOf<String?>(null) }
     fun saveOrder() = vm.setSectionOrder(workApps.toList() + workCats.toList())
+    val scroll = rememberScrollState()
+    var dragPos by remember { mutableStateOf(Offset.Zero) }
+    var dragStartPos by remember { mutableStateOf(Offset.Zero) }
+    var dragStartScroll by remember { mutableStateOf(0) }
+    var viewport by remember { mutableStateOf<Rect?>(null) }
+    var dragList by remember { mutableStateOf<List<String>?>(null) }
+    fun hover(k: String, list: List<String>, abs: Offset) {
+        val over = list.firstOrNull { it != k && cardBounds[it]?.contains(abs) == true }
+        // keep the last cell the finger was over when it drifts into a gap or past the edge; clear only when it returns to its own cell
+        if (over != null) dropKey = over else if (cardBounds[k]?.contains(abs) == true) dropKey = null
+    }
+    // auto-scroll while a card is held near the top or bottom edge of the screen
+    LaunchedEffect(dragKey) {
+        while (dragKey != null) {
+            val vp = viewport
+            if (vp != null) {
+                val step = when {
+                    dragPos.y < vp.top + 140f -> -22f
+                    dragPos.y > vp.bottom - 140f -> 22f
+                    else -> 0f
+                }
+                if (step != 0f) {
+                    scroll.scrollBy(step)
+                    dragList?.let { l -> dragKey?.let { hover(it, l, dragPos) } }
+                }
+            }
+            kotlinx.coroutines.delay(16)
+        }
+    }
     fun dragMod(k: String, list: androidx.compose.runtime.snapshots.SnapshotStateList<String>, custom: Boolean): Modifier =
         Modifier.gridDrag(k, cardBounds,
-            onStart = { dragKey = k },
-            onMove = { abs ->
-                val over = list.firstOrNull { it != k && cardBounds[it]?.contains(abs) == true }
-                // keep the last cell the finger was over when it drifts into a gap or past the edge; clear only when it returns to its own cell
-                if (over != null) dropKey = over else if (cardBounds[k]?.contains(abs) == true) dropKey = null
-            },
+            offset = { if (dragKey == k) (dragPos - dragStartPos) + Offset(0f, (scroll.value - dragStartScroll).toFloat()) else Offset.Zero },
+            onStart = { start -> dragKey = k; dragList = list.toList(); dragStartPos = start; dragPos = start; dragStartScroll = scroll.value },
+            onMove = { abs -> dragPos = abs; hover(k, list, abs) },
             onEnd = { moved ->
                 val hit = dropKey
-                dragKey = null; dropKey = null
+                dragKey = null; dropKey = null; dragList = null
                 val me = list.indexOf(k)
                 if (hit != null && me >= 0) {
                     val hi = list.indexOf(hit)
-                    if (hi >= 0) { list[me] = hit; list[hi] = k; saveOrder() }
+                    // insert at the drop spot; the cards in between shift by one place
+                    if (hi >= 0) { list.removeAt(me); list.add(hi, k); saveOrder() }
                 } else if (!moved && custom) onEditGroup(k)
             })
 
@@ -101,7 +132,7 @@ fun GroupsScreen(
     val updatingLabel = stringResource(R.string.updating_sections)
     val lockedLabel = stringResource(R.string.sec_locked)
 
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(modifier = Modifier.fillMaxSize().onGloballyPositioned { viewport = it.boundsInRoot() }.verticalScroll(scroll)) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(end = 16.dp)) {
             Box(modifier = Modifier.weight(1f)) {
                 BigTitle(stringResource(R.string.groups_title), stringResource(R.string.sections_count, fmtNum(shownApps.size + catKeys.size)))
@@ -181,6 +212,11 @@ fun GroupsScreen(
                             ) { onOpenSection(k) }
                         } else {
                             CategoryCard(
+                                name = stringResource(R.string.numbers_title), countText = stringResource(R.string.group_items, fmtNum(phoneCount)), locked = false,
+                                iconKey = "numbers",
+                                modifier = Modifier.fillMaxWidth(0.5f)
+                            ) { onOpenSpecial("phones") }
+                            CategoryCard(
                                 name = stringResource(R.string.new_group), countText = stringResource(R.string.new_group_sub), locked = false,
                                 iconKey = "+",
                                 modifier = Modifier.fillMaxWidth(0.5f)
@@ -192,17 +228,32 @@ fun GroupsScreen(
         }
 
         SectionLabel(stringResource(R.string.smart_suggestions))
-        if (phoneCount > 0) {
-            SuggestionRow(stringResource(R.string.suggest_phones, fmtNum(phoneCount)), stringResource(R.string.show)) {
-                onOpenSpecial("phones")
-            }
-        }
         if (dupCount > 0) {
             SuggestionRow(stringResource(R.string.suggest_duplicates, fmtNum(dupCount)), stringResource(R.string.show)) {
                 onOpenSpecial("dups")
             }
         }
+        SuggestionRow(stringResource(R.string.suggest_old), stringResource(R.string.clean_title)) { cleanDialog = true }
         Spacer(Modifier.height(24.dp))
+    }
+
+    if (cleanDialog) {
+        AlertDialog(
+            onDismissRequest = { cleanDialog = false },
+            title = { Text(stringResource(R.string.clean_old)) },
+            text = {
+                Column {
+                    listOf(
+                        90L * 24 * 3600 * 1000 to stringResource(R.string.older_than_3),
+                        180L * 24 * 3600 * 1000 to stringResource(R.string.older_than_6),
+                        365L * 24 * 3600 * 1000 to stringResource(R.string.older_than_12)
+                    ).forEach { (age, label) ->
+                        TextButton(onClick = { cleanDialog = false; onCleanOld(age) }) { Text(label, fontSize = 16.sp) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { cleanDialog = false }) { Text(stringResource(R.string.cancel)) } }
+        )
     }
 
     if (newGroup) {
@@ -256,7 +307,7 @@ fun SectionCard(name: String, countText: String, locked: Boolean, iconKey: Strin
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 76.dp)
+                .height(88.dp)
                 .background(if (highlighted) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f).compositeOver(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)) else MaterialTheme.colorScheme.surfaceVariant, shape)
                 .then(if (highlighted) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
                 .clip(shape)
@@ -311,6 +362,7 @@ fun SectionIcon(key: String, locked: Boolean, custom: Boolean) {
             "study" -> Icons.Filled.MenuBook
             "tickets" -> Icons.Filled.ConfirmationNumber
             "qr" -> Icons.Filled.QrCode2
+            "numbers" -> Icons.Filled.Dialpad
             "+" -> Icons.Filled.Add
             else -> Icons.Filled.Folder
         }
@@ -326,17 +378,19 @@ fun SectionIcon(key: String, locked: Boolean, custom: Boolean) {
 /** Long-press then drag; the card stays in its cell and swaps with the cell under the finger. */
 fun Modifier.gridDrag(
     key: String, bounds: HashMap<String, Rect>,
-    onStart: () -> Unit, onMove: (Offset) -> Unit, onEnd: (Boolean) -> Unit
+    offset: () -> Offset,
+    onStart: (Offset) -> Unit, onMove: (Offset) -> Unit, onEnd: (Boolean) -> Unit
 ): Modifier = composed {
     val start0 by rememberUpdatedState(onStart)
     val move0 by rememberUpdatedState(onMove)
     val end0 by rememberUpdatedState(onEnd)
+    val off0 by rememberUpdatedState(offset)
     this
         .onGloballyPositioned { bounds[key] = it.boundsInRoot() }
         .pointerInput(key) {
             var abs = Offset.Zero; var start = Offset.Zero; var moved = false
             detectDragGesturesAfterLongPress(
-                onDragStart = { o -> abs = (bounds[key]?.topLeft ?: Offset.Zero) + o; start = abs; moved = false; start0() },
+                onDragStart = { o -> abs = (bounds[key]?.topLeft ?: Offset.Zero) + o; start = abs; moved = false; start0(abs) },
                 onDrag = { change, amt ->
                     change.consume(); abs += amt
                     if ((abs - start).getDistance() > 24f) moved = true
@@ -346,6 +400,14 @@ fun Modifier.gridDrag(
                 onDragCancel = { end0(false) }
             )
         }
+        .graphicsLayer {
+            val o = off0()
+            translationX = o.x; translationY = o.y
+            val lifted = o != Offset.Zero
+            scaleX = if (lifted) 1.04f else 1f; scaleY = scaleX
+            shadowElevation = if (lifted) 24f else 0f
+        }
+        .zIndex(if (offset() != Offset.Zero) 1f else 0f)
 }
 
 @Composable

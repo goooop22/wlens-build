@@ -53,7 +53,6 @@ fun SettingsScreen(
     onOpenUpdates: () -> Unit = {},
     onOpenDeveloper: () -> Unit = {},
     onCleanOld: (Long) -> Unit = {},
-    onOpenClean: () -> Unit = {},
     onOpenLock: () -> Unit = {},
     onOpenRead: () -> Unit = {},
     onOpenDups: () -> Unit = {},
@@ -67,27 +66,17 @@ fun SettingsScreen(
     val catKeys by vm.catKeys.collectAsState()
     val prefs by vm.prefs.collectAsState()
     val scope = rememberCoroutineScope()
-    var langDialog by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         BigTitle(stringResource(R.string.settings_title))
 
-        // ---- language: a simple row, title only; the picker dialog opens on tap ----
-        ClickRow(stringResource(R.string.section_language), null, null) { langDialog = true }
-
         // ---- text recognition ----
-        // appearance is the first row of the page (his request: "اول حاجة")
-        ClickRow(stringResource(R.string.section_appearance), null, null) { onOpenAppearance() }
-
-        ClickRow(stringResource(R.string.read_title), stringResource(R.string.read_row_sub), null) { onOpenRead() }
+        ClickRow(stringResource(R.string.read_title), null, null) { onOpenRead() }
 
         // ---- appearance: a single card (title only) that opens its own screen ----
 
         // ---- locks: one row; the three lock items live behind it ----
-        ClickRow(stringResource(R.string.section_lock), stringResource(R.string.lock_row_sub), null) { onOpenLock() }
-
-        // ---- cleaning: one row; duplicates and old-shots cleanup live behind it ----
-        ClickRow(stringResource(R.string.clean_title), stringResource(R.string.clean_row_sub), null) { onOpenClean() }
+        ClickRow(stringResource(R.string.section_lock), null, null) { onOpenLock() }
 
         // ---- updates ----
         val updState by com.wannoous.wlens.update.Updater.state.collectAsState()
@@ -95,33 +84,16 @@ fun SettingsScreen(
         ClickRow(stringResource(R.string.upd_title), if (hasNew) stringResource(R.string.upd_new_badge) else null, null) { onOpenUpdates() }
 
         // ---- backup: a single row in the manage style; the card itself opens behind it ----
-        ClickRow(stringResource(R.string.section_backup), stringResource(R.string.backup_row_sub), null) { onOpenBackup() }
+        ClickRow(stringResource(R.string.look_title), null, null) { onOpenAppearance() }
 
         // ---- about: the logo moved into the developer screen ----
+        // ---- language + appearance merged into one row ----
+        ClickRow(stringResource(R.string.section_backup), null, null) { onOpenBackup() }
+
         ClickRow(stringResource(R.string.developer), null, null) { onOpenDeveloper() }
         Spacer(Modifier.height(32.dp))
     }
 
-    if (langDialog) {
-        AlertDialog(
-            onDismissRequest = { langDialog = false },
-            title = { Text(stringResource(R.string.language)) },
-            text = {
-                Column {
-                    listOf(
-                        "" to stringResource(R.string.lang_system),
-                        "ar" to stringResource(R.string.lang_arabic),
-                        "en" to stringResource(R.string.lang_english)
-                    ).forEach { (v, label) ->
-                        TextButton(onClick = { scope.launch { vm.settings.setUiLang(v) }; langDialog = false }) {
-                            Text(label, fontSize = 16.sp)
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { langDialog = false }) { Text(stringResource(R.string.cancel)) } }
-        )
-    }
 
 }
 

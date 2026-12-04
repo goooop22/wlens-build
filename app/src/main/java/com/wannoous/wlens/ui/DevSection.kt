@@ -70,14 +70,6 @@ fun DeveloperScreen(onBack: () -> Unit) {
         Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             DeveloperSection()
             Spacer(Modifier.height(28.dp))
-            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 44.dp, vertical = 10.dp).background(Color.Black, RoundedCornerShape(16.dp))) {
-                Image(
-                    painter = painterResource(R.drawable.wlens_wordmark),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)
-                )
-            }
-            Spacer(Modifier.height(28.dp))
         }
     }
 }

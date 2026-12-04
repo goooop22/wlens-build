@@ -48,7 +48,6 @@ private sealed class Overlay {
     object Updates : Overlay()
     object Backup : Overlay()
     object BackupHome : Overlay()
-    object CleanHome : Overlay()
     object LockHome : Overlay()
     object ReadHome : Overlay()
     object Search : Overlay()
@@ -491,7 +490,6 @@ class MainActivity : AppCompatActivity() {
                     "settings" -> { overlay = Overlay.None; tab = Tab.SETTINGS }
                     "read" -> { tab = Tab.SETTINGS; overlay = Overlay.ReadHome }
                     "lock" -> { tab = Tab.SETTINGS; overlay = Overlay.LockHome }
-                    "clean" -> { tab = Tab.SETTINGS; overlay = Overlay.CleanHome }
                     "backup" -> { tab = Tab.SETTINGS; overlay = Overlay.BackupHome }
                     "reorder" -> { tab = Tab.GROUPS; overlay = Overlay.Reorder }
                     "dups" -> { tab = Tab.GROUPS; overlay = Overlay.Dups }
@@ -568,7 +566,13 @@ class MainActivity : AppCompatActivity() {
                             onOpenSection = openSection,
                             onOpenSpecial = { overlay = if (it == "dups") Overlay.Dups else Overlay.ShotList("", it) },
                             onReorder = { overlay = Overlay.Reorder },
-                            onEditGroup = { overlay = Overlay.GroupEdit(it) }
+                            onEditGroup = { overlay = Overlay.GroupEdit(it) },
+                            onCleanOld = { age ->
+                                val old = vm.oldShots(age)
+                                if (old.isEmpty()) {
+                                    Toast.makeText(context, "—", Toast.LENGTH_SHORT).show()
+                                } else cleanConfirm = old
+                            }
                         )
                         Tab.SETTINGS -> SettingsScreen(
                             vm,
@@ -576,7 +580,6 @@ class MainActivity : AppCompatActivity() {
                             onOpenAppearance = { overlay = Overlay.Appearance },
                             onOpenUpdates = { overlay = Overlay.Updates },
                             onOpenDeveloper = { overlay = Overlay.Developer },
-                            onOpenClean = { overlay = Overlay.CleanHome },
                             onOpenLock = { overlay = Overlay.LockHome },
                             onOpenRead = { overlay = Overlay.ReadHome },
                             onOpenDups = { overlay = Overlay.Dups },
@@ -627,7 +630,7 @@ class MainActivity : AppCompatActivity() {
                         val list = if (isCol) {
                             if (colKey == Sec.FAV) visible.filter { it.starred } else visible.filter { it.category == colKey }
                         } else vm.phoneShots()
-                        val title = if (isCol) sectionName(colKey, collectionsNow) else stringResource(R.string.suggest_phones, fmtNum(vm.phoneCount.value))
+                        val title = if (isCol) sectionName(colKey, collectionsNow) else stringResource(R.string.numbers_title)
                         ShotListScreen(
                             title, list,
                             onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids, overlay.takeIf { it !is Overlay.None }) },
@@ -654,17 +657,6 @@ class MainActivity : AppCompatActivity() {
                         onSetAppLock = { setAppLockPref(it) },
                         onSetSectionMaster = { setSectionMaster(it) },
                         onSetSectionLock = { k, v -> setSectionLock(k, v) },
-                        onBack = { overlay = Overlay.None }
-                    )
-                    is Overlay.CleanHome -> CleanHomeScreen(
-                        dupCount = vm.duplicateCount.collectAsState().value,
-                        onOpenDups = { overlay = Overlay.Dups },
-                        onCleanOld = { age ->
-                            val old = vm.oldShots(age)
-                            if (old.isEmpty()) {
-                                Toast.makeText(context, "—", Toast.LENGTH_SHORT).show()
-                            } else cleanConfirm = old
-                        },
                         onBack = { overlay = Overlay.None }
                     )
                     is Overlay.BackupHome -> BackupHomeScreen(

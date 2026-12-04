@@ -160,6 +160,9 @@
     <string name="lock_row_sub">قفل التطبيق وأقسام محددة</string>
     <string name="read_title">القراءة</string>
     <string name="read_row_sub">لغات النص والمسح التلقائي</string>
+    <string name="look_title">اللغة والمظهر</string>
+    <string name="suggest_old">لقطات قديمة يمكن تنظيفها</string>
+    <string name="numbers_title">أرقام</string>
     <string name="clean_title">تنظيف</string>
     <string name="clean_row_sub">اللقطات المكررة وتنظيف اللقطات القديمة</string>
     <string name="clean_old_sub">حدد اللقطات القديمة وانقلها إلى السلة</string>
@@ -236,7 +239,7 @@
     <string name="app_whatsapp">WhatsApp</string>
     <string name="app_telegram">Telegram</string>
     <string name="app_messenger">Messenger</string>
-    <string name="app_fblite">Facebook Lite</string>
+    <string name="app_fblite">Lite</string>
     <string name="fav_title">المفضلة</string>
     <string name="sections_apps">التطبيقات</string>
     <string name="sections_cats">الفئات</string>

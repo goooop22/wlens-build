@@ -168,6 +168,9 @@
     <string name="lock_row_sub">Lock the app or selected sections</string>
     <string name="read_title">Reading</string>
     <string name="read_row_sub">Text languages and automatic scanning</string>
+    <string name="look_title">Language and appearance</string>
+    <string name="suggest_old">Old screenshots you can clean up</string>
+    <string name="numbers_title">Numbers</string>
     <string name="clean_title">Cleanup</string>
     <string name="clean_row_sub">Duplicate shots and cleaning old shots</string>
     <string name="clean_old_sub">Select old shots and move them to trash</string>
@@ -245,7 +248,7 @@
     <string name="app_whatsapp">WhatsApp</string>
     <string name="app_telegram">Telegram</string>
     <string name="app_messenger">Messenger</string>
-    <string name="app_fblite">Facebook Lite</string>
+    <string name="app_fblite">Lite</string>
     <string name="fav_title">Favorites</string>
     <string name="sections_apps">Apps</string>
     <string name="sections_cats">Categories</string>

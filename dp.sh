@@ -21,56 +21,48 @@ for n in links phones receipt; do adb shell "cp /sdcard/Pictures/Screenshots/Scr
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 150
 go() { adb shell am force-stop $PKG; sleep 2; adb shell am start -a android.intent.action.VIEW -d "wlens://go?to=$1" -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep ${2:-8}; }
 home() { adb shell am force-stop $PKG; sleep 2; adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep ${1:-8}; }
-# 1) settings page: top and bottom, then the language dialog
+
+cards() { python3 - "$1" <<'PY'
+import sys,re
+import xml.etree.ElementTree as ET
+for n in ET.parse(sys.argv[1]).iter("node"):
+    if n.get("clickable")=="true":
+        t=" | ".join(x.get("text") or x.get("content-desc") for x in n.iter("node") if (x.get("text") or x.get("content-desc")))
+        b=list(map(int,re.findall(r"\d+",n.get("bounds"))))
+        if t and b[2]-b[0]<1000: print("CARD",t,b,"w=%d h=%d"%(b[2]-b[0],b[3]-b[1]))
+PY
+}
 go settings 6
-cap set-top; dump shots/top.xml; say "TOP: $(python3 ui.py texts shots/top.xml | cut -c1-500)"
+cap s7-top; dump shots/top.xml; say "S7TOP: $(python3 ui.py texts shots/top.xml | cut -c1-400)"
+tapt exact "اللغة والمظهر"; sleep 3; cap s7-look; dump shots/look.xml; say "LOOK: $(python3 ui.py texts shots/look.xml | cut -c1-400)"
+tapt exact "لغة التطبيق"; sleep 3; cap s7-langdlg
+go groups 6
+cap g7-top; dump shots/g1.xml; say "G7TOP: $(python3 ui.py texts shots/g1.xml | cut -c1-500)"; cards shots/g1.xml | tee -a $L
 adb shell input swipe 540 1500 540 500 400; sleep 1
-adb shell input swipe 540 1500 540 500 400; sleep 1
-cap set-bottom; dump shots/bottom.xml; say "BOTTOM: $(python3 ui.py texts shots/bottom.xml | cut -c1-500)"
-go settings 6
-tapt exact "اللغة"; sleep 3; cap lang-dialog; dump shots/lang.xml; say "LANG: $(python3 ui.py texts shots/lang.xml | cut -c1-300)"
+cap g7-mid; dump shots/g2.xml; say "G7MID: $(python3 ui.py texts shots/g2.xml | cut -c1-500)"; cards shots/g2.xml | tee -a $L
+adb shell input swipe 540 1500 540 400 400; sleep 1; adb shell input swipe 540 1500 540 400 400; sleep 1
+cap g7-bottom; dump shots/g3.xml; say "G7BOT: $(python3 ui.py texts shots/g3.xml | cut -c1-700)"; cards shots/g3.xml | tee -a $L
+# smart suggestion: old shots dialog
+tapt exact "تنظيف"; sleep 2; cap g7-cleandlg; dump shots/g4.xml; say "CLEANDLG: $(python3 ui.py texts shots/g4.xml | cut -c1-300)"
 adb shell input keyevent 4; sleep 1
-# 2) each section screen, reached by tapping its row on the settings page
-go settings 6
-tapt exact "القراءة"; sleep 4; cap rd-top; dump shots/rd.xml; say "READ: $(python3 ui.py texts shots/rd.xml | cut -c1-600)"
-adb shell input swipe 540 1500 540 600 400; sleep 1
-tapt exact "تغيير"; sleep 3
-tapt exact "تحديد الكل"; sleep 2
-tapt exact "تم"; sleep 6
-adb shell input swipe 540 1500 540 700 400; sleep 1
-cap rd-scope; dump shots/rds.xml; say "READSCOPE: $(python3 ui.py texts shots/rds.xml | cut -c1-600)"
-tapt exact "قائمة مختصرة"; sleep 4; cap rd-short
-go settings 6
-tapt exact "القفل"; sleep 4; cap lk-screen; dump shots/lk.xml; say "LOCK: $(python3 ui.py texts shots/lk.xml | cut -c1-400)"
-go settings 6
+# numbers card opens the list
+go groups 6
 adb shell input swipe 540 1500 540 500 400; sleep 1
-tapt exact "تنظيف"; sleep 4; cap cl-screen; dump shots/cl.xml; say "CLEAN: $(python3 ui.py texts shots/cl.xml | cut -c1-400)"
-go settings 6
-adb shell input swipe 540 1500 540 500 400; sleep 1
-tapt exact "النسخ الاحتياطي"; sleep 4; cap bk-screen; dump shots/bk.xml; say "BACKUP: $(python3 ui.py texts shots/bk.xml | cut -c1-400)"
-go settings 6
-adb shell input swipe 540 1500 540 500 400; sleep 1
-tapt exact "عن المطور"; sleep 4; cap dev-screen; dump shots/dev.xml; say "DEV: $(python3 ui.py texts shots/dev.xml | cut -c1-300)"
-go settings 6
-tapt exact "التحديثات"; sleep 3; cap upd-screen
-# 3) home gear sheet: swipe the chip strip (RTL: finger moves left to right reveals later chips)
-home 10; cap h0
-SZ=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${SZ%x*}; Hh=${SZ#*x}
-GEAR=""
-for i in 1 2 3 4 5 6 7 8; do
-  dump shots/h.xml
-  if python3 ui.py texts shots/h.xml | grep -q "البحث في:كل المجلدات"; then say "LEFT-HOME GUARD"; adb shell input keyevent 4; sleep 2; dump shots/h.xml; fi
-  XY=$(python3 ui.py find shots/h.xml exact "إدارة أنواع البيانات")
-  if [ -n "$XY" ]; then GEAR=found; break; fi
-  CY=$(python3 ui.py find shots/h.xml exact "WhatsApp" | awk '{print $2}')
-  [ -z "$CY" ] && CY=$((Hh*25/100))
-  say "SWIPE y=$CY w=$W"
-  adb shell input swipe $((W/8)) $CY $((W*7/8)) $CY 500; sleep 2
-done
-say "GEAR STATE: $GEAR"
-cap h-strip
-if [ -n "$GEAR" ]; then
-  adb shell input tap $XY; sleep 4; cap h-sheet; dump shots/sheet.xml; say "SHEET: $(python3 ui.py texts shots/sheet.xml | cut -c1-600)"
-  adb shell input swipe 540 1700 540 800 400; sleep 1; cap h-sheet2
+tapt exact "أرقام"; sleep 3; cap g7-numbers; dump shots/g5.xml; say "NUMBERS: $(python3 ui.py texts shots/g5.xml | cut -c1-300)"
+# drag test on the apps cards: WhatsApp onto Telegram, recording
+go groups 6
+dump shots/d0.xml; say "DRAG-BEFORE: $(python3 ui.py texts shots/d0.xml | cut -c1-200)"
+A=$(python3 ui.py find shots/d0.xml exact "WhatsApp"); B=$(python3 ui.py find shots/d0.xml exact "Telegram")
+say "DRAG A=$A B=$B"
+if [ -n "$A" ] && [ -n "$B" ]; then
+  adb shell "screenrecord --time-limit 9 --size 540x1200 /sdcard/d.mp4" & RP=$!
+  sleep 1
+  adb shell input draganddrop $A $B 3000
+  sleep 2; cap d-after; dump shots/d1.xml; say "DRAG-AFTER: $(python3 ui.py texts shots/d1.xml | cut -c1-200)"
+  wait $RP; adb pull /sdcard/d.mp4 shots/d.mp4 >/dev/null 2>&1
+  for t in 2 3 4 5; do ffmpeg -loglevel error -y -ss $t -i shots/d.mp4 -frames:v 1 shots/real-d-f$t.png 2>/dev/null; done
 fi
+go settings 6
+adb shell input swipe 540 1500 540 500 400; sleep 1
+tapt exact "عن المطور"; sleep 4; cap s7-dev; dump shots/dev.xml; say "DEV: $(python3 ui.py texts shots/dev.xml | cut -c1-300)"
 cat $L
