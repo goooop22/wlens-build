@@ -168,6 +168,7 @@
     <string name="lock_row_sub">Lock the app or selected sections</string>
     <string name="read_title">Reading</string>
     <string name="read_row_sub">Text languages and automatic scanning</string>
+    <string name="look_title">Language and appearance</string>
     <string name="clean_title">Cleanup</string>
     <string name="clean_row_sub">Duplicate shots and cleaning old shots</string>
     <string name="clean_old_sub">Select old shots and move them to trash</string>

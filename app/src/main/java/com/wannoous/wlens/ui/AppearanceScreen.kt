@@ -24,11 +24,17 @@ fun AppearanceScreen(vm: MainViewModel, onBack: () -> Unit) {
     val prefs by vm.prefs.collectAsState()
     val scope = rememberCoroutineScope()
     var themeDialog by remember { mutableStateOf(false) }
+    var langDialog by remember { mutableStateOf(false) }
     var schemeDialog by remember { mutableStateOf(false) }
     val themeLabel = when (prefs.themeMode) {
         1 -> stringResource(R.string.theme_light)
         2 -> stringResource(R.string.theme_dark)
         else -> stringResource(R.string.theme_system)
+    }
+    val langLabel = when (prefs.uiLang) {
+        "ar" -> stringResource(R.string.lang_arabic)
+        "en" -> stringResource(R.string.lang_english)
+        else -> stringResource(R.string.lang_system)
     }
     val schemeLabel = if (prefs.scheme < 0) stringResource(R.string.color_auto) else stringResource(R.string.color_custom)
 
@@ -37,7 +43,7 @@ fun AppearanceScreen(vm: MainViewModel, onBack: () -> Unit) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.done), tint = MaterialTheme.colorScheme.onBackground)
             }
-            Text(stringResource(R.string.section_appearance), fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
+            Text(stringResource(R.string.look_title), fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
         }
         Column(
             modifier = Modifier
@@ -45,6 +51,8 @@ fun AppearanceScreen(vm: MainViewModel, onBack: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(24.dp))
         ) {
+            AppearanceRow(stringResource(R.string.language), langLabel) { langDialog = true }
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
             AppearanceRow(stringResource(R.string.theme), themeLabel) { themeDialog = true }
             HorizontalDivider(modifier = Modifier.padding(horizontal = 20.dp), color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
             AppearanceRow(stringResource(R.string.dynamic_color), schemeLabel) { schemeDialog = true }
@@ -64,6 +72,27 @@ fun AppearanceScreen(vm: MainViewModel, onBack: () -> Unit) {
                 Switch(checked = prefs.pureBlack, onCheckedChange = { v -> scope.launch { vm.settings.setPureBlack(v) } })
             }
         }
+    }
+
+    if (langDialog) {
+        AlertDialog(
+            onDismissRequest = { langDialog = false },
+            title = { Text(stringResource(R.string.language)) },
+            text = {
+                Column {
+                    listOf(
+                        "" to stringResource(R.string.lang_system),
+                        "ar" to stringResource(R.string.lang_arabic),
+                        "en" to stringResource(R.string.lang_english)
+                    ).forEach { (v, label) ->
+                        TextButton(onClick = { scope.launch { vm.settings.setUiLang(v) }; langDialog = false }) {
+                            Text(label, fontSize = 16.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { langDialog = false }) { Text(stringResource(R.string.cancel)) } }
+        )
     }
 
     if (themeDialog) {
