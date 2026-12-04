@@ -72,14 +72,8 @@ fun SettingsScreen(
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         BigTitle(stringResource(R.string.settings_title))
 
-        // ---- language ----
-        SectionLabel(stringResource(R.string.section_language))
-        val langLabel = when (prefs.uiLang) {
-            "ar" -> stringResource(R.string.lang_arabic)
-            "en" -> stringResource(R.string.lang_english)
-            else -> stringResource(R.string.lang_system)
-        }
-        ClickRow(stringResource(R.string.language), langLabel, stringResource(R.string.change)) { langDialog = true }
+        // ---- language: a simple row, title only; the picker dialog opens on tap ----
+        ClickRow(stringResource(R.string.section_language), null, null) { langDialog = true }
 
         // ---- text recognition ----
         // appearance is the first row of the page (his request: "اول حاجة")
