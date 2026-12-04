@@ -1,0 +1,5 @@
+BUILD SUCCESSFUL in 18s
+tests="13" skipped="0" failures="0" errors="0"
+tests="2" skipped="0" failures="0" errors="0"
+tests="3" skipped="0" failures="0" errors="0"
+sha=76ae5d09b5539bdd017d1c7cb8cbed84677e3bf6
