@@ -4,6 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.zIndex
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.material.icons.filled.Dialpad
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
