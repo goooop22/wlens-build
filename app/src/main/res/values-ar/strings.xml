@@ -329,6 +329,7 @@
     <string name="upd_checking">جارٍ الفحص…</string>
     <string name="upd_uptodate">لديك أحدث إصدار</string>
     <string name="upd_check_failed">تعذر الفحص. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.</string>
+    <string name="upd_source_unavailable">مصدر التحديثات غير متاح الآن. حاول لاحقاً.</string>
     <string name="upd_available">يتوفر إصدار جديد %1$s</string>
     <string name="upd_size">الحجم %1$s ميجابايت</string>
     <string name="upd_download">تنزيل وتثبيت</string>

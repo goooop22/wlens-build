@@ -55,7 +55,7 @@ fun UpdateScreen(onBack: () -> Unit) {
             }
             if (st is Updater.State.Error && (st as Updater.State.Error).info == null) {
                 Spacer(Modifier.height(8.dp))
-                Text(stringResource(R.string.upd_check_failed), fontSize = 14.sp, color = MaterialTheme.colorScheme.error)
+                Text(stringResource(if ((st as Updater.State.Error).reason == "source") R.string.upd_source_unavailable else R.string.upd_check_failed), fontSize = 14.sp, color = MaterialTheme.colorScheme.error)
             }
             Spacer(Modifier.height(14.dp))
             Button(
