@@ -21,13 +21,15 @@ for n in links phones receipt; do adb shell "cp /sdcard/Pictures/Screenshots/Scr
 adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 150
 go() { adb shell am force-stop $PKG; sleep 2; adb shell am start -a android.intent.action.VIEW -d "wlens://go?to=$1" -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep ${2:-8}; }
 home() { adb shell am force-stop $PKG; sleep 2; adb shell am start -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep ${1:-8}; }
-# 1) backup: the row on settings, then the screen behind it
+# 1) settings top (appearance first), then backup and clean rows + screens
 go settings 6
-adb shell input swipe 540 1400 540 700 400; sleep 1
-adb shell input swipe 540 1400 540 700 400; sleep 1
-cap bk-row; dump shots/bkrow.xml; say "BKROW: $(python3 ui.py texts shots/bkrow.xml | cut -c1-400)"
-if ! tapt exact "النسخ الاحتياطي"; then go backup 6; fi
-sleep 4; cap bk-screen; dump shots/bk.xml; say "BK: $(python3 ui.py texts shots/bk.xml | cut -c1-400)"
+cap set-top; dump shots/top.xml; say "TOP: $(python3 ui.py texts shots/top.xml | cut -c1-500)"
+adb shell input swipe 540 1500 540 500 400; sleep 1
+adb shell input swipe 540 1500 540 500 400; sleep 1
+adb shell input swipe 540 1500 540 500 400; sleep 1
+cap set-bottom; dump shots/bkrow.xml; say "BOTTOM: $(python3 ui.py texts shots/bkrow.xml | cut -c1-500)"
+go backup 6; cap bk-screen; dump shots/bk.xml; say "BK: $(python3 ui.py texts shots/bk.xml | cut -c1-400)"
+go clean 6; cap cl-screen; dump shots/cl.xml; say "CL: $(python3 ui.py texts shots/cl.xml | cut -c1-400)"
 # 2) home gear sheet retry: RTL strip reveals more items with a left-to-right drag
 home 10; cap h0
 GEAR=""
