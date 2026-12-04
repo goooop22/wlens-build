@@ -256,7 +256,7 @@ fun SectionCard(name: String, countText: String, locked: Boolean, iconKey: Strin
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 76.dp)
+                .height(88.dp)
                 .background(if (highlighted) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f).compositeOver(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)) else MaterialTheme.colorScheme.surfaceVariant, shape)
                 .then(if (highlighted) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
                 .clip(shape)
