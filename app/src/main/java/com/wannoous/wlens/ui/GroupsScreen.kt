@@ -183,18 +183,16 @@ fun GroupsScreen(
                             ) { onOpenSection(k) }
                         } else {
                             CategoryCard(
+                                name = stringResource(R.string.numbers_title), countText = stringResource(R.string.group_items, fmtNum(phoneCount)), locked = false,
+                                iconKey = "numbers",
+                                modifier = Modifier.fillMaxWidth(0.5f)
+                            ) { onOpenSpecial("phones") }
+                            CategoryCard(
                                 name = stringResource(R.string.new_group), countText = stringResource(R.string.new_group_sub), locked = false,
                                 iconKey = "+",
                                 modifier = Modifier.fillMaxWidth(0.5f)
                             ) { newGroup = true }
                         }
-                    }
-                    run {
-                        CategoryCard(
-                            name = stringResource(R.string.numbers_title), countText = stringResource(R.string.group_items, fmtNum(phoneCount)), locked = false,
-                            iconKey = "numbers",
-                            modifier = Modifier.fillMaxWidth(0.5f)
-                        ) { onOpenSpecial("phones") }
                     }
                 }
             }
