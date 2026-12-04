@@ -97,20 +97,7 @@ fun SettingsScreen(
         // ---- backup: a single row in the manage style; the card itself opens behind it ----
         ClickRow(stringResource(R.string.section_backup), stringResource(R.string.backup_row_sub), null) { onOpenBackup() }
 
-        // ---- about ----
-        SectionLabel(stringResource(R.string.section_about))
-        Surface(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 60.dp, vertical = 10.dp),
-            color = Color.Black,
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Image(
-                painter = painterResource(R.drawable.wlens_wordmark),
-                contentDescription = null,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)
-            )
-        }
-
+        // ---- about: the logo moved into the developer screen ----
         ClickRow(stringResource(R.string.developer), null, null) { onOpenDeveloper() }
         Spacer(Modifier.height(32.dp))
     }

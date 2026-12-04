@@ -67,7 +67,16 @@ fun DeveloperScreen(onBack: () -> Unit) {
             }
             Text("المطور", fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
         }
-        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) { DeveloperSection() }
+        Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 44.dp, vertical = 10.dp).background(Color.Black, RoundedCornerShape(16.dp))) {
+                Image(
+                    painter = painterResource(R.drawable.wlens_wordmark),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)
+                )
+            }
+            DeveloperSection()
+        }
     }
 }
 
