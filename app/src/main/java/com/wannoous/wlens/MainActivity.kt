@@ -49,6 +49,8 @@ private sealed class Overlay {
     object Backup : Overlay()
     object BackupHome : Overlay()
     object CleanHome : Overlay()
+    object LockHome : Overlay()
+    object ReadHome : Overlay()
     object Search : Overlay()
     data class GroupEdit(val key: String) : Overlay()
     object Reorder : Overlay()
@@ -487,6 +489,8 @@ class MainActivity : AppCompatActivity() {
                 when (d.getQueryParameter("to")) {
                     "groups" -> { overlay = Overlay.None; tab = Tab.GROUPS }
                     "settings" -> { overlay = Overlay.None; tab = Tab.SETTINGS }
+                    "read" -> { tab = Tab.SETTINGS; overlay = Overlay.ReadHome }
+                    "lock" -> { tab = Tab.SETTINGS; overlay = Overlay.LockHome }
                     "clean" -> { tab = Tab.SETTINGS; overlay = Overlay.CleanHome }
                     "backup" -> { tab = Tab.SETTINGS; overlay = Overlay.BackupHome }
                     "reorder" -> { tab = Tab.GROUPS; overlay = Overlay.Reorder }
@@ -573,6 +577,8 @@ class MainActivity : AppCompatActivity() {
                             onOpenUpdates = { overlay = Overlay.Updates },
                             onOpenDeveloper = { overlay = Overlay.Developer },
                             onOpenClean = { overlay = Overlay.CleanHome },
+                            onOpenLock = { overlay = Overlay.LockHome },
+                            onOpenRead = { overlay = Overlay.ReadHome },
                             onOpenDups = { overlay = Overlay.Dups },
                             onSetAppLock = { setAppLockPref(it) },
                             onSetSectionMaster = { setSectionMaster(it) },
@@ -642,6 +648,14 @@ class MainActivity : AppCompatActivity() {
                         )
                     }
                     is Overlay.Reorder -> ReorderScreen(vm, onDone = { overlay = Overlay.None })
+                    is Overlay.ReadHome -> ReadHomeScreen(vm, onBack = { overlay = Overlay.None })
+                    is Overlay.LockHome -> LockHomeScreen(
+                        vm,
+                        onSetAppLock = { setAppLockPref(it) },
+                        onSetSectionMaster = { setSectionMaster(it) },
+                        onSetSectionLock = { k, v -> setSectionLock(k, v) },
+                        onBack = { overlay = Overlay.None }
+                    )
                     is Overlay.CleanHome -> CleanHomeScreen(
                         dupCount = vm.duplicateCount.collectAsState().value,
                         onOpenDups = { overlay = Overlay.Dups },
