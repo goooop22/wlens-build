@@ -189,16 +189,18 @@ fun GroupsScreen(
                             ) { newGroup = true }
                         }
                     }
+                    run {
+                        CategoryCard(
+                            name = stringResource(R.string.numbers_title), countText = stringResource(R.string.group_items, fmtNum(phoneCount)), locked = false,
+                            iconKey = "numbers",
+                            modifier = Modifier.fillMaxWidth(0.5f)
+                        ) { onOpenSpecial("phones") }
+                    }
                 }
             }
         }
 
         SectionLabel(stringResource(R.string.smart_suggestions))
-        if (phoneCount > 0) {
-            SuggestionRow(stringResource(R.string.suggest_phones, fmtNum(phoneCount)), stringResource(R.string.show)) {
-                onOpenSpecial("phones")
-            }
-        }
         if (dupCount > 0) {
             SuggestionRow(stringResource(R.string.suggest_duplicates, fmtNum(dupCount)), stringResource(R.string.show)) {
                 onOpenSpecial("dups")
@@ -333,6 +335,7 @@ fun SectionIcon(key: String, locked: Boolean, custom: Boolean) {
             "study" -> Icons.Filled.MenuBook
             "tickets" -> Icons.Filled.ConfirmationNumber
             "qr" -> Icons.Filled.QrCode2
+            "numbers" -> Icons.Filled.Dialpad
             "+" -> Icons.Filled.Add
             else -> Icons.Filled.Folder
         }

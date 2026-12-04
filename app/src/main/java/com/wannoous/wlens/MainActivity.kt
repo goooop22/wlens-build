@@ -630,7 +630,7 @@ class MainActivity : AppCompatActivity() {
                         val list = if (isCol) {
                             if (colKey == Sec.FAV) visible.filter { it.starred } else visible.filter { it.category == colKey }
                         } else vm.phoneShots()
-                        val title = if (isCol) sectionName(colKey, collectionsNow) else stringResource(R.string.suggest_phones, fmtNum(vm.phoneCount.value))
+                        val title = if (isCol) sectionName(colKey, collectionsNow) else stringResource(R.string.numbers_title)
                         ShotListScreen(
                             title, list,
                             onOpenShot = { id, ids -> overlay = Overlay.Detail(id, ids, overlay.takeIf { it !is Overlay.None }) },
