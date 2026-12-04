@@ -338,6 +338,7 @@
     <string name="upd_checking">Checking…</string>
     <string name="upd_uptodate">You have the latest version</string>
     <string name="upd_check_failed">Could not check. Make sure you are online and try again.</string>
+    <string name="upd_source_unavailable">The update source is not available right now. Try again later.</string>
     <string name="upd_available">New version %1$s available</string>
     <string name="upd_size">Size %1$s MB</string>
     <string name="upd_download">Download and install</string>

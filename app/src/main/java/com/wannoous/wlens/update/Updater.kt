@@ -20,7 +20,7 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * Self-update from the public repo Wannoous/wlens-updates: it holds only the latest APK and version.json.
+ * Self-update: reads version.json from Wannoous/wlens-updates (when it exists), otherwise the latest public release of goooop22/wlens-build.
  * version.json: {"versionCode":9,"versionName":"1.4","notes":["..",".."],"url":"WLens.apk","sha256":"..","size":123}
  * ("url" may be relative to version.json). Nothing is downloaded or installed without the user tapping the button.
  */
@@ -84,7 +84,50 @@ object Updater {
         return c
     }
 
-    /** Looks at version.json only; never downloads the APK. */
+    /** Fallback source when the main one is not available: the latest public release of the build repo (tag "v1.6", first .apk asset). */
+    const val RELEASES_URL = "https://api.github.com/repos/goooop22/wlens-build/releases/latest"
+
+    private fun readInfoFromVersionJson(base: String): Info {
+        val c = open(if (base == DEFAULT_URL) base + "?t=" + System.currentTimeMillis() else base)
+        if (c.responseCode != 200) throw IllegalStateException("http " + c.responseCode)
+        val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+        val notes = ArrayList<String>()
+        val n = j.opt("notes")
+        if (n is org.json.JSONArray) for (i in 0 until n.length()) notes.add(n.getString(i))
+        else if (n is String && n.isNotBlank()) notes.addAll(n.lines().filter { it.isNotBlank() })
+        var url = j.getString("url")
+        if (!url.startsWith("http")) url = URL(URL(base), url).toString()
+        return Info(j.getInt("versionCode"), j.optString("versionName", ""), notes, url, j.optString("sha256", "").lowercase(), j.optLong("size", 0L))
+    }
+
+    private fun readInfoFromRelease(): Info {
+        val c = open(RELEASES_URL)
+        c.setRequestProperty("Accept", "application/vnd.github+json")
+        if (c.responseCode != 200) throw IllegalStateException("http " + c.responseCode)
+        val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+        val name = j.getString("tag_name").trim().removePrefix("v").removePrefix("V")
+        val assets = j.getJSONArray("assets")
+        var apk: JSONObject? = null
+        for (i in 0 until assets.length()) { val a = assets.getJSONObject(i); if (a.getString("name").endsWith(".apk", true)) { apk = a; break } }
+        if (apk == null) throw IllegalStateException("no apk asset")
+        val notes = j.optString("body", "").lines().filter { it.isNotBlank() }
+        val digest = apk.optString("digest", "").removePrefix("sha256:").lowercase()
+        // no versionCode in a release: -1 means "compare by versionName"
+        return Info(-1, name, notes, apk.getString("browser_download_url"), digest, apk.optLong("size", 0L))
+    }
+
+    /** "1.10" > "1.9": compares dotted numbers part by part. */
+    private fun nameNewer(remote: String, local: String): Boolean {
+        val r = remote.split('.').map { it.takeWhile { c -> c.isDigit() }.toIntOrNull() ?: 0 }
+        val l = local.split('.').map { it.takeWhile { c -> c.isDigit() }.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(r.size, l.size)) {
+            val a = r.getOrElse(i) { 0 }; val b = l.getOrElse(i) { 0 }
+            if (a != b) return a > b
+        }
+        return false
+    }
+
+    /** Looks at the version info only; never downloads the APK. */
     fun check(ctx: Context, manual: Boolean) {
         load(ctx)
         val cur = state.value
@@ -93,25 +136,24 @@ object Updater {
         scope.launch {
             try {
                 val base = versionUrl()
-                val c = open(if (base == DEFAULT_URL) base + "?t=" + System.currentTimeMillis() else base)
-                if (c.responseCode != 200) throw IllegalStateException("http " + c.responseCode)
-                val j = JSONObject(c.inputStream.bufferedReader().use { it.readText() })
-                val notes = ArrayList<String>()
-                val n = j.opt("notes")
-                if (n is org.json.JSONArray) for (i in 0 until n.length()) notes.add(n.getString(i))
-                else if (n is String && n.isNotBlank()) notes.addAll(n.lines().filter { it.isNotBlank() })
-                var url = j.getString("url")
-                if (!url.startsWith("http")) url = URL(URL(base), url).toString()
-                val info = Info(j.getInt("versionCode"), j.optString("versionName", ""), notes, url, j.optString("sha256", "").lowercase(), j.optLong("size", 0L))
+                var info: Info? = null
+                var firstErr: Throwable? = null
+                try { info = readInfoFromVersionJson(base) } catch (e: Throwable) { firstErr = e; Log.w(TAG, "main source failed: ${e.javaClass.simpleName}: ${e.message}") }
+                // a debug test pointing at its own server never falls back to the real repo
+                if (info == null && !(BuildConfig.DEBUG && urlOverride != null)) info = readInfoFromRelease()
+                if (info == null) throw firstErr ?: IllegalStateException("no info")
                 val now = System.currentTimeMillis()
                 sp(ctx).edit().putLong("lastCheck", now).apply()
                 lastCheck.value = now
-                state.value = if (info.versionCode > BuildConfig.VERSION_CODE) State.Available(info) else State.UpToDate
-                Log.i(TAG, "checked: remote=${info.versionCode} local=${BuildConfig.VERSION_CODE} -> ${state.value.javaClass.simpleName}")
+                val newer = if (info.versionCode >= 0) info.versionCode > BuildConfig.VERSION_CODE else nameNewer(info.versionName, BuildConfig.VERSION_NAME)
+                state.value = if (newer) State.Available(info) else State.UpToDate
+                Log.i(TAG, "checked: remote=${info.versionCode}/${info.versionName} local=${BuildConfig.VERSION_CODE}/${BuildConfig.VERSION_NAME} -> ${state.value.javaClass.simpleName}")
             } catch (e: Throwable) {
                 Log.e(TAG, "check failed: ${e.javaClass.simpleName}: ${e.message}")
+                // no connection (DNS, timeout, refused) vs the source answering with an error or bad data
+                val offline = e is java.net.UnknownHostException || e is java.net.SocketTimeoutException || e is java.net.ConnectException || e is javax.net.ssl.SSLException
                 // a silent (automatic) check that fails shows nothing; a manual one tells the user
-                if (manual) state.value = State.Error(null, "check") else if (state.value is State.Checking) state.value = State.Idle
+                if (manual) state.value = State.Error(null, if (offline) "offline" else "source") else if (state.value is State.Checking) state.value = State.Idle
             }
         }
     }
