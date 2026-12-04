@@ -90,6 +90,14 @@ interface ShotDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertIgnore(s: Shot): Long
 
+    /** One transaction for a whole batch of new shots (the per-row version cost a transaction each). */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAllIgnore(list: List<Shot>): List<Long>
+
+    /** id and text length of every shot that has text: lets the data-type index reread only rows whose text changed. */
+    @Query("SELECT id, length(text) AS n FROM screenshots WHERE trashed = 0 AND text != ''")
+    suspend fun textLengths(): List<IdLen>
+
     @Query("DELETE FROM screenshots WHERE id = :id")
     suspend fun delete(id: Long)
 
@@ -143,6 +151,7 @@ interface ShotDao {
 }
 
 data class IdText(val id: Long, val text: String)
+data class IdLen(val id: Long, val n: Int)
 
 data class ShotState(val id: Long, val dateAdded: Long, val trashed: Boolean)
 data class CatCount(val category: String?, val c: Int)
