@@ -53,6 +53,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .mapLatest { (n, bad) -> if (bad.isEmpty()) n else (n - bad.toList().chunked(900).sumOf { dao.pendingAmong(it) }).coerceAtLeast(0) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
+    // Home list state lives here (not in HomeScreen) so it survives opening a shot: back returns to the same chip, type filter and scroll spot
+    var homeFilter by androidx.compose.runtime.mutableStateOf("all")
+    var homeTypeFilter by androidx.compose.runtime.mutableStateOf<com.wannoous.wlens.categorize.Entity.Kind?>(null)
+    val homeGrid = androidx.compose.foundation.lazy.grid.LazyGridState()
+    // same for the other lists a shot can be opened from: scroll spot survives opening a shot and coming back
+    val searchList = androidx.compose.foundation.lazy.LazyListState()
+    val searchGrid = androidx.compose.foundation.lazy.grid.LazyGridState()
+    var scrollQuery: String = ""
+    val dupsList = androidx.compose.foundation.lazy.LazyListState()
+    private val listGrids = HashMap<String, androidx.compose.foundation.lazy.grid.LazyGridState>()
+    fun gridFor(key: String) = listGrids.getOrPut(key) { androidx.compose.foundation.lazy.grid.LazyGridState() }
+
     init { com.wannoous.wlens.data.Indexer.loadUnreadable(getApplication()) }
     init { viewModelScope.launch { dao.untrashAll() } }
 
