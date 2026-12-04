@@ -175,30 +175,6 @@ fun SettingsScreen(
             }
         }
 
-        // ---- chosen scan folders: live per-folder progress + done state (index persists; unticking never drops data) ----
-        if (prefs.scope == 2 && prefs.scopeFolders.isNotEmpty()) {
-            val folderTotals by vm.scanFolderList.collectAsState()
-            val folderStats by vm.scanFolderStats.collectAsState()
-            LaunchedEffect(Unit) { vm.loadScanFolders() }
-            val keys = prefs.scopeFolders.toList()
-            // per-folder rows: name and shots count only (no status text). Two different folders with the same last name
-            // (e.g. Pictures/Screenshots and DCIM/Screenshots) get their parent folder added so they do not look like a duplicate row.
-            val labels = keys.map { scanFolderLabel(it, ctxScope) }
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 8.dp)) {
-                for ((i, k) in keys.withIndex()) {
-                    val total = folderTotals.firstOrNull { it.first == k }?.second ?: folderStats[k]?.let { it.first + it.second } ?: 0
-                    val name = if (labels.count { it == labels[i] } > 1) {
-                        val parts = k.trim('/').split('/')
-                        if (parts.size >= 2) parts.takeLast(2).joinToString("/") else labels[i]
-                    } else labels[i]
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                        Text(name, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                        Text(fmtNum(total), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
-        }
-
         // ---- appearance: a single card (title only) that opens its own screen ----
         ClickRow(stringResource(R.string.section_appearance), null, null) { onOpenAppearance() }
 
