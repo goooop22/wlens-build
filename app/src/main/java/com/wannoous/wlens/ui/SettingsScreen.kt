@@ -84,11 +84,11 @@ fun SettingsScreen(
         ClickRow(stringResource(R.string.upd_title), if (hasNew) stringResource(R.string.upd_new_badge) else null, null) { onOpenUpdates() }
 
         // ---- backup: a single row in the manage style; the card itself opens behind it ----
-        ClickRow(stringResource(R.string.section_backup), null, null) { onOpenBackup() }
+        ClickRow(stringResource(R.string.look_title), null, null) { onOpenAppearance() }
 
         // ---- about: the logo moved into the developer screen ----
         // ---- language + appearance merged into one row ----
-        ClickRow(stringResource(R.string.look_title), null, null) { onOpenAppearance() }
+        ClickRow(stringResource(R.string.section_backup), null, null) { onOpenBackup() }
 
         ClickRow(stringResource(R.string.developer), null, null) { onOpenDeveloper() }
         Spacer(Modifier.height(32.dp))
