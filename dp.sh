@@ -35,7 +35,7 @@ cap d-mid1
 adb shell input motionevent MOVE $BX $BY; sleep 0.8; cap d-mid2
 dump shots/dm.xml; say "DRAG-MID: $(python3 ui.py texts shots/dm.xml | cut -c1-160)"
 adb shell input motionevent UP $BX $BY; sleep 1.5
-cap d-after; dump shots/d1.xml; say "DRAG-AFTER: $(python3 ui.py texts shots/d1.xml | cut -c1-160)"
+cap d-after; sleep 4; cap d-after2; dump shots/da2.xml; say "DRAG-AFTER2: $(python3 ui.py texts shots/da2.xml | cut -c1-160)"; sleep 5; cap d-after3; dump shots/d1.xml; say "DRAG-AFTER: $(python3 ui.py texts shots/d1.xml | cut -c1-160)"
 adb shell input swipe 540 1500 540 700 400; sleep 1
 dump shots/d2.xml; say "DRAG-AFTER-SCROLL: $(python3 ui.py texts shots/d2.xml | cut -c1-160)"
 go groups 6
