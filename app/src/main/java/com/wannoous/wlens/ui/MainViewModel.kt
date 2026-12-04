@@ -54,8 +54,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     // Home list state lives here (not in HomeScreen) so it survives opening a shot: back returns to the same chip, type filter and scroll spot
-    var homeFilter by androidx.compose.runtime.mutableStateOf("all")
-    var homeTypeFilter by androidx.compose.runtime.mutableStateOf<com.wannoous.wlens.categorize.Entity.Kind?>(null)
+    val homeFilter = androidx.compose.runtime.mutableStateOf("all")
+    val homeTypeFilter = androidx.compose.runtime.mutableStateOf<com.wannoous.wlens.categorize.Entity.Kind?>(null)
     val homeGrid = androidx.compose.foundation.lazy.grid.LazyGridState()
     // same for the other lists a shot can be opened from: scroll spot survives opening a shot and coming back
     val searchList = androidx.compose.foundation.lazy.LazyListState()
