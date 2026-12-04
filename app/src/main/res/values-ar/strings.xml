@@ -185,20 +185,20 @@
     <string name="group_keywords_hint">كلمات مفتاحية مفصولة بفواصل</string>
     <string name="group_keywords_sub">اللقطات الجديدة المطابقة تُحفظ في هذه المجموعة تلقائيًا عند قراءتها</string>
 
-    <string name="backup_card_title">نسخة احتياطية للفهرس</string>
-    <string name="backup_card_sub">احفظ فهرس اللقطات ونصوصها المستخرجة في ملف، واستعده لاحقًا من دون إعادة الفهرسة.</string>
-    <string name="backup_save_btn">حفظ الفهرس في ملف</string>
+    <string name="backup_card_title">نسخة احتياطية للقراءة</string>
+    <string name="backup_card_sub">احفظ قراءة اللقطات ونصوصها المستخرجة في ملف، واستعده لاحقًا من دون إعادة القراءة.</string>
+    <string name="backup_save_btn">حفظ القراءة في ملف</string>
     <string name="backup_restore_btn">استعادة من ملف</string>
     <string name="last_backup_none">آخر نسخة: لا توجد نسخة بعد</string>
     <string name="last_backup_fmt">آخر نسخة: %1$s</string>
-    <string name="backup_saving">جارٍ حفظ الفهرس…</string>
-    <string name="backup_restoring">جارٍ استعادة الفهرس…</string>
+    <string name="backup_saving">جارٍ حفظ القراءة…</string>
+    <string name="backup_restoring">جارٍ استعادة القراءة…</string>
     <string name="backup_progress">%1$s من %2$s لقطة</string>
     <string name="backup_keep_open">لا تُغلق التطبيق حتى ينتهي الحفظ</string>
-    <string name="backup_done_title">تم حفظ الفهرس</string>
+    <string name="backup_done_title">تم حفظ القراءة</string>
     <string name="backup_done_stats">%1$s لقطة · %2$s</string>
     <string name="share_file">مشاركة الملف</string>
-    <string name="restore_done_title">تمت استعادة الفهرس</string>
+    <string name="restore_done_title">تمت استعادة القراءة</string>
     <string name="restore_done_sub">أُضيفت %1$s لقطة إلى نتائج البحث\nلم تتغير لقطاتك ولم يُحذف أي شيء</string>
     <string name="restore_skipped_note">اللقطات غير الموجودة على الجهاز تُتجاهل</string>
     <string name="open_search">فتح البحث</string>
