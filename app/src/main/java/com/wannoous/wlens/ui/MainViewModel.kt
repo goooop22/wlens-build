@@ -32,9 +32,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var perfEmits = 0
     /** At most one re-emit per [ms]: first value at once, the latest one after the pause. Keeps indexing (one write per image) from reloading big lists constantly. */
     private fun <T> Flow<T>.throttleLatest(ms: Long): Flow<T> = conflate().transform { emit(it); kotlinx.coroutines.delay(ms) }
+    /** Same, with a pause that can change: the list reloads slowly while shots are being read (every write would reload every row). */
+    private val reloadPauseMs = java.util.concurrent.atomic.AtomicLong(500)
+    private fun <T> Flow<T>.throttleLatestDyn(): Flow<T> = conflate().transform { emit(it); kotlinx.coroutines.delay(reloadPauseMs.get()) }
 
     // light rows (no OCR text) reloaded at most twice a second while the table changes
-    val shots: StateFlow<List<Shot>> = dao.tickFlow().throttleLatest(500).map { dao.allLightOnce() }
+    val shots: StateFlow<List<Shot>> = dao.tickFlow().throttleLatestDyn().map { dao.allLightOnce() }
         .onEach { perfEmits++; android.util.Log.i("WLensPerf", "shots emit #$perfEmits n=${it.size} t=${android.os.SystemClock.elapsedRealtime() - perfT0}ms") }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -66,6 +69,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun gridFor(key: String) = listGrids.getOrPut(key) { androidx.compose.foundation.lazy.grid.LazyGridState() }
 
     init { com.wannoous.wlens.data.Indexer.loadUnreadable(getApplication()) }
+    init { viewModelScope.launch { dao.pendingCountFlow().collect { reloadPauseMs.set(if (it > 0) 4000L else 500L) } } }
     init { viewModelScope.launch { dao.untrashAll() } }
 
     // ------- delete with undo: the row is hidden at once, the real file delete happens when the snackbar expires -------
@@ -327,7 +331,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // ------- smart suggestions -------
-    val dupGroups: StateFlow<List<Dup.Group>> = visibleShots.debounce(1500)
+    /** The heavy duplicate searches run when nothing is waiting to be read (each finished read changes the list and would restart them). */
+    private val settledShots: Flow<List<Shot>> = combine(visibleShots, pendingCount) { l, p -> l to p }.filter { it.second == 0 }.map { it.first }.distinctUntilChanged { a, b -> a.size == b.size && a.firstOrNull()?.id == b.firstOrNull()?.id && a.count { it.phash.isNotEmpty() } == b.count { it.phash.isNotEmpty() } }
+
+    val dupGroups: StateFlow<List<Dup.Group>> = settledShots.debounce(1500)
         .mapLatest { list -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { val t0 = android.os.SystemClock.elapsedRealtime(); val r = Dup.groups(list, lazyText()); android.util.Log.i("WLensPerf", "dupGroups n=${list.size} ms=${android.os.SystemClock.elapsedRealtime() - t0}"); r } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -339,7 +346,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     /** Similar-but-not-exact pairs (crop / re-save). Never auto-selected anywhere. */
-    val nearDupPairs: StateFlow<List<Pair<Shot, Shot>>> = visibleShots.debounce(1500)
+    val nearDupPairs: StateFlow<List<Pair<Shot, Shot>>> = settledShots.debounce(1500)
         .mapLatest { list -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { val t0 = android.os.SystemClock.elapsedRealtime(); val r = Dup.nearPairs(list, textOf = lazyText()); android.util.Log.i("WLensPerf", "nearPairs n=${list.size} ms=${android.os.SystemClock.elapsedRealtime() - t0}"); r } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -367,21 +374,28 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     // per shot: first value of each data type found in its text (links, phones, emails, bank accounts). Recomputed at most every 3 s, off the main thread.
+    private val typeCache = HashMap<Long, Map<com.wannoous.wlens.categorize.Entity.Kind, String>>()
+    private val typeLen = HashMap<Long, Int>()
     val typeIndex: StateFlow<Map<Long, Map<com.wannoous.wlens.categorize.Entity.Kind, String>>> = kotlinx.coroutines.flow.flow {
         kotlinx.coroutines.delay(1500)
         emitAll(dao.tickFlow().throttleLatest(3000))
     }.map {
+        // incremental: only rows that are new, or whose text length changed (re-read), are scanned for data types; the rest come from the cache
         val t0 = android.os.SystemClock.elapsedRealtime()
-        val out = HashMap<Long, Map<com.wannoous.wlens.categorize.Entity.Kind, String>>()
-        val allT = dao.textsOnce()
-        android.util.Log.i("WLensPerf", "typeIndex load texts n=${allT.size} chars=${allT.sumOf { it.text.length }} ms=${android.os.SystemClock.elapsedRealtime() - t0}")
-        for (t in allT) {
-            val m = LinkedHashMap<com.wannoous.wlens.categorize.Entity.Kind, String>()
-            for (e in EntityExtractor.extract(t.text)) m.putIfAbsent(e.kind, e.value)
-            if (m.isNotEmpty()) out[t.id] = m
+        val lens = dao.textLengths()
+        val fresh = lens.filter { typeLen[it.id] != it.n }
+        for (chunk in fresh.chunked(500)) {
+            for (t in dao.textsFor(chunk.map { it.id })) {
+                val m = LinkedHashMap<com.wannoous.wlens.categorize.Entity.Kind, String>()
+                for (e in EntityExtractor.extract(t.text)) m.putIfAbsent(e.kind, e.value)
+                if (m.isNotEmpty()) typeCache[t.id] = m else typeCache.remove(t.id)
+            }
+            for (c in chunk) typeLen[c.id] = c.n
         }
-        android.util.Log.i("WLensPerf", "typeIndex done found=${out.size} total_ms=${android.os.SystemClock.elapsedRealtime() - t0}")
-        out as Map<Long, Map<com.wannoous.wlens.categorize.Entity.Kind, String>>
+        val live = lens.mapTo(HashSet(lens.size * 2)) { it.id }
+        typeCache.keys.retainAll(live); typeLen.keys.retainAll(live)
+        android.util.Log.i("WLensPerf", "typeIndex lens=${lens.size} rescanned=${fresh.size} found=${typeCache.size} total_ms=${android.os.SystemClock.elapsedRealtime() - t0}")
+        HashMap(typeCache) as Map<Long, Map<com.wannoous.wlens.categorize.Entity.Kind, String>>
     }
         .flowOn(kotlinx.coroutines.Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())

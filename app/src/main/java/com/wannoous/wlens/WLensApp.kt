@@ -24,6 +24,16 @@ class WLensApp : Application() {
     override fun onCreate() {
         super.onCreate()
         IndexWorker.schedule(this)
+        var started = 0
+        registerActivityLifecycleCallbacks(object : android.app.Application.ActivityLifecycleCallbacks {
+            override fun onActivityStarted(a: android.app.Activity) { started++; Indexer.uiActive = true }
+            override fun onActivityStopped(a: android.app.Activity) { started--; if (started <= 0) Indexer.uiActive = false }
+            override fun onActivityCreated(a: android.app.Activity, b: android.os.Bundle?) {}
+            override fun onActivityResumed(a: android.app.Activity) {}
+            override fun onActivityPaused(a: android.app.Activity) {}
+            override fun onActivitySaveInstanceState(a: android.app.Activity, b: android.os.Bundle) {}
+            override fun onActivityDestroyed(a: android.app.Activity) {}
+        })
         // Incremental scan when new images appear while the app is alive
         contentResolver.registerContentObserver(
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI, true,

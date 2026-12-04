@@ -171,6 +171,9 @@ object Indexer {
     /** Full incremental pass: reconcile MediaStore with DB, then OCR up to [ocrLimit] new shots. */
     private val syncLock = kotlinx.coroutines.sync.Mutex()
 
+    /** True while an activity of the app is visible (set by WLensApp): reading then yields to the UI. */
+    @Volatile var uiActive: Boolean = false
+
     /** Folders (RELATIVE_PATH values) whose unread shots are read first; empty = plain newest first. */
     @Volatile var priorityPaths: List<String> = emptyList()
 
@@ -232,12 +235,12 @@ object Indexer {
         if (healed > 0) Log.i("WLensOCR", "healed folder paths on $healed shots")
         pl("deleteLoop+pathHeal done")
         var newCount = 0
-        for (f in found) {
-            if (f.id in deletedIds) continue // user deleted it after this pass took its MediaStore snapshot
-            val inserted = dao.insertIgnore(
-                Shot(f.id, f.uri, f.name, f.path, f.dateAdded, f.width, f.height, f.sizeBytes)
-            )
-            if (inserted != -1L) newCount++
+        // only shots the table does not know yet, written in batches of one transaction each (was: one insert per photo in the library, every pass)
+        val knownIds = known.mapTo(HashSet(known.size * 2)) { it.id }
+        val fresh = found.filter { it.id !in knownIds && it.id !in deletedIds } // deletedIds: user deleted it after this pass took its MediaStore snapshot
+        for (chunk in fresh.chunked(500)) {
+            val res = dao.insertAllIgnore(chunk.map { f -> Shot(f.id, f.uri, f.name, f.path, f.dateAdded, f.width, f.height, f.sizeBytes) })
+            newCount += res.count { it != -1L }
         }
 
         pl("insertLoop done new=$newCount")
@@ -267,6 +270,8 @@ object Indexer {
                 if (batch.isEmpty()) break
                 maybeService()
                 for (shot in batch) {
+                    // while the app is on screen, leave the processor to the UI between images
+                    if (uiActive) kotlinx.coroutines.delay(150)
                     try {
                         ocrOne(context, db, shot, prefs, rules)
                     } catch (e: kotlinx.coroutines.CancellationException) {
@@ -378,6 +383,12 @@ object Indexer {
     }
 
     private suspend fun ocrOne(context: Context, db: AppDb, shot: Shot, prefs: Prefs, rules: List<Categorizer.GroupRule> = emptyList(), forceFresh: Boolean = false) = withContext(Dispatchers.IO) {
+        val oldPrio = android.os.Process.getThreadPriority(android.os.Process.myTid())
+        android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+        try { ocrOneInner(context, db, shot, prefs, rules, forceFresh) } finally { android.os.Process.setThreadPriority(oldPrio) }
+    }
+
+    private suspend fun ocrOneInner(context: Context, db: AppDb, shot: Shot, prefs: Prefs, rules: List<Categorizer.GroupRule> = emptyList(), forceFresh: Boolean = false) = withContext(Dispatchers.IO) {
         // one retry after a short wait (permission racing, transient IO) before calling the file unreadable
         val bmp = loadBitmap(context, shot.uri) ?: run { kotlinx.coroutines.delay(500); loadBitmap(context, shot.uri) }
         if (bmp == null) {
