@@ -16,6 +16,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -53,6 +54,7 @@ fun SettingsScreen(
     onOpenDeveloper: () -> Unit = {},
     onCleanOld: (Long) -> Unit = {},
     onOpenClean: () -> Unit = {},
+    onOpenLock: () -> Unit = {},
     onOpenDups: () -> Unit = {},
     onSetAppLock: (Boolean) -> Unit,
     onSetSectionMaster: (Boolean) -> Unit,
@@ -67,7 +69,6 @@ fun SettingsScreen(
     var langDialog by remember { mutableStateOf(false) }
     var rescanConfirm by remember { mutableStateOf(false) }
     var scanFolderSheet by remember { mutableStateOf(false) }
-    var lockPicker by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         BigTitle(stringResource(R.string.settings_title))
@@ -226,36 +227,8 @@ fun SettingsScreen(
         }
         ClickRow(stringResource(R.string.language), langLabel, stringResource(R.string.change)) { langDialog = true }
 
-        // ---- locks ----
-        SectionLabel(stringResource(R.string.section_lock))
-        ToggleRow(stringResource(R.string.lock_whole), stringResource(R.string.lock_whole_sub), prefs.appLock) { v -> onSetAppLock(v) }
-        ToggleRow(stringResource(R.string.lock_some), stringResource(R.string.lock_some_sub), prefs.sectionLockOn) { v -> onSetSectionMaster(v) }
-        if (prefs.sectionLockOn) {
-            val lockableKeys = catKeys + appKeys + Sec.FAV
-            val lockedKeys = lockableKeys.filter { it in prefs.lockedSections }
-            if (lockedKeys.isNotEmpty()) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    for (k in lockedKeys) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
-                                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
-                        ) {
-                            Text(sectionName(k, collections), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
-                            IconButton(onClick = { onSetSectionLock(k, false) }, modifier = Modifier.size(28.dp)) {
-                                Icon(Icons.Filled.Close, stringResource(R.string.unlock), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
-                            }
-                        }
-                    }
-                }
-            }
-            ClickRow(stringResource(R.string.add), stringResource(R.string.lock_add_sub), null) { lockPicker = true }
-        }
+        // ---- locks: one row; the three lock items live behind it ----
+        ClickRow(stringResource(R.string.section_lock), stringResource(R.string.lock_row_sub), null) { onOpenLock() }
 
         // ---- cleaning: one row; duplicates and old-shots cleanup live behind it ----
         ClickRow(stringResource(R.string.clean_title), stringResource(R.string.clean_row_sub), null) { onOpenClean() }
@@ -318,44 +291,6 @@ fun SettingsScreen(
 
     if (scanFolderSheet) {
         ScanFolderSheet(vm) { scanFolderSheet = false }
-    }
-
-    if (lockPicker) {
-        ModalBottomSheet(onDismissRequest = { lockPicker = false }, containerColor = MaterialTheme.colorScheme.surfaceVariant) {
-            var q by remember { mutableStateOf("") }
-            val lockableKeys = catKeys + appKeys + Sec.FAV
-            val avail = lockableKeys.filter {
-                it !in prefs.lockedSections &&
-                    (q.isBlank() || sectionName(it, collections).contains(q.trim(), ignoreCase = true) || it.contains(q.trim(), ignoreCase = true))
-            }
-            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-                Text(stringResource(R.string.lock_some), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = q,
-                    onValueChange = { q = it },
-                    singleLine = true,
-                    placeholder = { Text(stringResource(R.string.lock_pick_hint)) },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(12.dp))
-                if (avail.isEmpty()) {
-                    Text(stringResource(if (q.isBlank()) R.string.lock_all_locked else R.string.no_results), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
-                } else {
-                    Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-                        for (k in avail) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth().clickable { onSetSectionLock(k, true) }.padding(horizontal = 4.dp, vertical = 14.dp)
-                            ) {
-                                Text(sectionName(k, collections), fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
-                                Icon(Icons.Filled.Add, stringResource(R.string.lock_some), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                            }
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -491,6 +426,98 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
                 shape = RoundedCornerShape(24.dp)
             ) { Text(stringResource(R.string.done)) }
+        }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun LockHomeScreen(
+    vm: MainViewModel,
+    onSetAppLock: (Boolean) -> Unit,
+    onSetSectionMaster: (Boolean) -> Unit,
+    onSetSectionLock: (String, Boolean) -> Unit,
+    onBack: () -> Unit
+) {
+    val collections by vm.collections.collectAsState()
+    val appKeys by vm.appKeys.collectAsState()
+    val catKeys by vm.catKeys.collectAsState()
+    val prefs by vm.prefs.collectAsState()
+    var lockPicker by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.done), tint = MaterialTheme.colorScheme.onBackground)
+            }
+            Text(stringResource(R.string.section_lock), fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
+        }
+        ToggleRow(stringResource(R.string.lock_whole), stringResource(R.string.lock_whole_sub), prefs.appLock) { v -> onSetAppLock(v) }
+        ToggleRow(stringResource(R.string.lock_some), stringResource(R.string.lock_some_sub), prefs.sectionLockOn) { v -> onSetSectionMaster(v) }
+        if (prefs.sectionLockOn) {
+            val lockableKeys = catKeys + appKeys + Sec.FAV
+            val lockedKeys = lockableKeys.filter { it in prefs.lockedSections }
+            if (lockedKeys.isNotEmpty()) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    for (k in lockedKeys) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
+                                .padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
+                        ) {
+                            Text(sectionName(k, collections), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface)
+                            IconButton(onClick = { onSetSectionLock(k, false) }, modifier = Modifier.size(28.dp)) {
+                                Icon(Icons.Filled.Close, stringResource(R.string.unlock), tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(16.dp))
+                            }
+                        }
+                    }
+                }
+            }
+            ClickRow(stringResource(R.string.add), stringResource(R.string.lock_add_sub), null) { lockPicker = true }
+        }
+
+    }
+
+    if (lockPicker) {
+        ModalBottomSheet(onDismissRequest = { lockPicker = false }, containerColor = MaterialTheme.colorScheme.surfaceVariant) {
+            var q by remember { mutableStateOf("") }
+            val lockableKeys = catKeys + appKeys + Sec.FAV
+            val avail = lockableKeys.filter {
+                it !in prefs.lockedSections &&
+                    (q.isBlank() || sectionName(it, collections).contains(q.trim(), ignoreCase = true) || it.contains(q.trim(), ignoreCase = true))
+            }
+            Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
+                Text(stringResource(R.string.lock_some), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                Spacer(Modifier.height(12.dp))
+                OutlinedTextField(
+                    value = q,
+                    onValueChange = { q = it },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(R.string.lock_pick_hint)) },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(12.dp))
+                if (avail.isEmpty()) {
+                    Text(stringResource(if (q.isBlank()) R.string.lock_all_locked else R.string.no_results), fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+                } else {
+                    Column(modifier = Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                        for (k in avail) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().clickable { onSetSectionLock(k, true) }.padding(horizontal = 4.dp, vertical = 14.dp)
+                            ) {
+                                Text(sectionName(k, collections), fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                                Icon(Icons.Filled.Add, stringResource(R.string.lock_some), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

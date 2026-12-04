@@ -157,6 +157,7 @@
     <string name="trash">سلة المحذوفات</string>
     <string name="trash_sub">استعادة اللقطات أو حذفها نهائياً</string>
     <string name="clean_old">تنظيف اللقطات القديمة</string>
+    <string name="lock_row_sub">قفل التطبيق وأقسام محددة</string>
     <string name="clean_title">تنظيف</string>
     <string name="clean_row_sub">اللقطات المكررة وتنظيف اللقطات القديمة</string>
     <string name="clean_old_sub">حدد اللقطات القديمة وانقلها إلى السلة</string>

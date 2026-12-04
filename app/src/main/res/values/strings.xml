@@ -165,6 +165,7 @@
     <string name="trash">Trash</string>
     <string name="trash_sub">Restore or permanently delete shots</string>
     <string name="clean_old">Clean old shots</string>
+    <string name="lock_row_sub">Lock the app or selected sections</string>
     <string name="clean_title">Cleanup</string>
     <string name="clean_row_sub">Duplicate shots and cleaning old shots</string>
     <string name="clean_old_sub">Select old shots and move them to trash</string>
