@@ -443,7 +443,9 @@ private fun FullViewer(
     undoHost: @Composable BoxScope.() -> Unit = {}
 ) {
     DisposableEffect(Unit) { UndoSurface.inViewer = true; onDispose { UndoSurface.inViewer = false } }
-    var index by remember { mutableIntStateOf(ids.indexOf(startId).coerceAtLeast(0)) }
+    var rawIndex by remember { mutableIntStateOf(ids.indexOf(startId).coerceAtLeast(0)) }
+    // the list shrinks when a shot is deleted from the viewer; never let the page index point past its end
+    val index = rawIndex.coerceIn(0, (ids.size - 1).coerceAtLeast(0))
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var dragX by remember { mutableFloatStateOf(0f) }
@@ -540,8 +542,8 @@ private fun FullViewer(
                                 val goNext = if (rtl) dragX > thresh else dragX < -thresh
                                 val goPrev = if (rtl) dragX < -thresh else dragX > thresh
                                 when {
-                                    goNext && index < ids.lastIndex -> index++
-                                    goPrev && index > 0 -> index--
+                                    goNext && index < ids.lastIndex -> rawIndex = index + 1
+                                    goPrev && index > 0 -> rawIndex = index - 1
                                 }
                                 dragX = 0f
                             }

@@ -69,6 +69,11 @@ fun SearchScreen(
         }
     }
 
+    // a NEW query starts at the top; coming back from a shot keeps the scroll spot
+    LaunchedEffect(query) {
+        if (vm.scrollQuery != query) { vm.scrollQuery = query; vm.searchList.scrollToItem(0); vm.searchGrid.scrollToItem(0) }
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         if (selected.isNotEmpty()) {
             SelectionBar(
@@ -176,6 +181,7 @@ fun SearchScreen(
             }
         } else if (cols == 1) {
             LazyColumn(
+                state = vm.searchList,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize()
@@ -246,6 +252,7 @@ fun SearchScreen(
             }
         } else {
             androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+                state = vm.searchGrid,
                 columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(cols),
                 contentPadding = PaddingValues(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),

@@ -479,7 +479,8 @@ fun ShotListScreen(
     cols: Int, onCycleLayout: () -> Unit,
     onShare: (List<com.wannoous.wlens.data.Shot>) -> Unit, onTrash: (List<com.wannoous.wlens.data.Shot>) -> Unit,
     lockable: Boolean = false, lockOn: Boolean = false, onToggleLock: () -> Unit = {},
-    ruleCol: com.wannoous.wlens.data.Collection? = null, onEditRule: () -> Unit = {}
+    ruleCol: com.wannoous.wlens.data.Collection? = null, onEditRule: () -> Unit = {},
+    gridState: androidx.compose.foundation.lazy.grid.LazyGridState = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
 ) {
     val selected = remember { mutableStateListOf<Long>() }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -528,6 +529,7 @@ fun ShotListScreen(
             }
         }
         LazyVerticalGrid(
+            state = gridState,
             columns = GridCells.Fixed(cols),
             contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),

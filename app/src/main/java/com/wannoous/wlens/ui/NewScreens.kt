@@ -185,7 +185,7 @@ fun DuplicatesScreen(vm: MainViewModel, onBack: () -> Unit, onTrash: (List<Shot>
                 Text(stringResource(R.string.dups_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
-            LazyColumn(modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
+            LazyColumn(state = vm.dupsList, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp)) {
                 itemsIndexed(groups, key = { _, g -> g.keep.id }) { idx, g ->
                     val sameFolder = g.dups.all { it.path == g.keep.path }
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 12.dp, bottom = 8.dp)) {

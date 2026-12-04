@@ -643,6 +643,7 @@ class MainActivity : AppCompatActivity() {
                             lockOn = isCol && colKey in prefsS.lockedSections && prefsS.sectionLockOn,
                             ruleCol = if (isCol) collectionsNow.firstOrNull { it.key == colKey && it.custom } else null,
                             onEditRule = { overlay = Overlay.GroupEdit(colKey) },
+                            gridState = vm.gridFor(o.key),
                             onToggleLock = {
                                 val p = vm.prefs.value
                                 val on = colKey in p.lockedSections && p.sectionLockOn
