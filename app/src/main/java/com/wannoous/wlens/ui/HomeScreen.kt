@@ -70,6 +70,18 @@ fun HomeScreen(
     var typeFilter by remember { mutableStateOf<com.wannoous.wlens.categorize.Entity.Kind?>(null) }
     val typeOrder = resolveTypeOrder(prefsNow.typeOrder)
     val typeHiddenK = remember(prefsNow.typeHidden) { prefsNow.typeHidden.mapNotNull { n -> TYPE_KINDS.firstOrNull { it.name == n } }.toSet() }
+    // section chips (favorites, apps, categories) in the saved order, completed with anything new
+    val secOrdered = Sec.order(prefsNow.sectionOrder, listOf(Sec.FAV) + appKeys + catKeys)
+    val secHidden = prefsNow.sectionHidden
+    LaunchedEffect(secHidden) { if (filter != "all" && filter in secHidden) filter = "all" }
+    val secSheetEntries = ArrayList<SecChipEntry>()
+    for (k in secOrdered) {
+        if (k == Sec.FAV) secSheetEntries.add(SecChipEntry(Sec.FAV, stringResource(R.string.fav_title), starredN))
+        else {
+            val c = counts[k] ?: 0
+            if (c > 0 || k in secHidden) secSheetEntries.add(SecChipEntry(k, sectionName(k, collections), c))
+        }
+    }
     var typeSheet by remember { mutableStateOf(false) }
     LaunchedEffect(typeHiddenK) { if (typeFilter?.let { it in typeHiddenK } == true) typeFilter = null }
     val typeCounts = remember(shots, typeIdx) {
@@ -164,9 +176,10 @@ fun HomeScreen(
         // (links / phones / emails / bank accounts: tap filters, long-press + drag reorders, gear manages)
         val appChips: @Composable RowScope.() -> Unit = {
             FilterChip(selected = filter == "all", onClick = { filter = "all" }, label = { Text(stringResource(R.string.filter_all)) })
-            val chipKeys = listOf(Sec.FAV) + appKeys.filter { (counts[it] ?: 0) > 0 } + catKeys.filter { (counts[it] ?: 0) > 0 }
-            for (k in chipKeys) {
-                if (k == Sec.FAV && starredN == 0 && filter != Sec.FAV) continue
+            for (k in secOrdered) {
+                if (k in secHidden) continue
+                if (k == Sec.FAV) { if (starredN == 0 && filter != Sec.FAV) continue }
+                else if ((counts[k] ?: 0) == 0) continue
                 val isLocked = k in lockedNow
                 val label = (if (k == Sec.FAV) "★ " else "") + sectionName(k, collections) + (if (isLocked) " 🔒" else "")
                 FilterChip(
@@ -288,6 +301,9 @@ fun HomeScreen(
     if (typeSheet) {
         TypeSettingsSheet(
             order = typeOrder, counts = typeCounts, hidden = typeHiddenK,
+            sections = secSheetEntries, sectionHidden = secHidden,
+            onSectionReorder = { vm.setSectionOrder(it) },
+            onSectionHiddenChange = { vm.setSectionHidden(it) },
             onReorder = { vm.setTypeOrder(it.map { k -> k.name }) },
             onHiddenChange = { vm.setTypeHidden(it.map { k -> k.name }.toSet()) },
             onDismiss = { typeSheet = false }

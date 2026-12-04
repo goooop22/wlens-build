@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -126,56 +127,112 @@ fun TypeChipsRow(
     }
 }
 
-/** Manage sheet: one row per type with a count, a drag handle to reorder, and a show/hide switch. */
+/** One section chip as shown in the manage sheet: stable key, display label, shot count. */
+data class SecChipEntry(val key: String, val label: String, val count: Int)
+
+/**
+ * Manage sheet: one row per data type with a count, a drag handle to reorder, and a show/hide
+ * switch, then the strip's section chips (favorites, apps, categories) with the same controls.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TypeSettingsSheet(
     order: List<Entity.Kind>, counts: Map<Entity.Kind, Int>, hidden: Set<Entity.Kind>,
+    sections: List<SecChipEntry>, sectionHidden: Set<String>,
+    onSectionReorder: (List<String>) -> Unit, onSectionHiddenChange: (Set<String>) -> Unit,
     onReorder: (List<Entity.Kind>) -> Unit, onHiddenChange: (Set<Entity.Kind>) -> Unit, onDismiss: () -> Unit
 ) {
     val work = remember { mutableStateListOf<Entity.Kind>().apply { addAll(order) } }
+    val workS = remember { mutableStateListOf<SecChipEntry>().apply { addAll(sections) } }
     val pitch = with(LocalDensity.current) { 76.dp.toPx() }
     var dragK by remember { mutableStateOf<Entity.Kind?>(null) }
     var dragDy by remember { mutableStateOf(0f) }
+    var dragS by remember { mutableStateOf<String?>(null) }
+    var dragSDy by remember { mutableStateOf(0f) }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = MaterialTheme.colorScheme.surface) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
             Text(stringResource(R.string.type_settings_title), fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
             Text(stringResource(R.string.type_settings_sub), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
-            for (k in work.toList()) {
-                key(k) {
-                    val isDrag = dragK == k
-                    val on = k !in hidden
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth().padding(bottom = 12.dp).height(64.dp)
-                            .zIndex(if (isDrag) 1f else 0f)
-                            .offset { IntOffset(0, if (isDrag) dragDy.roundToInt() else 0) }
-                            .graphicsLayer { if (isDrag) shadowElevation = 16f }
-                            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
-                            .padding(horizontal = 12.dp)
-                    ) {
-                        Text(
-                            typeName(k), fontSize = 17.sp, modifier = Modifier.weight(1f).alpha(if (on) 1f else 0.5f)
-                        )
-                        Text(fmtNum(counts[k] ?: 0), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp))
-                        Switch(checked = on, onCheckedChange = { v -> onHiddenChange(if (v) hidden - k else hidden + k) })
-                        Icon(
-                            Icons.Filled.Menu, null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 12.dp).size(28.dp).pointerInput(k) {
-                                detectDragGestures(
-                                    onDragStart = { dragK = k; dragDy = 0f },
-                                    onDrag = { change, amt ->
-                                        change.consume(); dragDy += amt.y
-                                        val i = work.indexOf(k)
-                                        if (dragDy > pitch / 2 && i < work.lastIndex) { work.removeAt(i); work.add(i + 1, k); dragDy -= pitch }
-                                        else if (dragDy < -pitch / 2 && i > 0) { work.removeAt(i); work.add(i - 1, k); dragDy += pitch }
-                                    },
-                                    onDragEnd = { dragK = null; dragDy = 0f; onReorder(work.toList()) },
-                                    onDragCancel = { dragK = null; dragDy = 0f }
-                                )
-                            }
-                        )
+            Column(modifier = Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState(), enabled = dragK == null && dragS == null)) {
+                for (k in work.toList()) {
+                    key(k) {
+                        val isDrag = dragK == k
+                        val on = k !in hidden
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth().padding(bottom = 12.dp).height(64.dp)
+                                .zIndex(if (isDrag) 1f else 0f)
+                                .offset { IntOffset(0, if (isDrag) dragDy.roundToInt() else 0) }
+                                .graphicsLayer { if (isDrag) shadowElevation = 16f }
+                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
+                                .padding(horizontal = 12.dp)
+                        ) {
+                            Text(
+                                typeName(k), fontSize = 17.sp, modifier = Modifier.weight(1f).alpha(if (on) 1f else 0.5f)
+                            )
+                            Text(fmtNum(counts[k] ?: 0), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp))
+                            Switch(checked = on, onCheckedChange = { v -> onHiddenChange(if (v) hidden - k else hidden + k) })
+                            Icon(
+                                Icons.Filled.Menu, null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 12.dp).size(28.dp).pointerInput(k) {
+                                    detectDragGestures(
+                                        onDragStart = { dragK = k; dragDy = 0f },
+                                        onDrag = { change, amt ->
+                                            change.consume(); dragDy += amt.y
+                                            val i = work.indexOf(k)
+                                            if (dragDy > pitch / 2 && i < work.lastIndex) { work.removeAt(i); work.add(i + 1, k); dragDy -= pitch }
+                                            else if (dragDy < -pitch / 2 && i > 0) { work.removeAt(i); work.add(i - 1, k); dragDy += pitch }
+                                        },
+                                        onDragEnd = { dragK = null; dragDy = 0f; onReorder(work.toList()) },
+                                        onDragCancel = { dragK = null; dragDy = 0f }
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+                if (workS.isNotEmpty()) {
+                    Text(stringResource(R.string.type_settings_sections), fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp))
+                }
+                for (e in workS.toList()) {
+                    key(e.key) {
+                        val isDrag = dragS == e.key
+                        val on = e.key !in sectionHidden
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth().padding(bottom = 12.dp).height(64.dp)
+                                .zIndex(if (isDrag) 1f else 0f)
+                                .offset { IntOffset(0, if (isDrag) dragSDy.roundToInt() else 0) }
+                                .graphicsLayer { if (isDrag) shadowElevation = 16f }
+                                .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp))
+                                .padding(horizontal = 12.dp)
+                        ) {
+                            Text(
+                                e.label, fontSize = 17.sp, maxLines = 1, softWrap = false, modifier = Modifier.weight(1f).alpha(if (on) 1f else 0.5f)
+                            )
+                            Text(fmtNum(e.count), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 12.dp))
+                            Switch(checked = on, onCheckedChange = { v -> onSectionHiddenChange(if (v) sectionHidden - e.key else sectionHidden + e.key) })
+                            Icon(
+                                Icons.Filled.Menu, null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 12.dp).size(28.dp).pointerInput(e.key) {
+                                    detectDragGestures(
+                                        onDragStart = { dragS = e.key; dragSDy = 0f },
+                                        onDrag = { change, amt ->
+                                            change.consume(); dragSDy += amt.y
+                                            val i = workS.indexOfFirst { it.key == e.key }
+                                            if (i >= 0) {
+                                                if (dragSDy > pitch / 2 && i < workS.lastIndex) { val m = workS.removeAt(i); workS.add(i + 1, m); dragSDy -= pitch }
+                                                else if (dragSDy < -pitch / 2 && i > 0) { val m = workS.removeAt(i); workS.add(i - 1, m); dragSDy += pitch }
+                                            }
+                                        },
+                                        onDragEnd = { dragS = null; dragSDy = 0f; onSectionReorder(workS.map { it.key }) },
+                                        onDragCancel = { dragS = null; dragSDy = 0f }
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
             }

@@ -59,6 +59,7 @@ object Backup {
         ps.put("sectionLockOn", prefs.sectionLockOn)
         ps.put("lockedSections", prefs.lockedSections.joinToString(","))
         ps.put("sectionOrder", prefs.sectionOrder.joinToString(","))
+        ps.put("sectionHidden", prefs.sectionHidden.joinToString(","))
         ps.put("typeOrder", prefs.typeOrder.joinToString(","))
         ps.put("typeHidden", prefs.typeHidden.joinToString(","))
         ps.put("layouts", prefs.layouts.entries.joinToString(",") { it.key + "=" + it.value })
@@ -159,6 +160,7 @@ object Backup {
                 sectionLockOn = ps.optBoolean("sectionLockOn", false),
                 lockedSections = ps.optString("lockedSections", "").split(',').filter { it.isNotBlank() }.toSet(),
                 sectionOrder = ps.optString("sectionOrder", "").split(',').filter { it.isNotBlank() },
+                sectionHidden = ps.optString("sectionHidden", "").split(',').filter { it.isNotBlank() }.toSet(),
                 typeOrder = ps.optString("typeOrder", "").split(',').filter { it.isNotBlank() },
                 typeHidden = ps.optString("typeHidden", "").split(',').filter { it.isNotBlank() }.toSet(),
                 layouts = ps.optString("layouts", "").split(',').mapNotNull { e ->
