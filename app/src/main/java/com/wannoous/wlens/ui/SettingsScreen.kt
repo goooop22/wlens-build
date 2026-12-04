@@ -55,6 +55,7 @@ fun SettingsScreen(
     onCleanOld: (Long) -> Unit = {},
     onOpenClean: () -> Unit = {},
     onOpenLock: () -> Unit = {},
+    onOpenRead: () -> Unit = {},
     onOpenDups: () -> Unit = {},
     onSetAppLock: (Boolean) -> Unit,
     onSetSectionMaster: (Boolean) -> Unit,
@@ -67,7 +68,6 @@ fun SettingsScreen(
     val prefs by vm.prefs.collectAsState()
     val scope = rememberCoroutineScope()
     var langDialog by remember { mutableStateOf(false) }
-    var rescanConfirm by remember { mutableStateOf(false) }
     var scanFolderSheet by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -77,58 +77,7 @@ fun SettingsScreen(
         // appearance is the first row of the page (his request: "اول حاجة")
         ClickRow(stringResource(R.string.section_appearance), null, null) { onOpenAppearance() }
 
-        SectionLabel(stringResource(R.string.section_ocr))
-        ToggleRow(
-            stringResource(R.string.ocr_arabic), stringResource(R.string.ocr_arabic_sub),
-            prefs.ocrArabic
-        ) { v -> if (v || prefs.ocrEnglish) scope.launch { vm.settings.setOcrArabic(v) } }
-        ToggleRow(
-            stringResource(R.string.ocr_english), stringResource(R.string.ocr_english_sub),
-            prefs.ocrEnglish
-        ) { v -> if (v || prefs.ocrArabic) scope.launch { vm.settings.setOcrEnglish(v) } }
-        ToggleRow(
-            stringResource(R.string.auto_scan), stringResource(R.string.auto_scan_sub),
-            prefs.autoScan
-        ) { v -> scope.launch { vm.settings.setAutoScan(v) } }
-        // The notification needs the runtime permission on Android 13+: ask when the toggle is switched on; if refused, keep it off and explain.
-        val notifCtx = LocalContext.current
-        fun notifAllowed() = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(notifCtx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-        var notifGranted by remember { mutableStateOf(notifAllowed()) }
-        var notifDenied by remember { mutableStateOf(false) }
-        val lifecycleOwner = LocalLifecycleOwner.current
-        DisposableEffect(lifecycleOwner) {
-            val ob = LifecycleEventObserver { _, ev -> if (ev == Lifecycle.Event.ON_RESUME) notifGranted = notifAllowed() }
-            lifecycleOwner.lifecycle.addObserver(ob)
-            onDispose { lifecycleOwner.lifecycle.removeObserver(ob) }
-        }
-        val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-            notifGranted = ok
-            if (ok) scope.launch { vm.settings.setIndexNotif(true) } else { scope.launch { vm.settings.setIndexNotif(false) }; notifDenied = true }
-        }
-        ToggleRow(
-            stringResource(R.string.index_notif), stringResource(R.string.index_notif_sub),
-            prefs.indexNotif && notifGranted
-        ) { v ->
-            if (!v) scope.launch { vm.settings.setIndexNotif(false) }
-            else if (notifAllowed()) { notifGranted = true; scope.launch { vm.settings.setIndexNotif(true) } }
-            else notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-        if (notifDenied) {
-            AlertDialog(
-                onDismissRequest = { notifDenied = false },
-                title = { Text(stringResource(R.string.notif_denied_title)) },
-                text = { Text(stringResource(R.string.notif_denied_body)) },
-                confirmButton = {
-                    TextButton(onClick = {
-                        notifDenied = false
-                        try { notifCtx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, notifCtx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        catch (e: Exception) { notifCtx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + notifCtx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                    }) { Text(stringResource(R.string.notif_open_settings)) }
-                },
-                dismissButton = { TextButton(onClick = { notifDenied = false }) { Text(stringResource(R.string.ok_btn)) } }
-            )
-        }
-        ClickRow(stringResource(R.string.rescan_now), stringResource(R.string.rescan_sub), null) { rescanConfirm = true }
+        ClickRow(stringResource(R.string.read_title), stringResource(R.string.read_row_sub), null) { onOpenRead() }
 
         // ---- search scope ----
         SectionLabel(stringResource(R.string.section_scope))
@@ -272,20 +221,6 @@ fun SettingsScreen(
                 }
             },
             confirmButton = { TextButton(onClick = { langDialog = false }) { Text(stringResource(R.string.cancel)) } }
-        )
-    }
-
-    if (rescanConfirm) {
-        AlertDialog(
-            onDismissRequest = { rescanConfirm = false },
-            title = { Text(stringResource(R.string.rescan_confirm_title)) },
-            text = { Text(stringResource(R.string.rescan_confirm_msg)) },
-            confirmButton = {
-                TextButton(onClick = { rescanConfirm = false; vm.rescanAll() }) { Text(stringResource(R.string.confirm)) }
-            },
-            dismissButton = {
-                TextButton(onClick = { rescanConfirm = false }) { Text(stringResource(R.string.cancel)) }
-            }
         )
     }
 
@@ -519,5 +454,87 @@ fun LockHomeScreen(
                 }
             }
         }
+    }
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReadHomeScreen(vm: MainViewModel, onBack: () -> Unit) {
+    val prefs by vm.prefs.collectAsState()
+    val scope = rememberCoroutineScope()
+    var rescanConfirm by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 12.dp)) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.done), tint = MaterialTheme.colorScheme.onBackground)
+            }
+            Text(stringResource(R.string.read_title), fontSize = 22.sp, color = MaterialTheme.colorScheme.onBackground)
+        }
+        ToggleRow(
+            stringResource(R.string.ocr_arabic), stringResource(R.string.ocr_arabic_sub),
+            prefs.ocrArabic
+        ) { v -> if (v || prefs.ocrEnglish) scope.launch { vm.settings.setOcrArabic(v) } }
+        ToggleRow(
+            stringResource(R.string.ocr_english), stringResource(R.string.ocr_english_sub),
+            prefs.ocrEnglish
+        ) { v -> if (v || prefs.ocrArabic) scope.launch { vm.settings.setOcrEnglish(v) } }
+        ToggleRow(
+            stringResource(R.string.auto_scan), stringResource(R.string.auto_scan_sub),
+            prefs.autoScan
+        ) { v -> scope.launch { vm.settings.setAutoScan(v) } }
+        // The notification needs the runtime permission on Android 13+: ask when the toggle is switched on; if refused, keep it off and explain.
+        val notifCtx = LocalContext.current
+        fun notifAllowed() = Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(notifCtx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        var notifGranted by remember { mutableStateOf(notifAllowed()) }
+        var notifDenied by remember { mutableStateOf(false) }
+        val lifecycleOwner = LocalLifecycleOwner.current
+        DisposableEffect(lifecycleOwner) {
+            val ob = LifecycleEventObserver { _, ev -> if (ev == Lifecycle.Event.ON_RESUME) notifGranted = notifAllowed() }
+            lifecycleOwner.lifecycle.addObserver(ob)
+            onDispose { lifecycleOwner.lifecycle.removeObserver(ob) }
+        }
+        val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+            notifGranted = ok
+            if (ok) scope.launch { vm.settings.setIndexNotif(true) } else { scope.launch { vm.settings.setIndexNotif(false) }; notifDenied = true }
+        }
+        ToggleRow(
+            stringResource(R.string.index_notif), stringResource(R.string.index_notif_sub),
+            prefs.indexNotif && notifGranted
+        ) { v ->
+            if (!v) scope.launch { vm.settings.setIndexNotif(false) }
+            else if (notifAllowed()) { notifGranted = true; scope.launch { vm.settings.setIndexNotif(true) } }
+            else notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (notifDenied) {
+            AlertDialog(
+                onDismissRequest = { notifDenied = false },
+                title = { Text(stringResource(R.string.notif_denied_title)) },
+                text = { Text(stringResource(R.string.notif_denied_body)) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        notifDenied = false
+                        try { notifCtx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, notifCtx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                        catch (e: Exception) { notifCtx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + notifCtx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                    }) { Text(stringResource(R.string.notif_open_settings)) }
+                },
+                dismissButton = { TextButton(onClick = { notifDenied = false }) { Text(stringResource(R.string.ok_btn)) } }
+            )
+        }
+        ClickRow(stringResource(R.string.rescan_now), stringResource(R.string.rescan_sub), null) { rescanConfirm = true }
+
+    }
+    if (rescanConfirm) {
+        AlertDialog(
+            onDismissRequest = { rescanConfirm = false },
+            title = { Text(stringResource(R.string.rescan_confirm_title)) },
+            text = { Text(stringResource(R.string.rescan_confirm_msg)) },
+            confirmButton = {
+                TextButton(onClick = { rescanConfirm = false; vm.rescanAll() }) { Text(stringResource(R.string.confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { rescanConfirm = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        )
     }
 }
