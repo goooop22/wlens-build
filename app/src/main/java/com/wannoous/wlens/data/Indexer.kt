@@ -175,6 +175,9 @@ object Indexer {
     @Volatile var priorityPaths: List<String> = emptyList()
 
     suspend fun incremental(context: Context, prefs: Prefs, ocrLimit: Int = 40): Int = withContext(Dispatchers.IO) { syncLock.withLock {
+        if (java.io.File(context.filesDir, "perf_noscan").exists()) return@withLock 0
+        val pT0 = android.os.SystemClock.elapsedRealtime()
+        fun pl(m: String) = Log.i("WLensPerf", "incremental $m t=${android.os.SystemClock.elapsedRealtime() - pT0}ms")
         val db = AppDb.get(context)
         val dao = db.shots()
 
@@ -198,12 +201,14 @@ object Indexer {
         for (col in AppDb.DEFAULT_COLLECTIONS) db.collections().insertIgnore(col)
 
         val found = queryImages(context, prefs)
+        pl("queryImages n=${found.size}")
         val foundIds = found.map { it.id }.toHashSet()
         // keep-on-remove: a row whose folder left the scope stays; only photos that are really gone from the phone are dropped
         val storeIds = allStoreIds(context)
 
         // drop rows that vanished from the store (unless the user trashed them from the app)
         val known = dao.indexState()
+        pl("indexState n=${known.size} storeIds=${storeIds.size}")
         for (st in known) {
             if (st.trashed) {
                 // MediaStore hides trashed items; keep the row. If it reappeared, it was restored elsewhere.
@@ -225,6 +230,7 @@ object Indexer {
             if (kp != null && kp != f.path) { dao.setPath(f.id, f.path); healed++ }
         }
         if (healed > 0) Log.i("WLensOCR", "healed folder paths on $healed shots")
+        pl("deleteLoop+pathHeal done")
         var newCount = 0
         for (f in found) {
             if (f.id in deletedIds) continue // user deleted it after this pass took its MediaStore snapshot
@@ -234,6 +240,7 @@ object Indexer {
             if (inserted != -1L) newCount++
         }
 
+        pl("insertLoop done new=$newCount")
         // the user's auto-filing rules for custom groups, loaded once per pass
         val rules = db.collections().allOnce()
             .filter { it.custom && it.rulesOn && it.keywords.isNotBlank() }
@@ -278,7 +285,9 @@ object Indexer {
                 if (allFailRuns >= 3) break // engine down: stop, retry next pass
             }
         }
+        pl("ocr loop done")
         qrBackfill(context, db, dao)
+        pl("qrBackfill done")
         // files deleted while this pass was running: drop any row that is gone from the store now
         val storeNow = allStoreIds(context)
         for (st in dao.indexState()) {
@@ -286,6 +295,7 @@ object Indexer {
                 dao.delete(st.id); AppDb.ftsDelete(db, st.id); db.tags().clearShot(st.id)
             }
         }
+        pl("pass end")
         newCount
     } }
 

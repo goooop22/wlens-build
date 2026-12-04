@@ -37,6 +37,7 @@ class WLensApp : Application() {
     fun requestScan() = queueScan()
 
     private fun queueScan() {
+        if (java.io.File(filesDir, "perf_noscan").exists()) return
         if (scanQueued) return
         scanQueued = true
         appScope.launch {

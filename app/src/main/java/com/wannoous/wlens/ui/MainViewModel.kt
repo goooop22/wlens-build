@@ -328,7 +328,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     // ------- smart suggestions -------
     val dupGroups: StateFlow<List<Dup.Group>> = visibleShots.debounce(1500)
-        .mapLatest { list -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Dup.groups(list, lazyText()) } }
+        .mapLatest { list -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { val t0 = android.os.SystemClock.elapsedRealtime(); val r = Dup.groups(list, lazyText()); android.util.Log.i("WLensPerf", "dupGroups n=${list.size} ms=${android.os.SystemClock.elapsedRealtime() - t0}"); r } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Choices on the duplicates screen live here so they survive opening a picture and coming back. */
@@ -340,7 +340,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Similar-but-not-exact pairs (crop / re-save). Never auto-selected anywhere. */
     val nearDupPairs: StateFlow<List<Pair<Shot, Shot>>> = visibleShots.debounce(1500)
-        .mapLatest { list -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Dup.nearPairs(list, textOf = lazyText()) } }
+        .mapLatest { list -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { val t0 = android.os.SystemClock.elapsedRealtime(); val r = Dup.nearPairs(list, textOf = lazyText()); android.util.Log.i("WLensPerf", "nearPairs n=${list.size} ms=${android.os.SystemClock.elapsedRealtime() - t0}"); r } }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     private val _reReading = MutableStateFlow<Set<Long>>(emptySet())
@@ -371,12 +371,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         kotlinx.coroutines.delay(1500)
         emitAll(dao.tickFlow().throttleLatest(3000))
     }.map {
+        val t0 = android.os.SystemClock.elapsedRealtime()
         val out = HashMap<Long, Map<com.wannoous.wlens.categorize.Entity.Kind, String>>()
-        for (t in dao.textsOnce()) {
+        val allT = dao.textsOnce()
+        android.util.Log.i("WLensPerf", "typeIndex load texts n=${allT.size} chars=${allT.sumOf { it.text.length }} ms=${android.os.SystemClock.elapsedRealtime() - t0}")
+        for (t in allT) {
             val m = LinkedHashMap<com.wannoous.wlens.categorize.Entity.Kind, String>()
             for (e in EntityExtractor.extract(t.text)) m.putIfAbsent(e.kind, e.value)
             if (m.isNotEmpty()) out[t.id] = m
         }
+        android.util.Log.i("WLensPerf", "typeIndex done found=${out.size} total_ms=${android.os.SystemClock.elapsedRealtime() - t0}")
         out as Map<Long, Map<com.wannoous.wlens.categorize.Entity.Kind, String>>
     }
         .flowOn(kotlinx.coroutines.Dispatchers.Default)
