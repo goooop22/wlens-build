@@ -50,7 +50,7 @@ jobs:
           tail -n 200 build.log > o/log.txt
           grep -E '^e: |error:|FAILED|What went wrong' -A3 build.log | head -150 > o/errors.txt
           cp shots/*.txt o/ 2>/dev/null || true
-          cp shots/*.xml shots/*.png shots/*.txt o/ 2>/dev/null || true
+          cp shots/*.xml shots/*.png shots/*.txt shots/*.log o/ 2>/dev/null || true
           git add -f o
           git commit -qm "perf from $GITHUB_SHA"
           git push -f origin icout
