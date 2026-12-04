@@ -194,6 +194,7 @@
     <string name="group_keywords_sub">New matching shots file themselves into this group when read</string>
 
     <string name="backup_card_title">Index backup</string>
+    <string name="backup_row_sub">Save your reading to a file and restore it any time</string>
     <string name="backup_card_sub">Save your shot index and extracted text to a file, and restore it later without re-indexing.</string>
     <string name="backup_save_btn">Save index to a file</string>
     <string name="backup_restore_btn">Restore from a file</string>

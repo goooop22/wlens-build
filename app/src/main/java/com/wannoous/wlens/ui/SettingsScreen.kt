@@ -25,9 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -50,7 +48,6 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     vm: MainViewModel,
-    lastBackupName: String?,
     onOpenAppearance: () -> Unit,
     onOpenUpdates: () -> Unit = {},
     onOpenDeveloper: () -> Unit = {},
@@ -59,8 +56,7 @@ fun SettingsScreen(
     onSetAppLock: (Boolean) -> Unit,
     onSetSectionMaster: (Boolean) -> Unit,
     onSetSectionLock: (String, Boolean) -> Unit,
-    onBackupNow: () -> Unit,
-    onRestorePick: () -> Unit
+    onOpenBackup: () -> Unit = {}
 ) {
     val collections by vm.collections.collectAsState()
     val appKeys by vm.appKeys.collectAsState()
@@ -266,43 +262,8 @@ fun SettingsScreen(
         ClickRow(stringResource(R.string.clean_old), stringResource(R.string.clean_old_sub), null) { cleanDialog = true }
 
 
-        // ---- backup (bk_set mock) ----
-        SectionLabel(stringResource(R.string.section_backup))
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            shape = RoundedCornerShape(24.dp),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-        ) {
-            Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(R.string.backup_card_title),
-                    fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    stringResource(R.string.backup_card_sub),
-                    fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
-                )
-                Button(onClick = onBackupNow, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.backup_save_btn))
-                }
-                OutlinedButton(onClick = onRestorePick, shape = RoundedCornerShape(50), modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.FileDownload, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.backup_restore_btn))
-                }
-                Text(
-                    if (lastBackupName == null) stringResource(R.string.last_backup_none) else stringResource(R.string.last_backup_fmt, lastBackupName),
-                    fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
+        // ---- backup: a single row in the manage style; the card itself opens behind it ----
+        ClickRow(stringResource(R.string.section_backup), stringResource(R.string.backup_row_sub), null) { onOpenBackup() }
 
         // ---- about ----
         SectionLabel(stringResource(R.string.section_about))
