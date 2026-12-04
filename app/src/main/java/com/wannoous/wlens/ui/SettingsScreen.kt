@@ -71,9 +71,6 @@ fun SettingsScreen(
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         BigTitle(stringResource(R.string.settings_title))
 
-        // ---- language + appearance merged into one row ----
-        ClickRow(stringResource(R.string.look_title), null, null) { onOpenAppearance() }
-
         // ---- text recognition ----
         ClickRow(stringResource(R.string.read_title), null, null) { onOpenRead() }
 
@@ -94,6 +91,9 @@ fun SettingsScreen(
         ClickRow(stringResource(R.string.section_backup), null, null) { onOpenBackup() }
 
         // ---- about: the logo moved into the developer screen ----
+        // ---- language + appearance merged into one row ----
+        ClickRow(stringResource(R.string.look_title), null, null) { onOpenAppearance() }
+
         ClickRow(stringResource(R.string.developer), null, null) { onOpenDeveloper() }
         Spacer(Modifier.height(32.dp))
     }
