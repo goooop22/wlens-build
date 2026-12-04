@@ -161,6 +161,7 @@
     <string name="read_title">القراءة</string>
     <string name="read_row_sub">لغات النص والمسح التلقائي</string>
     <string name="look_title">اللغة والمظهر</string>
+    <string name="suggest_old">لقطات قديمة يمكن تنظيفها</string>
     <string name="clean_title">تنظيف</string>
     <string name="clean_row_sub">اللقطات المكررة وتنظيف اللقطات القديمة</string>
     <string name="clean_old_sub">حدد اللقطات القديمة وانقلها إلى السلة</string>

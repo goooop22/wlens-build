@@ -53,7 +53,6 @@ fun SettingsScreen(
     onOpenUpdates: () -> Unit = {},
     onOpenDeveloper: () -> Unit = {},
     onCleanOld: (Long) -> Unit = {},
-    onOpenClean: () -> Unit = {},
     onOpenLock: () -> Unit = {},
     onOpenRead: () -> Unit = {},
     onOpenDups: () -> Unit = {},
@@ -78,9 +77,6 @@ fun SettingsScreen(
 
         // ---- locks: one row; the three lock items live behind it ----
         ClickRow(stringResource(R.string.section_lock), null, null) { onOpenLock() }
-
-        // ---- cleaning: one row; duplicates and old-shots cleanup live behind it ----
-        ClickRow(stringResource(R.string.clean_title), null, null) { onOpenClean() }
 
         // ---- updates ----
         val updState by com.wannoous.wlens.update.Updater.state.collectAsState()

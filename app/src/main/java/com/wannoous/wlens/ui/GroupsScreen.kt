@@ -54,10 +54,12 @@ fun GroupsScreen(
     onOpenSection: (String) -> Unit,   // the host checks locks
     onOpenSpecial: (String) -> Unit,   // "dups" or "phones"
     onReorder: () -> Unit,
-    onEditGroup: (String) -> Unit      // a custom group's rules editor
+    onEditGroup: (String) -> Unit,     // a custom group's rules editor
+    onCleanOld: (Long) -> Unit = {}    // old-shots cleanup, now a smart suggestion
 ) {
     val collections by vm.collections.collectAsState()
     val counts by vm.categoryCounts.collectAsState()
+    var cleanDialog by remember { mutableStateOf(false) }
     val dupCount by vm.duplicateCount.collectAsState()
     val phoneCount by vm.phoneCount.collectAsState()
     val appKeys by vm.appKeys.collectAsState()
@@ -202,7 +204,27 @@ fun GroupsScreen(
                 onOpenSpecial("dups")
             }
         }
+        SuggestionRow(stringResource(R.string.suggest_old), stringResource(R.string.clean_title)) { cleanDialog = true }
         Spacer(Modifier.height(24.dp))
+    }
+
+    if (cleanDialog) {
+        AlertDialog(
+            onDismissRequest = { cleanDialog = false },
+            title = { Text(stringResource(R.string.clean_old)) },
+            text = {
+                Column {
+                    listOf(
+                        90L * 24 * 3600 * 1000 to stringResource(R.string.older_than_3),
+                        180L * 24 * 3600 * 1000 to stringResource(R.string.older_than_6),
+                        365L * 24 * 3600 * 1000 to stringResource(R.string.older_than_12)
+                    ).forEach { (age, label) ->
+                        TextButton(onClick = { cleanDialog = false; onCleanOld(age) }) { Text(label, fontSize = 16.sp) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick = { cleanDialog = false }) { Text(stringResource(R.string.cancel)) } }
+        )
     }
 
     if (newGroup) {
