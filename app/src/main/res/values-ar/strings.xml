@@ -366,6 +366,8 @@
     </plurals>
     <string name="scope_more">و%d أخرى</string>
     <string name="scope_change_hint">اضغط «تغيير» لعرض كل المجلدات وتعديلها</string>
+    <string name="scope_show_all">عرض الكل</string>
+    <string name="scope_show_short">قائمة مختصرة</string>
     <string name="reindex_folder">إعادة فهرسة المجلد</string>
     <string name="reindex_folder_title">إعادة فهرسة مجلد %s؟</string>
     <plurals name="reindex_folder_msg">

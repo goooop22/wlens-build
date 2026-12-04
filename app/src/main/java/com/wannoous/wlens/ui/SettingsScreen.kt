@@ -170,8 +170,45 @@ fun SettingsScreen(
                             modifier = Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.28f).compositeOver(MaterialTheme.colorScheme.surfaceVariant), RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp))
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                Text(stringResource(R.string.scope_change_hint), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+
+        // ---- folder lists on demand: "show all" / a short top-5 list, expanded under the card ----
+        if (prefs.scope == 2 && prefs.scopeFolders.isNotEmpty()) {
+            var folderListMode by remember { mutableStateOf(0) }   // 0 hidden, 1 all, 2 short
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+            ) {
+                OutlinedButton(onClick = { folderListMode = if (folderListMode == 1) 0 else 1 }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.scope_show_all), maxLines = 1, softWrap = false)
+                }
+                OutlinedButton(onClick = { folderListMode = if (folderListMode == 2) 0 else 2 }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.scope_show_short), maxLines = 1, softWrap = false)
+                }
+            }
+            if (folderListMode != 0) {
+                val folderTotals by vm.scanFolderList.collectAsState()
+                val folderStats by vm.scanFolderStats.collectAsState()
+                LaunchedEffect(folderListMode) { vm.loadScanFolders() }
+                val keys = prefs.scopeFolders.toList()
+                val labels = keys.map { scanFolderLabel(it, ctxScope) }
+                val counted = keys.mapIndexed { i, k ->
+                    Triple(k, labels[i], folderTotals.firstOrNull { it.first == k }?.second ?: folderStats[k]?.let { it.first + it.second } ?: 0)
+                }.sortedByDescending { it.third }
+                val listRows = if (folderListMode == 2) counted.take(5) else counted
+                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(18.dp)).padding(horizontal = 18.dp, vertical = 8.dp)) {
+                    for ((k, label, total) in listRows) {
+                        val name = if (labels.count { it == label } > 1) {
+                            val parts = k.trim('/').split('/')
+                            if (parts.size >= 2) parts.takeLast(2).joinToString("/") else label
+                        } else label
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                            Text(name, fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+                            Text(fmtNum(total), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
             }
         }
 
@@ -433,8 +470,12 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
         Column(modifier = Modifier.fillMaxWidth().fillMaxHeight(0.88f).padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
             Text(stringResource(R.string.scan_folders_title), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
             Spacer(Modifier.height(4.dp))
-            Text(stringResource(R.string.scan_folders_sub), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.height(12.dp))
+            // while searching the keyboard shrinks the sheet: the fixed rows must not eat the results' space
+            val searching = q.isNotBlank()
+            if (!searching) {
+                Text(stringResource(R.string.scan_folders_sub), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Spacer(Modifier.height(12.dp))
+            }
             OutlinedTextField(
                 value = q,
                 onValueChange = { q = it },
@@ -445,29 +486,31 @@ private fun ScanFolderSheet(vm: MainViewModel, onDismiss: () -> Unit) {
             Spacer(Modifier.height(8.dp))
             val allKeys = folders.map { it.first }.toSet()
             val allTicked = allKeys.isNotEmpty() && cur.containsAll(allKeys)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-                    .clickable { picked = if (allTicked) emptySet() else allKeys }
-                    .padding(horizontal = 12.dp, vertical = 12.dp)
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.scan_folders_select_all), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
-                    Text(stringResource(R.string.scan_folders_select_all_sub, fmtNum(allKeys.size)), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!searching) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable { picked = if (allTicked) emptySet() else allKeys }
+                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.scan_folders_select_all), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                        Text(stringResource(R.string.scan_folders_select_all_sub, fmtNum(allKeys.size)), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Checkbox(checked = allTicked, onCheckedChange = { picked = if (allTicked) emptySet() else allKeys })
                 }
-                Checkbox(checked = allTicked, onCheckedChange = { picked = if (allTicked) emptySet() else allKeys })
-            }
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth()
-                    .clickable { picked = defaults }
-                    .padding(horizontal = 12.dp, vertical = 12.dp)
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(stringResource(R.string.scan_folders_all), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
-                    Text(stringResource(R.string.scan_folders_reset), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                        .clickable { picked = defaults }
+                        .padding(horizontal = 12.dp, vertical = 12.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(stringResource(R.string.scan_folders_all), fontSize = 17.sp, color = MaterialTheme.colorScheme.onSurface)
+                        Text(stringResource(R.string.scan_folders_reset), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Checkbox(checked = defaults.isNotEmpty() && cur == defaults, onCheckedChange = { picked = defaults })
                 }
-                Checkbox(checked = defaults.isNotEmpty() && cur == defaults, onCheckedChange = { picked = defaults })
             }
             val shown = folders.filter { q.isBlank() || scanFolderDisplay(it.first).contains(q.trim(), ignoreCase = true) }
             if (shown.isEmpty()) {

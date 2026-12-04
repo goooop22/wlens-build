@@ -371,6 +371,8 @@
     </plurals>
     <string name="scope_more">+%d more</string>
     <string name="scope_change_hint">Tap “Change” to see and edit all folders</string>
+    <string name="scope_show_all">Show all</string>
+    <string name="scope_show_short">Short list</string>
     <string name="reindex_folder">Re-index folder</string>
     <string name="reindex_folder_title">Re-index folder %s?</string>
     <plurals name="reindex_folder_msg">
