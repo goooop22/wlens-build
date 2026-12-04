@@ -38,9 +38,15 @@ print(len(r),' '.join('%d,%d'%(x[2],x[3]) for x in r))
 PY
 }
 SZ=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); W=${SZ%x*}; H=${SZ#*x}; say "SIZE $W x $H"
+# ---- C: home chip filter, open a shot, back ----
+home 8
+dump shots/c0.xml; say "C0: $(python3 ui.py texts shots/c0.xml | cut -c1-200)"
+tapt exact "WhatsApp" && sleep 2; dump shots/c1.xml; say "C1 after chip: $(python3 ui.py texts shots/c1.xml | cut -c1-260)"; cap c-chip
+P=$(python3 ui.py find shots/c1.xml has "Screenshot_"); say "C first shot at $P"; adb shell input tap $P; sleep 3; cap c-detail
+adb shell input keyevent 4; sleep 2; dump shots/c2.xml; say "C2 after back: $(python3 ui.py texts shots/c2.xml | cut -c1-260)"; cap c-back
 # ---- A: delete from the detail page, several in a row ----
 go section 6; adb shell input keyevent 0 >/dev/null 2>&1
-adb shell am force-stop $PKG; sleep 2; adb shell am start -a android.intent.action.VIEW -d "wlens://go?to=section&key=chats" -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 8
+adb shell am force-stop $PKG; sleep 2; adb shell am start -a android.intent.action.VIEW -d "wlens://go?to=section\&key=chats" -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 8
 R=$(chats); say "LIST: $R"; cap a-list
 P=$(echo $R | cut -d' ' -f2); adb shell input tap ${P/,/ }; sleep 3; cap a-detail
 for i in 1 2 3 4; do
@@ -51,7 +57,7 @@ done
 sleep 4; crashed Aend || say "A: still alive"
 dump shots/aend.xml; say "A-END: $(python3 ui.py texts shots/aend.xml | cut -c1-200)"
 # ---- B: delete from the full viewer, starting at the LAST shot ----
-adb shell am force-stop $PKG; sleep 2; adb shell am start -a android.intent.action.VIEW -d "wlens://go?to=section&key=chats" -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 8
+adb shell am force-stop $PKG; sleep 2; adb shell am start -a android.intent.action.VIEW -d "wlens://go?to=section\&key=chats" -n $PKG/com.wannoous.wlens.MainActivity >/dev/null 2>&1; sleep 8
 R=$(chats); say "LISTB: $R"; N=$(echo $R | cut -d' ' -f1); P=$(echo $R | awk '{print $NF}'); adb shell input tap ${P/,/ }; sleep 3; cap b-detail
 adb shell input tap $((W/2)) $((H*40/100)); sleep 2; cap b-viewer
 for i in 1 2 3 4 5 6; do
