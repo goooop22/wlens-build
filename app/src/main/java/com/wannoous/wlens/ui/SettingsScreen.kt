@@ -280,7 +280,6 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp)
             )
         }
-        ClickRow(stringResource(R.string.version), BuildConfig.VERSION_NAME, null) { }
 
         ClickRow(stringResource(R.string.developer), null, null) { onOpenDeveloper() }
         Spacer(Modifier.height(32.dp))
