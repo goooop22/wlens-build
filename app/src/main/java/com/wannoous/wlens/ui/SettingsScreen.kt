@@ -80,11 +80,6 @@ fun SettingsScreen(
 
         // ---- appearance: a single card (title only) that opens its own screen ----
 
-        // ---- updates ----
-        val updState by com.wannoous.wlens.update.Updater.state.collectAsState()
-        val hasNew = updState is com.wannoous.wlens.update.Updater.State.Available || updState is com.wannoous.wlens.update.Updater.State.Ready
-        ClickRow(stringResource(R.string.upd_title), if (hasNew) stringResource(R.string.upd_new_badge) else null, null) { onOpenUpdates() }
-
         // ---- language ----
         SectionLabel(stringResource(R.string.section_language))
         val langLabel = when (prefs.uiLang) {
@@ -99,6 +94,11 @@ fun SettingsScreen(
 
         // ---- cleaning: one row; duplicates and old-shots cleanup live behind it ----
         ClickRow(stringResource(R.string.clean_title), stringResource(R.string.clean_row_sub), null) { onOpenClean() }
+
+        // ---- updates ----
+        val updState by com.wannoous.wlens.update.Updater.state.collectAsState()
+        val hasNew = updState is com.wannoous.wlens.update.Updater.State.Available || updState is com.wannoous.wlens.update.Updater.State.Ready
+        ClickRow(stringResource(R.string.upd_title), if (hasNew) stringResource(R.string.upd_new_badge) else null, null) { onOpenUpdates() }
 
         // ---- backup: a single row in the manage style; the card itself opens behind it ----
         ClickRow(stringResource(R.string.section_backup), stringResource(R.string.backup_row_sub), null) { onOpenBackup() }
