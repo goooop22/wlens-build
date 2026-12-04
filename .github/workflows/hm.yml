@@ -21,6 +21,8 @@ jobs:
           gradle-version: '8.9'
       - name: build new
         run: set -o pipefail && gradle --no-daemon :app:assembleDebug 2>&1 | tee build.log
+      - name: pillow
+        run: pip install pillow && fc-list | grep -i -c -E 'dejavu|noto' || true
       - name: kvm
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

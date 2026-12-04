@@ -23,7 +23,9 @@ mkdir -p seeddb; for f in wlens.db wlens.db-wal wlens.db-shm; do adb exec-out ru
 python3 seed.py seeddb/wlens.db 16000 | tee -a $L
 rm -f seeddb/wlens.db-wal seeddb/wlens.db-shm
 adb push seeddb/wlens.db /data/local/tmp/seeded.db >/dev/null
-adb shell "run-as $PKG sh -c 'mkdir -p databases files; cp /data/local/tmp/seeded.db databases/wlens.db; touch files/perf_noscan'"
+adb uninstall $PKG >/dev/null 2>&1; adb install -r $NEW >/dev/null 2>&1; adb shell pm grant $PKG android.permission.READ_MEDIA_IMAGES; adb shell appops set $PKG MANAGE_EXTERNAL_STORAGE allow >/dev/null 2>&1
+adb shell "run-as $PKG sh -c 'mkdir -p databases files; rm -f databases/wlens.db*; cp /data/local/tmp/seeded.db databases/wlens.db; touch files/perf_noscan'"
+say "A db rows after copy: $(adb shell "run-as $PKG sqlite3 databases/wlens.db 'SELECT count(*) FROM screenshots;'" 2>&1 | tr -d '\r')"
 adb logcat -c
 adb shell am start -W -n $PKG/com.wannoous.wlens.MainActivity > shots/A-start.txt 2>&1; grep -E "TotalTime" shots/A-start.txt | tee -a $L
 sleep 30
