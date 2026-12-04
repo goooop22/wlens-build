@@ -1,7 +1,7 @@
 name: ic
 on:
   push:
-    branches: [perf-7]
+    branches: [perf-8]
 permissions:
   contents: write
 jobs:
@@ -21,6 +21,9 @@ jobs:
           gradle-version: '8.9'
       - name: build new
         run: set -o pipefail && gradle --no-daemon :app:assembleDebug 2>&1 | tee build.log
+      - name: unit tests
+        continue-on-error: true
+        run: set -o pipefail && mkdir -p shots && (gradle --no-daemon :app:testDebugUnitTest 2>&1 | tee unit.log | tail -5; (grep -E 'tests completed|FAILED|BUILD' unit.log; grep -ho 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' app/build/test-results/testDebugUnitTest/*.xml) > shots/unit.txt 2>&1 || true)
       - name: pillow
         run: pip install pillow && fc-list | grep -i -c -E 'dejavu|noto' || true
       - name: kvm
