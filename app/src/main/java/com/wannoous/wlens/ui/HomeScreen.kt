@@ -56,7 +56,7 @@ fun HomeScreen(
     val pending by vm.pendingCount.collectAsState()
     val total by vm.totalCount.collectAsState()
     val cols = prefsNow.layouts["home"] ?: 3
-    var filter by vm::homeFilter
+    var filter by vm.homeFilter
     val selected = remember { mutableStateListOf<Long>() }
     var confirmDelete by remember { mutableStateOf(false) }
     var moveSheet by remember { mutableStateOf(false) }
@@ -67,7 +67,7 @@ fun HomeScreen(
     val strYesterday = stringResource(R.string.yesterday)
     LaunchedEffect(lockedNow) { if (filter != "all" && filter in lockedNow) filter = "all" }
     val typeIdx by vm.typeIndex.collectAsState()
-    var typeFilter by vm::homeTypeFilter
+    var typeFilter by vm.homeTypeFilter
     val typeOrder = resolveTypeOrder(prefsNow.typeOrder)
     val typeHiddenK = remember(prefsNow.typeHidden) { prefsNow.typeHidden.mapNotNull { n -> TYPE_KINDS.firstOrNull { it.name == n } }.toSet() }
     // section chips (favorites, apps, categories) in the saved order, completed with anything new
