@@ -1,0 +1,28 @@
+150 images 14455 KB
+OLD pkg:  versionCode=12 minSdk=30 targetSdk=34  versionName=1.6 
+1.6 t=15s rows|done|textchars|cat=150|3|962|3
+1.6 t=30s rows|done|textchars|cat=150|8|2472|8
+1.6 t=45s rows|done|textchars|cat=150|13|4115|13
+1.6 t=61s rows|done|textchars|cat=150|19|5983|19
+1.6 t=76s rows|done|textchars|cat=150|25|7589|25
+1.6 t=91s rows|done|textchars|cat=150|31|9655|31
+1.6 t=106s rows|done|textchars|cat=150|37|11439|37
+1.6 t=121s rows|done|textchars|cat=150|42|13115|42
+BEFORE upgrade: 150|43|13423|43
+INSTALL_OVER_OK
+NEW pkg:  versionCode=13 minSdk=30 targetSdk=34  versionName=1.7 
+TotalTime: 1601
+HOME: ['W Lens', '150 shots', 'Shots per row: 3', 'Search…', 'All', 'Receipts', 'Codes', '50 of 150 shots read', '100 left', 'Today', 'p_0115.png', 'p_0115', 'p_0116.png', 'p_0116', 'p_0117.png', 'p_0117', 'p_0118.png', 'p_0118', 'p_0119.png', 'p_0119', 'p_0120.png'
+AFTER upgrade (20s): 150|51|15529|51
+ROWS read-before: 43 identical after upgrade: 43 changed: []
+after 45s more: 150|66|19824|66
+12-04 19:46:50.614  7202  7248 I WLensOCR: paddle p_0091.png: 224 chars: مياه حالك الفاتورة مياه
+12-04 19:46:50.614  7202  7248 I WLensOCR: order download account 48747
+12-04 19:46:50.614  7202  7248 I WLensOCR: meeting account password 99404
+12-04 19:46:50.614  7202  7248 I WLensOCR: meeting delivery number 50390
+12-04 19:46:50.614  7202  7248 I WLensOCR: شحن رق
+SEARCH payment: ['Search', 'Done', 'payment', 'Search in a folder', 'Shots per row: 1', 'Searching in:All folders', '48 matching results', 'Still reading shots: 69 of 150 done. Results may be incomplete.', 'p_0116', 'باء مبلغ رابط\ncode password order 48753\npayment account 18080\nمياه مرحبا ايجار\nتحويل الحساب کهر
+UPDATES: ['Done', 'Updates', 'Current version', '1.7', 'Last check: Dec 4, 2026 7:47 PM', 'You have the latest version', 'Check for updates', 'Automatic check', 'Monthly']
+12-04 19:47:09.971  7202  7245 I WLensUpdate: checked: remote=12/1.6 local=13/1.7 -> UpToDate
+GROUPS: ['Collections', '8 sections', 'Reorder', 'Favorites', '0 shots', 'Categories', 'Receipts', '35 shots', 'Chats', '0 shots', 'Links', '0 shots', 'Codes', '48 shots', 'Maps', '0 shots', 'Study', '0 shots', 'Tickets', '0 shots', 'QR codes', '0 shots', 'Numbers', '0 shots', 'New collection', 'Create a ca
+CRASH_LINES=0

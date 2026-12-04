@@ -1,0 +1,4 @@
+BUILD SUCCESSFUL in 15s
+tests="13" skipped="0" failures="0" errors="0"
+tests="2" skipped="0" failures="0" errors="0"
+tests="3" skipped="0" failures="0" errors="0"
