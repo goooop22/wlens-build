@@ -72,14 +72,6 @@ fun SettingsScreen(
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         BigTitle(stringResource(R.string.settings_title))
 
-        // ---- text recognition ----
-        // appearance is the first row of the page (his request: "اول حاجة")
-        ClickRow(stringResource(R.string.section_appearance), null, null) { onOpenAppearance() }
-
-        ClickRow(stringResource(R.string.read_title), stringResource(R.string.read_row_sub), null) { onOpenRead() }
-
-        // ---- appearance: a single card (title only) that opens its own screen ----
-
         // ---- language ----
         SectionLabel(stringResource(R.string.section_language))
         val langLabel = when (prefs.uiLang) {
@@ -88,6 +80,14 @@ fun SettingsScreen(
             else -> stringResource(R.string.lang_system)
         }
         ClickRow(stringResource(R.string.language), langLabel, stringResource(R.string.change)) { langDialog = true }
+
+        // ---- text recognition ----
+        // appearance is the first row of the page (his request: "اول حاجة")
+        ClickRow(stringResource(R.string.section_appearance), null, null) { onOpenAppearance() }
+
+        ClickRow(stringResource(R.string.read_title), stringResource(R.string.read_row_sub), null) { onOpenRead() }
+
+        // ---- appearance: a single card (title only) that opens its own screen ----
 
         // ---- locks: one row; the three lock items live behind it ----
         ClickRow(stringResource(R.string.section_lock), stringResource(R.string.lock_row_sub), null) { onOpenLock() }
