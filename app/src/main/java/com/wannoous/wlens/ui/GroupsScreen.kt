@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.zIndex
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -108,6 +109,22 @@ fun GroupsScreen(
     }
     fun dragMod(k: String, list: androidx.compose.runtime.snapshots.SnapshotStateList<String>, custom: Boolean): Modifier =
         Modifier.gridDrag(k, cardBounds,
+            // the other cards slide into the places they would take if the held card were dropped now; null = no drag running
+            shift = {
+                val dk = dragKey; val hit = dropKey
+                if (dk == null) null
+                else if (dk == k || hit == null) Offset.Zero
+                else {
+                    val me = list.indexOf(k); val from = list.indexOf(dk); val to = list.indexOf(hit)
+                    if (me < 0 || from < 0 || to < 0) Offset.Zero
+                    else {
+                        val p = list.toMutableList(); p.removeAt(from); p.add(to, dk)
+                        val slotKey = list.getOrNull(p.indexOf(k))
+                        val a = cardBounds[k]?.topLeft; val b = slotKey?.let { cardBounds[it]?.topLeft }
+                        if (a != null && b != null) b - a else Offset.Zero
+                    }
+                }
+            },
             offset = { if (dragKey == k) (dragPos - dragStartPos) + Offset(0f, (scroll.value - dragStartScroll).toFloat()) else Offset.Zero },
             onStart = { start -> dragKey = k; dragList = list.toList(); dragStartPos = start; dragPos = start; dragStartScroll = scroll.value },
             onMove = { abs -> dragPos = abs; hover(k, list, abs) },
@@ -184,7 +201,7 @@ fun GroupsScreen(
                                 updating = updating,
                                 updatingLabel = updatingLabel,
                                 preview = null,
-                                highlighted = dragKey == k || dropKey == k,
+                                highlighted = dragKey == k,
                                 modifier = Modifier.fillMaxWidth(0.5f).then(dragMod(k, workApps, false))
                             ) { onOpenSection(k) }
                         }
@@ -207,7 +224,7 @@ fun GroupsScreen(
                                 countText = if (k in locked) lockedLabel else stringResource(R.string.group_items, fmtNum(counts[k] ?: 0)),
                                 locked = k in locked,
                                 iconKey = k, custom = col?.custom == true,
-                                highlighted = dragKey == k || dropKey == k,
+                                highlighted = dragKey == k,
                                 modifier = Modifier.fillMaxWidth(0.5f).then(dragMod(k, workCats, col?.custom == true))
                             ) { onOpenSection(k) }
                         } else {
@@ -379,12 +396,19 @@ fun SectionIcon(key: String, locked: Boolean, custom: Boolean) {
 fun Modifier.gridDrag(
     key: String, bounds: HashMap<String, Rect>,
     offset: () -> Offset,
+    shift: () -> Offset?,
     onStart: (Offset) -> Unit, onMove: (Offset) -> Unit, onEnd: (Boolean) -> Unit
 ): Modifier = composed {
     val start0 by rememberUpdatedState(onStart)
     val move0 by rememberUpdatedState(onMove)
     val end0 by rememberUpdatedState(onEnd)
     val off0 by rememberUpdatedState(offset)
+    val target = shift()
+    val anim = remember { androidx.compose.animation.core.Animatable(Offset.Zero, Offset.VectorConverter) }
+    LaunchedEffect(target) {
+        if (target == null) anim.snapTo(Offset.Zero)
+        else anim.animateTo(target, androidx.compose.animation.core.spring(stiffness = 500f))
+    }
     this
         .onGloballyPositioned { bounds[key] = it.boundsInRoot() }
         .pointerInput(key) {
@@ -401,9 +425,9 @@ fun Modifier.gridDrag(
             )
         }
         .graphicsLayer {
-            val o = off0()
+            val o = off0() + anim.value
             translationX = o.x; translationY = o.y
-            val lifted = o != Offset.Zero
+            val lifted = off0() != Offset.Zero
             scaleX = if (lifted) 1.04f else 1f; scaleY = scaleX
             shadowElevation = if (lifted) 24f else 0f
         }
