@@ -1,0 +1,101 @@
+10700 images 111149 KB
+pushed in 18s, files=10700
+mediastore rows after scan_volume: 10700
+rows|done=10700|3
+files on sdcard: 10700; appop: MANAGE_EXTERNAL_STORAGE: allow; time=+1s638ms ago
+=== V1: grid -> open -> DETAIL delete x25, 1s apart (all-files granted, 10.7k library, OCR running)
+detail: ['Shot details', '4 December 2026 - 8:59 PM', 'Favorite', 'File info', 'Delete', 'b_01771.jpg', 'Extracted text (Arabic + English)', 'order 
+mem:  Java Heap: 31088 48700; TOTAL PSS: 254249 TOTAL RSS: 351724 TOTAL SWAP PSS: 155;
+V1.1 del=ok rows=10700|9 onDetail=1
+V1.2 del=ok rows=10699|10 onDetail=1
+V1.3 del=ok rows=10698|11 onDetail=1
+V1.4 del=ok rows=10697|12 onDetail=1
+V1.5 del=ok rows=10696|13 onDetail=1
+V1.6 del=ok rows=10695|14 onDetail=1
+V1.7 del=ok rows=10694|15 onDetail=1
+V1.8 del=ok rows=10693|17 onDetail=1
+mem:  Java Heap: 51660 74180; TOTAL PSS: 294195 TOTAL RSS: 392584 TOTAL SWAP PSS: 75;
+V1.9 del=ok rows=10692|19 onDetail=1
+V1.10 del=ok rows=10691|20 onDetail=1
+V1.11 del=ok rows=10690|21 onDetail=1
+V1.12 del=ok rows=10689|22 onDetail=1
+V1.13 del=ok rows=10688|24 onDetail=1
+V1.14 del=ok rows=10687|26 onDetail=1
+V1.15 del=ok rows=10686|27 onDetail=1
+V1.16 del=ok rows=10685|28 onDetail=1
+mem:  Java Heap: 34064 56584; TOTAL PSS: 282201 TOTAL RSS: 380920 TOTAL SWAP PSS: 75;
+V1.17 del=ok rows=10684|29 onDetail=1
+V1.18 del=ok rows=10683|31 onDetail=1
+V1.19 del=ok rows=10682|33 onDetail=1
+V1.20 del=ok rows=10681|35 onDetail=1
+V1.21 del=ok rows=10680|36 onDetail=1
+V1.22 del=ok rows=10679|37 onDetail=0
+CRASH at V1.22
+V1.23 del=ok rows=10679|41 onDetail=1
+V1.24 del=ok rows=10678|41 onDetail=0
+mem: 
+CRASH at V1.24
+V1.25 del=ok rows=10678|44 onDetail=1
+=== V1b: DETAIL delete FAST x20 (0.5s)
+btn 942 232
+V1b rows=10669|39 onDetail=0 mem: 
+CRASH at V1b
+=== V1c: DETAIL delete + Undo alternating x10
+V1c.1 del=ok undo=ok rows=10669|44 onDetail=1
+V1c.2 del=ok undo=ok rows=10669|47 onDetail=1
+V1c.3 del=ok undo=miss rows=10669|50 onDetail=0
+CRASH at V1c.3
+V1c.4 del=ok undo=ok rows=10669|55 onDetail=1
+V1c.5 del=ok undo=ok rows=10669|59 onDetail=1
+V1c.6 del=ok undo=ok rows=10669|62 onDetail=1
+V1c.7 del=ok undo=miss rows=10669|64 onDetail=0
+CRASH at V1c.7
+V1c.8 del=ok undo=ok rows=10669|69 onDetail=1
+V1c.9 del=ok undo=ok rows=10669|73 onDetail=1
+V1c.10 del=ok undo=ok rows=10669|77 onDetail=1
+=== V2: grid -> detail -> tap image -> FULL VIEWER delete x25
+viewer: ['b_01823.jpg', 'Close', '1 / 10,669', 'Share', 'Delete']
+V2.1 del=ok rows=10669|83 viewer=0 detail=0
+V2.2 del=ok rows=10668|84 viewer=0 detail=0
+V2.3 del=ok rows=10667|86 viewer=0 detail=0
+V2.4 del=ok rows=10666|88 viewer=0 detail=0
+V2.5 del=ok rows=10665|90 viewer=0 detail=0
+V2.6 del=ok rows=10664|92 viewer=0 detail=0
+V2.7 del=ok rows=10663|94 viewer=0 detail=0
+V2.8 del=ok rows=10662|96 viewer=0 detail=0
+mem:  Java Heap: 23600 41232; TOTAL PSS: 256241 TOTAL RSS: 352956 TOTAL SWAP PSS: 351;
+V2.9 del=ok rows=10661|98 viewer=0 detail=0
+V2.10 del=ok rows=10660|100 viewer=0 detail=0
+V2.11 del=ok rows=10659|102 viewer=0 detail=0
+V2.12 del=ok rows=10658|105 viewer=0 detail=0
+V2.13 del=ok rows=10657|106 viewer=0 detail=0
+V2.14 del=ok rows=10656|108 viewer=0 detail=0
+V2.15 del=ok rows=10655|111 viewer=0 detail=0
+V2.16 del=ok rows=10654|113 viewer=0 detail=0
+mem:  Java Heap: 30112 52632; TOTAL PSS: 272956 TOTAL RSS: 369736 TOTAL SWAP PSS: 194;
+V2.17 del=ok rows=10653|115 viewer=0 detail=0
+V2.18 del=ok rows=10652|117 viewer=0 detail=0
+V2.19 del=ok rows=10651|119 viewer=0 detail=0
+V2.20 del=ok rows=10650|121 viewer=0 detail=0
+V2.21 del=ok rows=10649|123 viewer=0 detail=0
+V2.22 del=ok rows=10648|125 viewer=0 detail=0
+V2.23 del=ok rows=10647|127 viewer=0 detail=0
+V2.24 del=ok rows=10646|130 viewer=0 detail=0
+mem:  Java Heap: 23804 46380; TOTAL PSS: 265941 TOTAL RSS: 363264 TOTAL SWAP PSS: 194;
+V2.25 del=ok rows=10645|132 viewer=0 detail=0
+=== V2b: FULL VIEWER delete FAST x20 (0.5s)
+viewer btn 744 2279
+V2b rows=10624|120 viewer=1 mem:  Java Heap: 48152 65800; TOTAL PSS: 283954 TOTAL RSS: 380592 TOTAL SWAP PSS: 362;
+=== V3: not granted, DETAIL delete with system dialog x6
+V3.1 del=miss skip=ok allow=miss rows=10624|129 onDetail=1
+V3.2 del=ok skip=ok allow=ok rows=10623|136 onDetail=1
+V3.3 del=ok skip=ok allow=ok rows=10622|141 onDetail=1
+V3.4 del=ok skip=ok allow=ok rows=10621|147 onDetail=1
+V3.5 del=ok skip=ok allow=ok rows=10620|153 onDetail=1
+V3.6 del=ok skip=ok allow=ok rows=10619|160 onDetail=1
+FATAL_TOTAL=0
+12-04 21:07:03.725   533   547 I ActivityManager: Process com.google.android.apps.messaging (pid 4314) has died: cch+25 CEM 
+12-04 21:07:59.145   533   858 I ActivityManager: Process com.google.android.gms (pid 5615) has died: cch+5 CEM 
+12-04 21:08:07.358   533  2059 I ActivityManager: Process com.google.android.apps.wellbeing (pid 1616) has died: cch+55 CEM 
+12-04 21:08:07.367   533  1724 I ActivityManager: Process com.google.android.dialer (pid 2820) has died: cch+15 CEM 
+12-04 21:08:07.391   533   547 I ActivityManager: Process com.google.android.gms.unstable (pid 3121) has died: cch+15 CEM 

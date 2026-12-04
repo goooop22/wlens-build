@@ -1,0 +1,43 @@
+12-04 21:03:20.645  5587  8543 I NetworkScheduler.Stats: Task com.google.android.gms/com.google.android.gms.ipa.base.IpaGcmTaskService finished executing. cause:9 result: 1 elapsed_millis: 8 uptime_millis: 8 exec_start_elapsed_seconds: 417 [CONTEXT service_id=218 ]
+--------- beginning of crash
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: FATAL EXCEPTION: main
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: Process: com.Wannoous.wlens, PID: 8473
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: java.lang.IllegalStateException: Couldn't read row 1707, col 0 from CursorWindow.  Make sure the Cursor is initialized correctly before accessing data from it.
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: 	at android.database.CursorWindow.nativeGetLong(Native Method)
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: 	at android.database.CursorWindow.getLong(CursorWindow.java:539)
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: 	at android.database.AbstractWindowedCursor.getLong(AbstractWindowedCursor.java:78)
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: 	at com.wannoous.wlens.data.ShotDao_Impl$32.call(ShotDao_Impl.java:828)
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: 	at com.wannoous.wlens.data.ShotDao_Impl$32.call(ShotDao_Impl.java:799)
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: 	at androidx.room.CoroutinesRoom$Companion$execute$4$job$1.invokeSuspend(CoroutinesRoom.kt:87)
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: 	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:33)
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: 	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:108)
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1145)
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: 	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:644)
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: 	at java.lang.Thread.run(Thread.java:1012)
+12-04 21:03:20.657  8473  8473 E AndroidRuntime: 	Suppressed: kotlinx.coroutines.internal.DiagnosticCoroutineContextException: [StandaloneCoroutine{Cancelling}@a58acaf, Dispatchers.Main.immediate]
+12-04 21:03:20.669   533  8910 I DropBoxManagerService: add tag=data_app_crash isTagEnabled=true flags=0x2
+12-04 21:03:20.669   533  2086 W ActivityTaskManager:   Force finishing activity com.Wannoous.wlens/com.wannoous.wlens.MainActivity
+12-04 21:03:20.670   872   907 V WindowManagerShell: Transition requested: android.os.BinderProxy@6b02f4c TransitionRequestInfo { type = CLOSE, triggerTask = null, remoteTransition = null, displayChange = null }
+12-04 21:03:20.676  8473  8473 I Process : Sending signal. PID: 8473 SIG: 9
+12-04 21:03:20.704   412   412 I BpBinder: onLastStrongRef automatically unlinking death recipients: 
+12-04 21:03:20.714   533  2478 I ImeTracker: com.Wannoous.wlens:9ddfa934: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_REMOVE_CLIENT
+12-04 21:03:20.715   533  2478 I ImeTracker: com.Wannoous.wlens:9ddfa934: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-04 21:03:20.715   533  2526 I WindowManager: WIN DEATH: Window{1705666 u0 com.Wannoous.wlens/com.wannoous.wlens.MainActivity}
+12-04 21:03:20.716   533   564 I libprocessgroup: Successfully killed process cgroup uid 10192 pid 8473 in 0ms
+12-04 21:03:20.717   347   347 I Zygote  : Process 8473 exited due to signal 9 (Killed)
+12-04 21:03:20.717   533  2526 W InputManager-JNI: Input channel object '1705666 com.Wannoous.wlens/com.wannoous.wlens.MainActivity (client)' was disposed without first being removed with the input manager!
+12-04 21:03:20.717   533   788 I ActivityManager: Process com.Wannoous.wlens (pid 8473) has died: fg  TOP 
+12-04 21:03:20.725   533   551 D DisplayManagerService: Drop pending events for gone uid 10192
+12-04 21:03:20.759  1060  1354 D BtGatt.ScanManager: uid 10128 isForeground true scanMode -1
+12-04 21:03:20.759  1060  1354 D BtGatt.ScanManager: uid 10128 isForeground true scanMode -1
+12-04 21:03:20.765   533  1740 W AppSearchIcing: icing-search-engine.cc:283: Error: 5, Message: Document (com.google.android.googlequicksearchbox$OneSearchZeroStateGoogleSuggestions/default, zp) not found.
+12-04 21:03:20.767  1138  2443 D OneSearchSuggestProvider: Created the binder channel successfully for end point service =com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService , mChannel=z1{delegate=s1{logId=25, target=directaddress:///AndroidComponentAddress%5BIntent%20%7B%20act=grpc.io.action.BIND%20cmp=com.google.android.googlequicksearchbox/com.google.android.apps.search.googleapp.search.suggest.plugins.onesearch.server.OneSearchSuggestService%20%7D%5D}} , mOneSearchConnection=X1.T@3ff5d56
+12-04 21:03:20.769   533  2055 D OomAdjuster: Not killing cached processes
+12-04 21:03:20.773   533   554 W WindowManager: Failed to deliver inset control state change to w=Window{1705666 u0 com.Wannoous.wlens/com.wannoous.wlens.MainActivity EXITING}
+12-04 21:03:20.773   533   554 W WindowManager: android.os.DeadObjectException
+12-04 21:03:20.773   533   554 W WindowManager: 	at android.os.BinderProxy.transactNative(Native Method)
+12-04 21:03:20.773   533   554 W WindowManager: 	at android.os.BinderProxy.transact(BinderProxy.java:584)
+12-04 21:03:20.773   533   554 W WindowManager: 	at android.view.IWindow$Stub$Proxy.insetsControlChanged(IWindow.java:479)
+12-04 21:03:20.773   533   554 W WindowManager: 	at com.android.server.wm.WindowState.notifyInsetsControlChanged(WindowState.java:3802)
+12-04 21:03:20.773   533   554 W WindowManager: 	at com.android.server.wm.InsetsStateController.lambda$notifyPendingInsetsControlChanged$3(InsetsStateController.java:343)
+12-04 21:03:20.773   533   554 W WindowManager: 	at com.android.server.wm.InsetsStateController.$r8$lambda$8yykPRG1GyNq_J17QvL9d5xANMc(InsetsStateController.java:0)
