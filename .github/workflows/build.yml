@@ -1,17 +1,16 @@
-name: build
+name: qrtest
 on:
   push:
+    branches: [qrtest]
   workflow_dispatch:
 permissions:
   contents: write
 jobs:
-  b:
-    timeout-minutes: 100
+  t:
+    timeout-minutes: 40
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -19,62 +18,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: build
-        run: set -o pipefail && gradle --no-daemon :app:assembleDebug 2>&1 | tee build.log
-      - name: build v1.1 (for the upgrade test)
-        continue-on-error: true
-        run: |
-          git worktree add old 131a27e
-          cd old && set -o pipefail && gradle --no-daemon :app:assembleDebug 2>&1 | tail -5; ls app/build/outputs/apk/debug/
       - name: unit tests
-        continue-on-error: true
-        run: set -o pipefail && gradle --no-daemon :app:testDebugUnitTest 2>&1 | tee unit.log; mkdir -p shots; (grep -E "tests completed|FAILED|BUILD" unit.log; ls app/build/test-results/testDebugUnitTest/*.xml >/dev/null 2>&1 && grep -ho 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' app/build/test-results/testDebugUnitTest/*.xml) > shots/unit.txt 2>&1 || true
-      - name: early apk
-        if: always()
-        continue-on-error: true
-        run: |
-          set -x
-          if [ -f app/build/outputs/apk/debug/app-arm64-v8a-debug.apk ]; then
-            git config user.name ci; git config user.email ci@example.invalid
-            git checkout -q -b early; mkdir -p e; cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk e/WLens-arm64.apk
-            (cat shots/unit.txt 2>/dev/null; echo sha=$GITHUB_SHA) > e/info.txt
-            git add -f e; git commit -qm "early apk $GITHUB_SHA"; git push -f origin early
-            git checkout -q -f $GITHUB_SHA
-          fi
-      - name: ffmpeg
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-noto-core
-      - name: kvm
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - name: emulator test
-        timeout-minutes: 65
-        continue-on-error: true
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          profile: pixel_6
-          disable-animations: true
-          ram-size: 3072M
-          cores: 3
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash t.sh
-      - name: out
+        run: set -o pipefail && gradle --no-daemon :app:testDebugUnitTest 2>&1 | tee unit.log
+      - name: results
         if: always()
         run: |
-          git config user.name ci
-          git config user.email ci@example.invalid
-          git checkout -q -b out
-          mkdir -p o
-          if [ -f app/build/outputs/apk/debug/app-arm64-v8a-debug.apk ]; then base64 -w0 app/build/outputs/apk/debug/app-arm64-v8a-debug.apk | split -b 300000 -d -a 3 - o/p- ; fi
-          tail -n 200 build.log > o/log.txt
-          grep -E '^e: |error:|FAILED|What went wrong' -A3 build.log | head -150 > o/errors.txt
-          for f in shots/*.png; do [ -f "$f" ] && base64 -w0 "$f" | split -b 300000 -d -a 2 - "o/s-$(basename "$f" .png)-"; done
-          cp shots/*.txt shots/*.log shots/ui-*.xml o/ 2>/dev/null || true
-          git add -f o
-          git commit -qm "build from $GITHUB_SHA"
-          git push -f origin out
-# v1.0 wlens
+          mkdir -p e
+          (grep -E "tests completed|FAILED|BUILD|error:" unit.log | head -40) > e/unit.txt
+          for f in app/build/test-results/testDebugUnitTest/*.xml; do echo "== $f" >> e/unit.txt; head -c 600 "$f" >> e/unit.txt; echo >> e/unit.txt; done
+          echo sha=$GITHUB_SHA >> e/unit.txt
+          git config user.name ci; git config user.email ci@example.invalid
+          git checkout -q -b out; git add -f e; git commit -qm "unit $GITHUB_SHA"; git push -f origin out
