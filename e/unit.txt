@@ -1,0 +1,29 @@
+BUILD SUCCESSFUL in 51s
+== app/build/test-results/testDebugUnitTest/TEST-com.wannoous.wlens.LogicTest.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wannoous.wlens.LogicTest" tests="13" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:51:16" hostname="runnervm5g69j" time="0.069">
+  <properties/>
+  <testcase name="internationalNumbers" classname="com.wannoous.wlens.LogicTest" time="0.024"/>
+  <testcase name="layoutCyclesOneToFour" classname="com.wannoous.wlens.LogicTest" time="0.001"/>
+  <testcase name="rejectsNonMobileDigitRuns" classname="com.wannoous.wlens.LogicTest" time="0.002"/>
+  <testcase name="folderLabelIsLastSegment" classname="com.wannoous.wlens.LogicTest" t
+== app/build/test-results/testDebugUnitTest/TEST-com.wannoous.wlens.NearIndexTest.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wannoous.wlens.NearIndexTest" tests="2" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:51:17" hostname="runnervm5g69j" time="0.036">
+  <properties/>
+  <testcase name="candidatesCoverEveryPairWithinDistance" classname="com.wannoous.wlens.NearIndexTest" time="0.033"/>
+  <testcase name="candidatesAreAscendingAndDistinct" classname="com.wannoous.wlens.NearIndexTest" time="0.002"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
+
+== app/build/test-results/testDebugUnitTest/TEST-com.wannoous.wlens.QrTest.xml
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.wannoous.wlens.QrTest" tests="4" skipped="0" failures="0" errors="0" timestamp="2026-12-05T05:51:17" hostname="runnervm5g69j" time="0.122">
+  <properties/>
+  <testcase name="findsQr" classname="com.wannoous.wlens.QrTest" time="0.051"/>
+  <testcase name="plainImageHasNone" classname="com.wannoous.wlens.QrTest" time="0.026"/>
+  <testcase name="findsLightOnDark" classname="com.wannoous.wlens.QrTest" time="0.011"/>
+  <testcase name="findsPrintedLowContrastCode" classname="com.wannoous.wlens.QrTest" time="0.031"/>
+  <system-out><![CDATA[]]
+sha=5394a3f89b2ed84a664396409bb26ae1dc13a65f
