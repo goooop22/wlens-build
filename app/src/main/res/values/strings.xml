@@ -319,11 +319,6 @@
     <string name="info_date">Date</string>
     <string name="read_progress">%1$s of %2$s shots read</string>
     <string name="read_remaining">%1$s left</string>
-    <string name="similar_show">Show similar results</string>
-    <string name="similar_hide">Hide similar results</string>
-    <string name="similar_title">Similar results</string>
-    <string name="similar_note">Words close to what you typed, they may differ</string>
-    <string name="similar_show_n">Show similar results %1$s</string>
     <string name="index_channel">Reading screenshots</string>
     <string name="index_title">W Lens is reading your screenshots</string>
     <string name="index_left">%1$d left</string>

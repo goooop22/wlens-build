@@ -227,9 +227,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     init { viewModelScope.launch { pendingCount.sample(3000).collect { refreshScanFolderStats() } } }
 
-    private val normCache = HashMap<Long, Pair<Int, String>>()
-    private companion object { const val FUZZY_POOL = 4000 }
-
     private val rawQuery = query.debounce(250).distinctUntilChanged()
 
     val results: StateFlow<List<SearchResult>> =
@@ -255,57 +252,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 } catch (e: Exception) {
                     android.util.Log.e("WLensSearch", "search failed for '$q': ${e.javaClass.simpleName}: ${e.message}")
                     emptyList()
-                }
-            }
-            .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
-    /** Changes when the set of read shots changes a lot, so the similar pass reruns after the list loads or indexing progresses (not on every tick). */
-    private val readBucket: Flow<Int> = visibleShots.map { l -> val n = l.count { it.ocrDone }; if (n == 0) 0 else 1 + n / 50 }.distinctUntilChanged()
-
-    /** "Show similar results" control: off by default and reset by every new query. */
-    val showSimilar = MutableStateFlow(false)
-    fun setShowSimilar(v: Boolean) { showSimilar.value = v }
-    init { viewModelScope.launch { rawQuery.collect { showSimilar.value = false } } }
-
-    /** Typo-tolerant matches (one slip per word), computed in the background after the exact results are out; never mixed into [results], only shown when the control is on. */
-    val similarResults: StateFlow<List<SearchResult>> =
-        combine(
-            combine(results, rawQuery) { r, q -> r to q },
-            combine(filterLang, filterWeek, lockedNow, folderTick, readBucket) { lang, week, lk, fo, _ -> listOf<Any>(lang, week, lk, fo) }
-        ) { t, f -> t to f }
-            .mapLatest { (t, f) ->
-                val (exactList, q) = t
-                if (q.isBlank()) return@mapLatest emptyList<SearchResult>()
-                val lang = f[0] as Int
-                val week = f[1] as Boolean
-                @Suppress("UNCHECKED_CAST") val lk = f[2] as Set<String>
-                @Suppress("UNCHECKED_CAST") val folder = f[3] as Set<String>
-                try {
-                    val perfS = android.os.SystemClock.elapsedRealtime()
-                    val weekAgo = System.currentTimeMillis() - 7L * 24 * 3600 * 1000
-                    val ok = { s: Shot -> !Sec.hidden(s, lk) && (folder.isEmpty() || folderKey(s.path) in folder) && (lang == 0 || (s.langFlags and lang) != 0) && (!week || s.dateAdded >= weekAgo) }
-                    val seen = exactList.map { it.shot.id }.toHashSet()
-                    val toks = Indexer.normalize(q).split(' ').filter { it.isNotBlank() }
-                    // bounded: only the newest FUZZY_POOL read shots that pass the filters are checked (texts fetched in chunks, normalized text cached)
-                    val pool = visibleShots.value.asSequence().filter { it.ocrDone && it.id !in seen && ok(it) }.take(FUZZY_POOL).toList()
-                    val fuzzy = ArrayList<SearchResult>()
-                    for (chunk in pool.chunked(500)) {
-                        val texts = dao.textsFor(chunk.map { it.id }).associate { it.id to it.text }
-                        for (sh in chunk) {
-                            val tx = texts[sh.id] ?: continue
-                            if (tx.isBlank()) continue
-                            val cached = normCache[sh.id]
-                            val norm = if (cached != null && cached.first == tx.hashCode()) cached.second
-                                else Indexer.normalize(tx).also { if (normCache.size > 6000) normCache.clear(); normCache[sh.id] = tx.hashCode() to it }
-                            if (Fuzzy.matchesAll(toks, norm)) { fuzzy.add(toResult(sh.copy(text = tx), q)); if (fuzzy.size >= 100) break }
-                        }
-                        if (fuzzy.size >= 100) break
-                    }
-                    android.util.Log.i("WLensPerf", "similar q='$q' ms=${android.os.SystemClock.elapsedRealtime() - perfS} similar=${fuzzy.size}")
-                    fuzzy as List<SearchResult>
-                } catch (e: Exception) {
-                    android.util.Log.e("WLensSearch", "similar search failed for '$q': ${e.javaClass.simpleName}: ${e.message}")
-                    emptyList<SearchResult>()
                 }
             }
             .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
